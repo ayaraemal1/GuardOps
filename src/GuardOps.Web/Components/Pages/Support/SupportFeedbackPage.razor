@@ -1,0 +1,179 @@
+@attribute [Microsoft.AspNetCore.Authorization.Authorize]
+
+@page "/support/feedback"
+
+<PageTitle>Support Feedback | GuardOps</PageTitle>
+
+<div class="feedback-page">
+    <header class="page-header">
+        <div>
+            <div class="breadcrumb">Support <span>/</span> Feedback</div>
+            <h1>Support Feedback</h1>
+            <p class="page-subtitle">Share your experience and help us improve GuardOps.</p>
+        </div>
+        <a class="back-link" href="/support">← Back to Support</a>
+    </header>
+
+    <section class="feedback-hero">
+        <div class="hero-content">
+            <span class="hero-label">YOUR FEEDBACK MATTERS</span>
+            <h2>Help us make GuardOps better.</h2>
+            <p>
+                Your feedback helps us improve the platform, simplify workflows,
+                and build tools that better support security companies.
+            </p>
+        </div>
+        <div class="hero-graphic">
+            <div class="graphic-circle">★</div>
+            <span class="graphic-spark spark-one">✦</span>
+            <span class="graphic-spark spark-two">✧</span>
+        </div>
+    </section>
+
+    <div class="feedback-layout">
+        <section class="feedback-form-card">
+            <div class="section-heading">
+                <div>
+                    <h2>Share Your Feedback</h2>
+                    <p>Tell us about your experience with GuardOps.</p>
+                </div>
+                <span class="planned-label">PLANNED FEATURE</span>
+            </div>
+
+            <div class="form-field">
+                <label>Feedback Type <span>*</span></label>
+                <div class="feedback-types">
+                    <label class="type-option">
+                        <input type="radio" name="feedbackType" disabled />
+                        <span class="type-icon suggestion">✦</span>
+                        <span>
+                            <strong>Suggestion</strong>
+                            <small>Recommend an improvement</small>
+                        </span>
+                    </label>
+
+                    <label class="type-option">
+                        <input type="radio" name="feedbackType" disabled />
+                        <span class="type-icon issue">!</span>
+                        <span>
+                            <strong>Issue</strong>
+                            <small>Report a problem</small>
+                        </span>
+                    </label>
+
+                    <label class="type-option">
+                        <input type="radio" name="feedbackType" disabled />
+                        <span class="type-icon experience">☺</span>
+                        <span>
+                            <strong>Experience</strong>
+                            <small>Share your experience</small>
+                        </span>
+                    </label>
+
+                    <label class="type-option">
+                        <input type="radio" name="feedbackType" disabled />
+                        <span class="type-icon other">•••</span>
+                        <span>
+                            <strong>Other</strong>
+                            <small>Something else</small>
+                        </span>
+                    </label>
+                </div>
+            </div>
+
+            <div class="form-field">
+                <label>How would you rate your experience? <span>*</span></label>
+                <div class="rating-options">
+                    <label><input type="radio" name="rating" disabled /><span>★</span><small>Very Poor</small></label>
+                    <label><input type="radio" name="rating" disabled /><span>★</span><small>Poor</small></label>
+                    <label><input type="radio" name="rating" disabled /><span>★</span><small>Average</small></label>
+                    <label><input type="radio" name="rating" disabled /><span>★</span><small>Good</small></label>
+                    <label><input type="radio" name="rating" disabled /><span>★</span><small>Excellent</small></label>
+                </div>
+            </div>
+
+            <div class="form-grid">
+                <div class="form-field">
+                    <label>Related Module</label>
+                    <select disabled>
+                        <option selected>Select a module</option>
+                        <option>Dashboard</option>
+                        <option>Company Management</option>
+                        <option>Employees</option>
+                        <option>Clients & Sites</option>
+                        <option>Scheduling & Attendance</option>
+                        <option>Incidents & Patrols</option>
+                        <option>Payroll & Finance</option>
+                        <option>HR & Training</option>
+                        <option>Reports</option>
+                        <option>Settings</option>
+                        <option>Other</option>
+                    </select>
+                </div>
+
+                <div class="form-field">
+                    <label>Feedback Subject <span>*</span></label>
+                    <input type="text" placeholder="Enter a short subject" disabled />
+                </div>
+
+                <div class="form-field full-width">
+                    <label>Feedback Details <span>*</span></label>
+                    <textarea rows="6" placeholder="Describe your suggestion, issue, or experience..." disabled></textarea>
+                </div>
+
+                <div class="form-field full-width">
+                    <label>What would you like us to improve?</label>
+                    <textarea rows="3" placeholder="Tell us what would make GuardOps more useful..." disabled></textarea>
+                </div>
+            </div>
+
+            <div class="form-footer">
+                <span>Fields marked with * are required.</span>
+                <button disabled>Submit Feedback →</button>
+            </div>
+        </section>
+
+        <aside class="feedback-sidebar">
+            <section class="sidebar-card">
+                <div class="sidebar-icon blue">✦</div>
+                <h3>Product Suggestions</h3>
+                <p>Tell us about features or improvements that could make your daily operations easier.</p>
+            </section>
+
+            <section class="sidebar-card">
+                <div class="sidebar-icon orange">!</div>
+                <h3>Report an Issue</h3>
+                <p>Help us identify problems by describing what happened and where you encountered it.</p>
+            </section>
+
+            <section class="sidebar-card">
+                <div class="sidebar-icon green">✓</div>
+                <h3>Share Your Experience</h3>
+                <p>Let us know which parts of GuardOps work well and where improvements are needed.</p>
+            </section>
+
+            <section class="privacy-note">
+                <div class="privacy-icon">♢</div>
+                <h3>Privacy Reminder</h3>
+                <p>Please do not include passwords, authentication codes, or sensitive employee or client information in your feedback.</p>
+            </section>
+        </aside>
+    </div>
+
+    <section class="feedback-history">
+        <div>
+            <h2>Previous Feedback</h2>
+            <p>Previously submitted feedback and its review status will appear here.</p>
+        </div>
+        <div class="history-empty">
+            <div class="history-icon">▤</div>
+            <strong>No Feedback History</strong>
+            <span>Your submitted feedback will be listed here when this feature is available.</span>
+        </div>
+    </section>
+
+    <footer class="page-footer">
+        <span>GuardOps Support Feedback</span>
+        <span>Help & Support</span>
+    </footer>
+</div>

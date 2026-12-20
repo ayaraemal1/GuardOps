@@ -1,0 +1,180 @@
+@attribute [Microsoft.AspNetCore.Authorization.Authorize]
+
+@page "/notifications"
+
+<PageTitle>Notifications & Alerts | GuardOps</PageTitle>
+
+<div class="notifications-page">
+    <header class="page-header">
+        <div>
+            <span class="page-eyebrow">COMMUNICATION CENTER</span>
+            <h1>Notifications & Alerts</h1>
+            <p>Monitor important updates, operational alerts, reminders, and system notifications.</p>
+        </div>
+
+        <div class="header-actions">
+            <button class="btn btn-secondary" disabled>Notification Settings</button>
+            <button class="btn btn-primary" disabled>+ Create Notification</button>
+        </div>
+    </header>
+
+    <section class="summary-grid">
+        <article class="summary-card">
+            <div class="summary-icon blue">▤</div>
+            <div>
+                <span class="summary-label">Total Notifications</span>
+                <strong>—</strong>
+                <small>All notifications</small>
+            </div>
+        </article>
+
+        <article class="summary-card">
+            <div class="summary-icon amber">●</div>
+            <div>
+                <span class="summary-label">Unread Notifications</span>
+                <strong>—</strong>
+                <small>Awaiting review</small>
+            </div>
+        </article>
+
+        <article class="summary-card">
+            <div class="summary-icon red">!</div>
+            <div>
+                <span class="summary-label">Critical Alerts</span>
+                <strong>—</strong>
+                <small>Require attention</small>
+            </div>
+        </article>
+
+        <article class="summary-card">
+            <div class="summary-icon green">✓</div>
+            <div>
+                <span class="summary-label">Resolved Alerts</span>
+                <strong>—</strong>
+                <small>Completed or acknowledged</small>
+            </div>
+        </article>
+    </section>
+
+    <section class="content-section">
+        <div class="section-heading">
+            <div>
+                <h2>Notification Center</h2>
+                <p>Review and manage notifications across GuardOps.</p>
+            </div>
+
+            <div class="toolbar-actions">
+                <button class="btn btn-secondary" disabled>Mark All as Read</button>
+                <button class="btn btn-secondary" disabled>Clear Filters</button>
+            </div>
+        </div>
+
+        <div class="filter-bar">
+            <div class="filter-field">
+                <label>Search</label>
+                <input type="text" placeholder="Search notifications..." disabled />
+            </div>
+
+            <div class="filter-field">
+                <label>Category</label>
+                <select disabled>
+                    <option>All Categories</option>
+                </select>
+            </div>
+
+            <div class="filter-field">
+                <label>Priority</label>
+                <select disabled>
+                    <option>All Priorities</option>
+                </select>
+            </div>
+
+            <div class="filter-field">
+                <label>Status</label>
+                <select disabled>
+                    <option>All Notifications</option>
+                </select>
+            </div>
+        </div>
+
+        <div class="notification-list">
+            <div class="empty-state">
+                <div class="empty-icon">♧</div>
+                <strong>No notifications available</strong>
+                <p>System updates, reminders, and alerts will appear here.</p>
+            </div>
+        </div>
+    </section>
+
+    <section class="content-section">
+        <div class="section-heading">
+            <div>
+                <h2>Notification Categories</h2>
+                <p>Organize alerts according to their operational purpose.</p>
+            </div>
+        </div>
+
+        <div class="category-grid">
+            <article class="category-card">
+                <div class="category-icon blue">◷</div>
+                <div>
+                    <h3>Scheduling & Shifts</h3>
+                    <p>Shift assignments, schedule changes, and open shifts.</p>
+                </div>
+            </article>
+
+            <article class="category-card">
+                <div class="category-icon red">!</div>
+                <div>
+                    <h3>Incidents & Emergencies</h3>
+                    <p>Incident reports, emergency alerts, and escalations.</p>
+                </div>
+            </article>
+
+            <article class="category-card">
+                <div class="category-icon amber">▣</div>
+                <div>
+                    <h3>Attendance & Time</h3>
+                    <p>Late arrivals, missed check-ins, and attendance issues.</p>
+                </div>
+            </article>
+
+            <article class="category-card">
+                <div class="category-icon purple">✓</div>
+                <div>
+                    <h3>Compliance & Certifications</h3>
+                    <p>License expirations, training deadlines, and renewals.</p>
+                </div>
+            </article>
+
+            <article class="category-card">
+                <div class="category-icon green">$</div>
+                <div>
+                    <h3>Payroll & Invoicing</h3>
+                    <p>Payroll processing updates, invoice events, and payment reminders.</p>
+                </div>
+            </article>
+
+            <article class="category-card">
+                <div class="category-icon gray">⚙</div>
+                <div>
+                    <h3>System & Account</h3>
+                    <p>Account changes, security events, and system announcements.</p>
+                </div>
+            </article>
+        </div>
+    </section>
+
+    <section class="info-panel">
+        <div class="info-icon">i</div>
+        <div>
+            <h3>Centralized Alert Management</h3>
+            <p>
+                Notifications can help managers and employees stay informed about
+                important operational events. Future notification delivery can support
+                in-app alerts and configurable email or mobile push notifications,
+                subject to user permissions and notification preferences.
+            </p>
+        </div>
+    </section>
+</div>

@@ -1,0 +1,439 @@
+@page "/evidence"
+@attribute [Microsoft.AspNetCore.Authorization.Authorize]
+@using System.Security.Claims
+@using Microsoft.AspNetCore.Components.Forms
+@using Microsoft.AspNetCore.Components.Authorization
+@using Microsoft.EntityFrameworkCore
+@using GuardOps.Web.Data
+@using GuardOps.Web.Models
+@using GuardOps.Web.Security.Authorization
+@using GuardOps.Web.Security.Permissions
+@inject ApplicationDbContext Db
+@inject AuthenticationStateProvider AuthenticationStateProvider
+@inject ICompanyPermissionService PermissionService
+@inject IWebHostEnvironment Environment
+
+<PageTitle>Evidence & Attachments</PageTitle>
+
+<div class="container-fluid py-3">
+    <div class="d-flex justify-content-between align-items-center mb-4">
+        <div>
+            <h3>Evidence & Attachments</h3>
+            <p class="text-muted mb-0">Secure company documents, photographs, and supporting files.</p>
+        </div>
+        <span class="badge bg-secondary">@_records.Count files</span>
+    </div>
+
+    @if (!string.IsNullOrWhiteSpace(_message))
+    {
+        <div class="alert @(_error ? "alert-danger" : "alert-success")">@_message</div>
+    }
+
+    @if (_loading)
+    {
+        <div class="text-muted">Loading evidence records...</div>
+    }
+    else if (!_authorized)
+    {
+        <div class="alert alert-warning">You do not have permission to view evidence for this company.</div>
+    }
+    else
+    {
+        @if (_canCreate)
+        {
+            <div class="card shadow-sm mb-4">
+                <div class="card-header fw-semibold">Upload Evidence</div>
+                <div class="card-body">
+                    <div class="row g-3">
+                        <div class="col-md-3">
+                            <label class="form-label">Record Type</label>
+                            <select class="form-select" @bind="_relatedType">
+                                <option value="General">General company file</option>
+                                <option value="Incident">Incident</option>
+                                <option value="DailyReport">Daily activity report</option>
+                                <option value="PatrolSession">Patrol session</option>
+                                <option value="PatrolAssignment">Patrol assignment</option>
+                            </select>
+                        </div>
+                        <div class="col-md-3">
+                            <label class="form-label">Related Record ID</label>
+                            <InputText class="form-control" @bind-Value="_relatedIdText"
+                                       placeholder="Optional for general files" />
+                        </div>
+                        <div class="col-md-3">
+                            <label class="form-label">Category</label>
+                            <select class="form-select" @bind="_category">
+                                <option>Supporting Document</option>
+                                <option>Photograph</option>
+                                <option>Video</option>
+                                <option>Witness Statement</option>
+                                <option>Inspection</option>
+                                <option>Other</option>
+                            </select>
+                        </div>
+                        <div class="col-md-3">
+                            <label class="form-label">Select File</label>
+                            <InputFile OnChange="OnFileSelected"
+                                       accept=".pdf,.jpg,.jpeg,.png,.webp,.txt,.docx,.xlsx,.mp4,.mov" />
+                            @if (_selectedFile is not null)
+                            {
+                                <small class="text-muted d-block">@_selectedFile.Name</small>
+                            }
+                        </div>
+                        <div class="col-12">
+                            <label class="form-label">Description</label>
+                            <InputTextArea class="form-control" @bind-Value="_description"
+                                           maxlength="1000" />
+                        </div>
+                        <div class="col-12">
+                            <button class="btn btn-primary" @onclick="UploadAsync"
+                                    disabled="@(_uploading || _selectedFile is null)">
+                                @(_uploading ? "Uploading..." : "Upload Evidence")
+                            </button>
+                            <small class="text-muted ms-2">Maximum file size: 25 MB.</small>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        }
+
+        <div class="card shadow-sm">
+            <div class="card-header fw-semibold">Evidence Register</div>
+            <div class="card-body">
+                <div class="row g-2 mb-3">
+                    <div class="col-md-5">
+                        <input class="form-control" placeholder="Search filename, description, or category..."
+                               @bind="_search" @bind:event="oninput" />
+                    </div>
+                    <div class="col-md-3">
+                        <select class="form-select" @bind="_filterType">
+                            <option value="">All record types</option>
+                            <option value="General">General</option>
+                            <option value="Incident">Incident</option>
+                            <option value="DailyReport">Daily report</option>
+                            <option value="PatrolSession">Patrol session</option>
+                            <option value="PatrolAssignment">Patrol assignment</option>
+                        </select>
+                    </div>
+                    <div class="col-md-2">
+                        <button class="btn btn-outline-secondary w-100" @onclick="LoadRecordsAsync">Refresh</button>
+                    </div>
+                </div>
+
+                @if (!FilteredRecords.Any())
+                {
+                    <p class="text-muted mb-0">No evidence records found.</p>
+                }
+                else
+                {
+                    <div class="table-responsive">
+                        <table class="table table-hover align-middle">
+                            <thead>
+                                <tr>
+                                    <th>File</th>
+                                    <th>Category</th>
+                                    <th>Linked Record</th>
+                                    <th>Size</th>
+                                    <th>Uploaded</th>
+                                    <th class="text-end">Actions</th>
+                                </tr>
+                            </thead>
+                            <tbody>
+                                @foreach (var item in FilteredRecords)
+                                {
+                                    <tr>
+                                        <td>
+                                            <div class="fw-semibold">@item.OriginalFileName</div>
+                                            <small class="text-muted">@item.ContentType</small>
+                                            @if (!string.IsNullOrWhiteSpace(item.Description))
+                                            {
+                                                <div class="small text-muted">@item.Description</div>
+                                            }
+                                        </td>
+                                        <td>@item.Category</td>
+                                        <td>
+                                            @item.RelatedEntityType
+                                            @if (item.RelatedEntityId.HasValue)
+                                            {
+                                                <div class="small text-muted">@item.RelatedEntityId</div>
+                                            }
+                                        </td>
+                                        <td>@FormatSize(item.FileSizeBytes)</td>
+                                        <td>@item.UploadedAtUtc.ToLocalTime().ToString("g")</td>
+                                        <td class="text-end text-nowrap">
+                                            <a class="btn btn-sm btn-outline-primary"
+                                               href="@($"/evidence/download/{item.Id}")">Download</a>
+                                            @if (_canDelete)
+                                            {
+                                                <button class="btn btn-sm btn-outline-danger ms-1"
+                                                        @onclick="() => DeleteAsync(item)">Delete</button>
+                                            }
+                                        </td>
+                                    </tr>
+                                }
+                            </tbody>
+                        </table>
+                    </div>
+                }
+            </div>
+        </div>
+    }
+</div>
+
+@code {
+    private Guid _companyId;
+    private Guid _userId;
+    private bool _loading = true;
+    private bool _authorized;
+    private bool _canCreate;
+    private bool _canDelete;
+    private bool _uploading;
+    private bool _error;
+    private string? _message;
+    private string _relatedType = "General";
+    private string _relatedIdText = "";
+    private string _category = "Supporting Document";
+    private string _description = "";
+    private string _search = "";
+    private string _filterType = "";
+    private IBrowserFile? _selectedFile;
+    private List<EvidenceAttachment> _records = new();
+
+    private IEnumerable<EvidenceAttachment> FilteredRecords =>
+        _records.Where(x =>
+            (string.IsNullOrWhiteSpace(_filterType) || x.RelatedEntityType == _filterType) &&
+            (string.IsNullOrWhiteSpace(_search) ||
+             x.OriginalFileName.Contains(_search, StringComparison.OrdinalIgnoreCase) ||
+             x.Category.Contains(_search, StringComparison.OrdinalIgnoreCase) ||
+             (x.Description?.Contains(_search, StringComparison.OrdinalIgnoreCase) ?? false)));
+
+    protected override async Task OnInitializedAsync()
+    {
+        try
+        {
+            var state = await AuthenticationStateProvider.GetAuthenticationStateAsync();
+            var user = state.User;
+            var idValue = user.FindFirstValue(ClaimTypes.NameIdentifier);
+
+            if (!Guid.TryParse(idValue, out _userId))
+            {
+                _authorized = false;
+                return;
+            }
+
+            if (user.IsInRole("PlatformAdministrator"))
+            {
+                _companyId = await Db.Companies
+                    .AsNoTracking()
+                    .Select(x => x.Id)
+                    .FirstOrDefaultAsync();
+            }
+            else
+            {
+                _companyId = await Db.CompanyMemberships
+                    .AsNoTracking()
+                    .Where(x => x.UserId == _userId && x.IsActive)
+                    .Select(x => x.CompanyId)
+                    .FirstOrDefaultAsync();
+            }
+
+            if (_companyId == Guid.Empty)
+            {
+                _authorized = false;
+                _message = "No active company membership was found.";
+                return;
+            }
+
+            _authorized = await PermissionService.HasPermissionAsync(
+                user, _companyId, CompanyPermissions.EvidenceView);
+
+            _canCreate = await PermissionService.HasPermissionAsync(
+                user, _companyId, CompanyPermissions.EvidenceCreate);
+
+            _canDelete = await PermissionService.HasPermissionAsync(
+                user, _companyId, CompanyPermissions.EvidenceDelete);
+
+            if (_authorized)
+                await LoadRecordsAsync();
+        }
+        catch (Exception ex)
+        {
+            _error = true;
+            _message = $"Unable to load evidence: {ex.Message}";
+        }
+        finally
+        {
+            _loading = false;
+        }
+    }
+
+    private void OnFileSelected(InputFileChangeEventArgs args)
+    {
+        _selectedFile = args.File;
+        _message = null;
+    }
+
+    private async Task LoadRecordsAsync()
+    {
+        _records = await Db.EvidenceAttachments
+            .AsNoTracking()
+            .Where(x => x.CompanyId == _companyId)
+            .OrderByDescending(x => x.UploadedAtUtc)
+            .Take(1000)
+            .ToListAsync();
+    }
+
+    private async Task UploadAsync()
+    {
+        if (!_canCreate || _selectedFile is null || _uploading)
+            return;
+
+        _uploading = true;
+        _message = null;
+
+        string? savedPath = null;
+
+        try
+        {
+            const long maxBytes = 25 * 1024 * 1024;
+            var extension = Path.GetExtension(_selectedFile.Name).ToLowerInvariant();
+
+            var allowedTypes = new Dictionary<string, string>
+            {
+                [".pdf"] = "application/pdf",
+                [".jpg"] = "image/jpeg",
+                [".jpeg"] = "image/jpeg",
+                [".png"] = "image/png",
+                [".webp"] = "image/webp",
+                [".txt"] = "text/plain",
+                [".docx"] = "application/vnd.openxmlformats-officedocument.wordprocessingml.document",
+                [".xlsx"] = "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
+                [".mp4"] = "video/mp4",
+                [".mov"] = "video/quicktime"
+            };
+
+            if (!allowedTypes.TryGetValue(extension, out var contentType))
+                throw new InvalidOperationException("This file type is not allowed.");
+
+            if (_selectedFile.Size <= 0 || _selectedFile.Size > maxBytes)
+                throw new InvalidOperationException("The file must be smaller than or equal to 25 MB.");
+
+            Guid? relatedId = null;
+            if (_relatedType != "General")
+            {
+                if (!Guid.TryParse(_relatedIdText, out var parsedId))
+                    throw new InvalidOperationException("Enter a valid related record ID.");
+
+                relatedId = parsedId;
+
+                var exists = _relatedType switch
+                {
+                    "Incident" => await Db.IncidentReports.AnyAsync(x => x.Id == parsedId && x.CompanyId == _companyId),
+                    "DailyReport" => await Db.DailyActivityReports.AnyAsync(x => x.Id == parsedId && x.CompanyId == _companyId),
+                    "PatrolSession" => await Db.PatrolSessions.AnyAsync(x => x.Id == parsedId && x.CompanyId == _companyId),
+                    "PatrolAssignment" => await Db.PatrolAssignments.AnyAsync(x => x.Id == parsedId && x.CompanyId == _companyId),
+                    _ => false
+                };
+
+                if (!exists)
+                    throw new InvalidOperationException("The selected record does not exist in this company.");
+            }
+
+            var folder = Path.Combine(Environment.ContentRootPath, "App_Data", "evidence");
+            Directory.CreateDirectory(folder);
+
+            var storedName = $"{Guid.NewGuid():N}{extension}";
+            savedPath = Path.Combine(folder, storedName);
+
+            await using (var input = _selectedFile.OpenReadStream(maxBytes))
+            await using (var output = new FileStream(savedPath, FileMode.CreateNew, FileAccess.Write, FileShare.None))
+            {
+                await input.CopyToAsync(output);
+            }
+
+            var record = new EvidenceAttachment
+            {
+                CompanyId = _companyId,
+                RelatedEntityType = _relatedType,
+                RelatedEntityId = relatedId,
+                Category = _category,
+                OriginalFileName = Path.GetFileName(_selectedFile.Name),
+                StoredFileName = storedName,
+                ContentType = contentType,
+                FileSizeBytes = _selectedFile.Size,
+                Description = string.IsNullOrWhiteSpace(_description) ? null : _description.Trim(),
+                UploadedByUserId = _userId,
+                UploadedAtUtc = DateTime.UtcNow
+            };
+
+            Db.EvidenceAttachments.Add(record);
+            await Db.SaveChangesAsync();
+
+            _selectedFile = null;
+            _relatedIdText = "";
+            _description = "";
+            await LoadRecordsAsync();
+
+            _message = "Evidence uploaded successfully.";
+            _error = false;
+        }
+        catch (Exception ex)
+        {
+            if (savedPath is not null && File.Exists(savedPath))
+                File.Delete(savedPath);
+
+            _message = ex.Message;
+            _error = true;
+        }
+        finally
+        {
+            _uploading = false;
+        }
+    }
+
+    private async Task DeleteAsync(EvidenceAttachment item)
+    {
+        if (!_canDelete || item.CompanyId != _companyId)
+            return;
+
+        try
+        {
+            var record = await Db.EvidenceAttachments
+                .FirstOrDefaultAsync(x => x.Id == item.Id && x.CompanyId == _companyId);
+
+            if (record is null)
+                return;
+
+            Db.EvidenceAttachments.Remove(record);
+            await Db.SaveChangesAsync();
+
+            var path = Path.Combine(
+                Environment.ContentRootPath, "App_Data", "evidence",
+                Path.GetFileName(record.StoredFileName));
+
+            if (File.Exists(path))
+                File.Delete(path);
+
+            await LoadRecordsAsync();
+            _message = "Evidence record deleted.";
+            _error = false;
+        }
+        catch (Exception ex)
+        {
+            _message = $"Unable to delete evidence: {ex.Message}";
+            _error = true;
+        }
+    }
+
+    private static string FormatSize(long bytes)
+    {
+        if (bytes >= 1024 * 1024)
+            return $"{bytes / 1024d / 1024d:0.##} MB";
+
+        if (bytes >= 1024)
+            return $"{bytes / 1024d:0.##} KB";
+
+        return $"{bytes} bytes";
+    }
+}
+

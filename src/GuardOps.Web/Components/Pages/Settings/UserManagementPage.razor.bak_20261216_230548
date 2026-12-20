@@ -1,0 +1,225 @@
+@attribute [Microsoft.AspNetCore.Authorization.Authorize]
+
+@page "/settings/users"
+
+<PageTitle>User Management | GuardOps</PageTitle>
+
+<div class="users-page">
+    <div class="page-header">
+        <div>
+            <h1>User Management</h1>
+            <p>Manage company account users and control access to GuardOps.</p>
+        </div>
+
+        <button class="primary-button" disabled>
+            <span>+</span> Invite User
+        </button>
+    </div>
+
+    <section class="summary-grid">
+        <div class="summary-card">
+            <div class="summary-icon blue">♙</div>
+            <div>
+                <span>Total Users</span>
+                <strong>—</strong>
+                <small>All company account users</small>
+            </div>
+        </div>
+
+        <div class="summary-card">
+            <div class="summary-icon green">✓</div>
+            <div>
+                <span>Active Users</span>
+                <strong>—</strong>
+                <small>Users with active access</small>
+            </div>
+        </div>
+
+        <div class="summary-card">
+            <div class="summary-icon orange">◷</div>
+            <div>
+                <span>Pending Invitations</span>
+                <strong>—</strong>
+                <small>Invitations awaiting acceptance</small>
+            </div>
+        </div>
+
+        <div class="summary-card">
+            <div class="summary-icon red">⊘</div>
+            <div>
+                <span>Inactive Users</span>
+                <strong>—</strong>
+                <small>Disabled user accounts</small>
+            </div>
+        </div>
+    </section>
+
+    <section class="access-notice">
+        <div class="notice-icon">i</div>
+        <div>
+            <h3>Company User Access</h3>
+            <p>
+                User accounts belong to your company. Each user should receive
+                only the permissions needed for their responsibilities.
+                Account access and permissions must remain isolated between companies.
+            </p>
+        </div>
+    </section>
+
+    <section class="users-section">
+        <div class="section-heading">
+            <div>
+                <h2>Company Users</h2>
+                <p>View and manage users who have access to this company account.</p>
+            </div>
+        </div>
+
+        <div class="filter-bar">
+            <div class="search-field">
+                <label>Search Users</label>
+                <input type="text"
+                       placeholder="Search by name or email..."
+                       disabled />
+            </div>
+
+            <div class="filter-field">
+                <label>Role</label>
+                <select disabled>
+                    <option>All Roles</option>
+                </select>
+            </div>
+
+            <div class="filter-field">
+                <label>Account Status</label>
+                <select disabled>
+                    <option>All Statuses</option>
+                </select>
+            </div>
+
+            <button class="filter-button" disabled>Apply Filters</button>
+        </div>
+
+        <div class="table-container">
+            <table>
+                <thead>
+                    <tr>
+                        <th>User</th>
+                        <th>Email Address</th>
+                        <th>Role</th>
+                        <th>Last Login</th>
+                        <th>Date Added</th>
+                        <th>Status</th>
+                        <th>Actions</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    <tr>
+                        <td colspan="7">
+                            <div class="empty-state">
+                                <div class="empty-icon">♙</div>
+                                <h3>No Users Available</h3>
+                                <p>
+                                    Company users will appear here after user
+                                    accounts have been created or invited.
+                                </p>
+                            </div>
+                        </td>
+                    </tr>
+                </tbody>
+            </table>
+        </div>
+    </section>
+
+    <section class="roles-section">
+        <div class="section-heading">
+            <div>
+                <h2>Access Roles Overview</h2>
+                <p>Examples of roles that can be assigned to company users.</p>
+            </div>
+
+            <button class="secondary-button" disabled>
+                Manage Roles & Permissions
+            </button>
+        </div>
+
+        <div class="roles-grid">
+            <div class="role-card">
+                <div class="role-icon administrator">A</div>
+                <div>
+                    <h3>Company Administrator</h3>
+                    <p>
+                        Manages company settings, users, permissions,
+                        and company-wide operations.
+                    </p>
+                </div>
+            </div>
+
+            <div class="role-card">
+                <div class="role-icon manager">M</div>
+                <div>
+                    <h3>Operations Manager</h3>
+                    <p>
+                        Manages operational activities, sites, schedules,
+                        assignments, and workforce coordination.
+                    </p>
+                </div>
+            </div>
+
+            <div class="role-card">
+                <div class="role-icon supervisor">S</div>
+                <div>
+                    <h3>Supervisor</h3>
+                    <p>
+                        Oversees assigned guards, attendance, patrols,
+                        daily reports, and incidents.
+                    </p>
+                </div>
+            </div>
+
+            <div class="role-card">
+                <div class="role-icon payroll">P</div>
+                <div>
+                    <h3>Payroll & Finance</h3>
+                    <p>
+                        Accesses authorized payroll, invoicing,
+                        expenses, and financial reports.
+                    </p>
+                </div>
+            </div>
+
+            <div class="role-card">
+                <div class="role-icon hr">H</div>
+                <div>
+                    <h3>HR Manager</h3>
+                    <p>
+                        Manages employee records, HR documents,
+                        training, and certifications.
+                    </p>
+                </div>
+            </div>
+
+            <div class="role-card">
+                <div class="role-icon guard">G</div>
+                <div>
+                    <h3>Security Guard</h3>
+                    <p>
+                        Accesses assigned shifts and authorized
+                        mobile operational features.
+                    </p>
+                </div>
+            </div>
+        </div>
+    </section>
+
+    <section class="information-panel">
+        <div class="information-icon">i</div>
+        <div>
+            <h3>Security & Access Control</h3>
+            <p>
+                User access should be controlled through role-based permissions.
+                Important account activities, permission changes, invitations,
+                and access updates should be recorded in the Audit Logs.
+            </p>
+        </div>
+    </section>
+</div>

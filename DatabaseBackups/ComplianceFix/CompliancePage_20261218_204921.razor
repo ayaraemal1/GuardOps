@@ -1,0 +1,353 @@
+@page "/compliance"
+@attribute [Microsoft.AspNetCore.Authorization.Authorize]
+@using System.Security.Claims
+@using Microsoft.AspNetCore.Components.Authorization
+@using Microsoft.EntityFrameworkCore
+@using GuardOps.Web.Models.Compliance
+@using GuardOps.Web.Security.Authorization
+@inject ApplicationDbContext Db
+@inject AuthenticationStateProvider AuthenticationStateProvider
+@inject ICompanyPermissionService Permissions
+
+<PageTitle>Compliance & Licensing | GuardOps</PageTitle>
+
+<div class="container-fluid py-4">
+    <div class="d-flex justify-content-between align-items-center mb-4">
+        <div>
+            <h1>Compliance & Licensing</h1>
+            <p class="text-muted">Track company and employee licenses, certifications and expiration dates.</p>
+        </div>
+        <span class="badge bg-primary">Compliance Register</span>
+    </div>
+
+    @if (!string.IsNullOrWhiteSpace(_message))
+    {
+        <div class="alert @(_error ? "alert-danger" : "alert-success")">@_message</div>
+    }
+
+    @if (_loading)
+    {
+        <p>Loading compliance records...</p>
+    }
+    else if (!_canView)
+    {
+        <div class="alert alert-warning">You do not have permission to view compliance records for this company.</div>
+    }
+    else
+    {
+        <div class="row g-3 mb-4">
+            <div class="col-md-3">
+                <div class="card shadow-sm"><div class="card-body">
+                    <div class="text-muted">Total records</div>
+                    <h3>@_records.Count</h3>
+                </div></div>
+            </div>
+            <div class="col-md-3">
+                <div class="card shadow-sm"><div class="card-body">
+                    <div class="text-muted">Active</div>
+                    <h3>@_records.Count(x => x.Status == "Active")</h3>
+                </div></div>
+            </div>
+            <div class="col-md-3">
+                <div class="card shadow-sm"><div class="card-body">
+                    <div class="text-muted">Expiring within 30 days</div>
+                    <h3>@_records.Count(IsExpiringSoon)</h3>
+                </div></div>
+            </div>
+            <div class="col-md-3">
+                <div class="card shadow-sm"><div class="card-body">
+                    <div class="text-muted">Expired</div>
+                    <h3>@_records.Count(IsExpired)</h3>
+                </div></div>
+            </div>
+        </div>
+
+        @if (_canManage)
+        {
+            <div class="card shadow-sm mb-4">
+                <div class="card-header fw-semibold">Register compliance item</div>
+                <div class="card-body">
+                    <EditForm Model="_form" OnValidSubmit="SaveAsync">
+                        <DataAnnotationsValidator />
+                        <ValidationSummary />
+
+                        <div class="row g-3">
+                            <div class="col-md-4">
+                                <label class="form-label">Record type</label>
+                                <InputSelect class="form-select" @bind-Value="_form.RecordType">
+                                    <option>License</option>
+                                    <option>Certification</option>
+                                    <option>Permit</option>
+                                    <option>Background Check</option>
+                                    <option>Insurance</option>
+                                    <option>Training</option>
+                                    <option>Other</option>
+                                </InputSelect>
+                            </div>
+                            <div class="col-md-8">
+                                <label class="form-label">Title *</label>
+                                <InputText class="form-control" @bind-Value="_form.Title" />
+                            </div>
+                            <div class="col-md-4">
+                                <label class="form-label">Employee (optional)</label>
+                                <InputSelect class="form-select" TValue="Guid?" @bind-Value="_form.EmployeeId">
+                                    <option value="">Company-wide record</option>
+                                    @foreach (var employee in _employees)
+                                    {
+                                        <option value="@employee.Id">@employee.FirstName @employee.LastName</option>
+                                    }
+                                </InputSelect>
+                            </div>
+                            <div class="col-md-4">
+                                <label class="form-label">Issuing authority</label>
+                                <InputText class="form-control" @bind-Value="_form.IssuingAuthority" />
+                            </div>
+                            <div class="col-md-4">
+                                <label class="form-label">License / reference number</label>
+                                <InputText class="form-control" @bind-Value="_form.LicenseNumber" />
+                            </div>
+                            <div class="col-md-4">
+                                <label class="form-label">Jurisdiction</label>
+                                <InputText class="form-control" @bind-Value="_form.Jurisdiction" />
+                            </div>
+                            <div class="col-md-4">
+                                <label class="form-label">Issue date</label>
+                                <InputDate TValue="DateTime?" class="form-control" @bind-Value="_form.IssueDate" />
+                            </div>
+                            <div class="col-md-4">
+                                <label class="form-label">Expiration date</label>
+                                <InputDate TValue="DateTime?" class="form-control" @bind-Value="_form.ExpirationDate" />
+                            </div>
+                            <div class="col-md-4">
+                                <label class="form-label">Status</label>
+                                <InputSelect class="form-select" @bind-Value="_form.Status">
+                                    <option>Active</option>
+                                    <option>Pending</option>
+                                    <option>Expired</option>
+                                    <option>Suspended</option>
+                                    <option>Revoked</option>
+                                </InputSelect>
+                            </div>
+                            <div class="col-12">
+                                <label class="form-label">Notes</label>
+                                <InputTextArea class="form-control" rows="3" @bind-Value="_form.Notes" />
+                            </div>
+                            <div class="col-12">
+                                <button type="submit" class="btn btn-primary" disabled="@_saving">
+                                    @(_saving ? "Saving..." : "Save compliance record")
+                                </button>
+                            </div>
+                        </div>
+                    </EditForm>
+                </div>
+            </div>
+        }
+
+        <div class="card shadow-sm">
+            <div class="card-header fw-semibold">Compliance register</div>
+            <div class="card-body">
+                <div class="table-responsive">
+                    <table class="table table-hover align-middle">
+                        <thead>
+                            <tr>
+                                <th>Title</th>
+                                <th>Type</th>
+                                <th>Employee</th>
+                                <th>Reference</th>
+                                <th>Expiration</th>
+                                <th>Status</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            @foreach (var item in _records)
+                            {
+                                <tr>
+                                    <td>
+                                        <strong>@item.Title</strong>
+                                        <div class="small text-muted">@item.IssuingAuthority</div>
+                                    </td>
+                                    <td>@item.RecordType</td>
+                                    <td>@EmployeeName(item.EmployeeId)</td>
+                                    <td>@item.LicenseNumber</td>
+                                    <td>
+                                        @if (item.ExpirationDate.HasValue)
+                                        {
+                                            <span>@item.ExpirationDate.Value.ToString("MMM dd, yyyy")</span>
+                                            @if (IsExpired(item))
+                                            {
+                                                <span class="badge bg-danger ms-1">Expired</span>
+                                            }
+                                            else if (IsExpiringSoon(item))
+                                            {
+                                                <span class="badge bg-warning text-dark ms-1">Expiring</span>
+                                            }
+                                        }
+                                        else
+                                        {
+                                            <span class="text-muted">No expiration</span>
+                                        }
+                                    </td>
+                                    <td>@item.Status</td>
+                                </tr>
+                            }
+                            @if (_records.Count == 0)
+                            {
+                                <tr><td colspan="6" class="text-center text-muted py-4">No compliance records have been registered.</td></tr>
+                            }
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+        </div>
+    }
+</div>
+
+@code {
+    private Guid _companyId;
+    private bool _loading = true;
+    private bool _saving;
+    private bool _canView;
+    private bool _canManage;
+    private bool _error;
+    private string _message = "";
+    private List<ComplianceRecord> _records = [];
+    private List<Employee> _employees = [];
+    private ComplianceRecord _form = new();
+
+    protected override async Task OnInitializedAsync()
+    {
+        try
+        {
+            var state = await AuthenticationStateProvider.GetAuthenticationStateAsync();
+            var user = state.User;
+            var idText = user.FindFirstValue(ClaimTypes.NameIdentifier);
+
+            if (!Guid.TryParse(idText, out var userId))
+                return;
+
+            if (user.IsInRole("PlatformAdministrator"))
+            {
+                _companyId = await Db.Companies
+                    .AsNoTracking()
+                    .Select(x => x.Id)
+                    .FirstOrDefaultAsync();
+            }
+            else
+            {
+                var memberships = await Db.CompanyMemberships
+                    .AsNoTracking()
+                    .Where(x => x.UserId == userId)
+                    .Select(x => x.CompanyId)
+                    .ToListAsync();
+
+                foreach (var companyId in memberships)
+                {
+                    if (await Permissions.HasPermissionAsync(user, companyId, CompanyPermissions.ComplianceView))
+                    {
+                        _companyId = companyId;
+                        break;
+                    }
+                }
+            }
+
+            if (_companyId == Guid.Empty)
+                return;
+
+            _canView = await Permissions.HasPermissionAsync(user, _companyId, CompanyPermissions.ComplianceView);
+            _canManage = await Permissions.HasPermissionAsync(user, _companyId, CompanyPermissions.ComplianceManage);
+
+            if (!_canView)
+                return;
+
+            await LoadDataAsync();
+        }
+        catch (Exception ex)
+        {
+            _error = true;
+            _message = $"Unable to load compliance records: {ex.Message}";
+        }
+        finally
+        {
+            _loading = false;
+        }
+    }
+
+    private async Task LoadDataAsync()
+    {
+        _records = await Db.Set<ComplianceRecord>()
+            .AsNoTracking()
+            .Where(x => x.CompanyId == _companyId)
+            .OrderBy(x => x.ExpirationDate)
+            .ThenBy(x => x.Title)
+            .Take(500)
+            .ToListAsync();
+
+        _employees = await Db.Employees
+            .AsNoTracking()
+            .Where(x => x.CompanyId == _companyId)
+            .OrderBy(x => x.LastName)
+            .ThenBy(x => x.FirstName)
+            .ToListAsync();
+    }
+
+    private async Task SaveAsync()
+    {
+        if (!_canManage || _saving)
+            return;
+
+        _saving = true;
+        _message = "";
+
+        try
+        {
+            if (_form.EmployeeId.HasValue &&
+                !await Db.Employees.AnyAsync(x =>
+                    x.Id == _form.EmployeeId.Value &&
+                    x.CompanyId == _companyId))
+            {
+                throw new InvalidOperationException("The selected employee does not belong to this company.");
+            }
+
+            _form.Id = Guid.NewGuid();
+            _form.CompanyId = _companyId;
+            _form.CreatedByUserId = Guid.Parse(
+                (await AuthenticationStateProvider.GetAuthenticationStateAsync())
+                .User.FindFirstValue(ClaimTypes.NameIdentifier)!);
+            _form.CreatedAtUtc = DateTime.UtcNow;
+
+            Db.Set<ComplianceRecord>().Add(_form);
+            await Db.SaveChangesAsync();
+
+            _form = new ComplianceRecord();
+            await LoadDataAsync();
+            _message = "Compliance record saved successfully.";
+        }
+        catch (Exception ex)
+        {
+            _error = true;
+            _message = $"Unable to save compliance record: {ex.Message}";
+        }
+        finally
+        {
+            _saving = false;
+        }
+    }
+
+    private string EmployeeName(Guid? employeeId)
+    {
+        if (!employeeId.HasValue)
+            return "Company-wide";
+
+        var employee = _employees.FirstOrDefault(x => x.Id == employeeId.Value);
+        return employee is null ? "Employee" : $"{employee.FirstName} {employee.LastName}";
+    }
+
+    private static bool IsExpired(ComplianceRecord item) =>
+        item.ExpirationDate.HasValue &&
+        item.ExpirationDate.Value.Date < DateTime.UtcNow.Date;
+
+    private static bool IsExpiringSoon(ComplianceRecord item) =>
+        item.ExpirationDate.HasValue &&
+        item.ExpirationDate.Value.Date >= DateTime.UtcNow.Date &&
+        item.ExpirationDate.Value.Date <= DateTime.UtcNow.Date.AddDays(30);
+}

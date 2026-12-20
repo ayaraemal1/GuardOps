@@ -1,0 +1,558 @@
+@page "/company/add"
+@attribute [Authorize]
+
+@using Microsoft.AspNetCore.Authorization
+@using Microsoft.AspNetCore.Components.Authorization
+@using GuardOps.Web.Data
+@using GuardOps.Web.Models
+@using GuardOps.Web.Security.Authorization
+@using Microsoft.AspNetCore.Identity
+@using Microsoft.EntityFrameworkCore
+@inject ApplicationDbContext DbContext
+@inject UserManager<ApplicationUser> UserManager
+@inject AuthenticationStateProvider AuthenticationStateProvider
+@inject GuardOps.Web.Security.Permissions.ICompanyRoleSeeder RoleSeeder
+@inject NavigationManager Navigation
+
+<PageTitle>Add Company | GuardOps</PageTitle>
+
+<div class="add-company-page">
+    <div class="wizard-header">
+        <a href="/company" class="back-link">← Company Management</a>
+        <h1>Register a New Company</h1>
+        <p>Complete the steps below to register a security company.</p>
+    </div>
+
+    <div class="wizard-steps">
+        @foreach (var step in StepNames.Select((name, index) => new { name, index }))
+        {
+            <button type="button"
+                    class="wizard-step @(currentStep == step.index ? "current" : "") @(currentStep > step.index ? "completed" : "")"
+                    @onclick="() => GoToStep(step.index)">
+                <span class="step-number">@(currentStep > step.index ? "✓" : (step.index + 1).ToString())</span>
+                <span>@step.name</span>
+            </button>
+        }
+    </div>
+
+    <section class="wizard-card">
+        @if (currentStep == 0)
+        {
+            <h2>Company Profile</h2>
+            <p class="section-description">Enter the company's identity and basic information.</p>
+            <div class="form-grid">
+                <div class="form-field">
+                    <label>Company Name *</label>
+                    <input @bind="CompanyName" />
+                </div>
+                <div class="form-field">
+                    <label>Legal Company Name *</label>
+                    <input @bind="LegalName" />
+                </div>
+                <div class="form-field">
+                    <label>DBA / Trade Name</label>
+                    <input @bind="TradeName" />
+                </div>
+                <div class="form-field">
+                    <label>Company Type</label>
+                    <select @bind="CompanyType">
+                        <option value="">Select company type</option>
+                        <option>Security Agency</option>
+                        <option>Security Consulting</option>
+                        <option>Private Security Contractor</option>
+                        <option>Other</option>
+                    </select>
+                </div>
+                <div class="form-field">
+                    <label>Year Established</label>
+                    <input type="number" @bind="EstablishedYear" />
+                </div>
+                <div class="form-field full-width">
+                    <label>Description</label>
+                    <textarea @bind="Description"></textarea>
+                </div>
+            </div>
+        }
+        else if (currentStep == 1)
+        {
+            <h2>Legal Information</h2>
+            <p class="section-description">Enter the company's legal registration and licensing information.</p>
+            <div class="form-grid">
+                <div class="form-field">
+                    <label>Legal Entity Type</label>
+                    <select @bind="LegalEntityType">
+                        <option value="">Select entity type</option>
+                        <option>LLC</option>
+                        <option>Corporation</option>
+                        <option>Partnership</option>
+                        <option>Sole Proprietorship</option>
+                        <option>Other</option>
+                    </select>
+                </div>
+                <div class="form-field">
+                    <label>Employer Identification Number (EIN)</label>
+                    <input @bind="Ein" />
+                </div>
+                <div class="form-field">
+                    <label>State Registration Number</label>
+                    <input @bind="StateRegistrationNumber" />
+                </div>
+                <div class="form-field">
+                    <label>State of Registration</label>
+                    <input @bind="RegistrationState" />
+                </div>
+                <div class="form-field">
+                    <label>Business License Number</label>
+                    <input @bind="BusinessLicenseNumber" />
+                </div>
+                <div class="form-field">
+                    <label>Security License Number</label>
+                    <input @bind="SecurityLicenseNumber" />
+                </div>
+            </div>
+        }
+        else if (currentStep == 2)
+        {
+            <h2>Contact Information</h2>
+            <p class="section-description">Enter the company's contact and address details.</p>
+            <div class="form-grid">
+                <div class="form-field">
+                    <label>Contact First Name</label>
+                    <input @bind="ContactFirstName" />
+                </div>
+                <div class="form-field">
+                    <label>Contact Last Name</label>
+                    <input @bind="ContactLastName" />
+                </div>
+                <div class="form-field">
+                    <label>Contact Job Title</label>
+                    <input @bind="ContactTitle" />
+                </div>
+                <div class="form-field">
+                    <label>Contact Email</label>
+                    <input type="email" @bind="ContactEmail" />
+                </div>
+                <div class="form-field">
+                    <label>Company Email</label>
+                    <input type="email" @bind="CompanyEmail" />
+                </div>
+                <div class="form-field">
+                    <label>Company Phone</label>
+                    <input @bind="CompanyPhone" />
+                </div>
+                <div class="form-field">
+                    <label>Mobile Phone</label>
+                    <input @bind="MobilePhone" />
+                </div>
+                <div class="form-field">
+                    <label>Street Address</label>
+                    <input @bind="Address" />
+                </div>
+                <div class="form-field">
+                    <label>City</label>
+                    <input @bind="City" />
+                </div>
+                <div class="form-field">
+                    <label>State</label>
+                    <input @bind="State" />
+                </div>
+                <div class="form-field">
+                    <label>ZIP Code</label>
+                    <input @bind="PostalCode" />
+                </div>
+                <div class="form-field">
+                    <label>Website</label>
+                    <input @bind="Website" />
+                </div>
+            </div>
+        }
+        else if (currentStep == 3)
+        {
+            <h2>Business Information</h2>
+            <p class="section-description">Describe the company's business activities.</p>
+            <div class="form-grid">
+                <div class="form-field">
+                    <label>Industry</label>
+                    <input @bind="Industry" />
+                </div>
+                <div class="form-field">
+                    <label>Employee Count</label>
+                    <select @bind="EmployeeCountRange">
+                        <option value="">Select range</option>
+                        <option>1–10</option>
+                        <option>11–25</option>
+                        <option>26–50</option>
+                        <option>51–100</option>
+                        <option>101–250</option>
+                        <option>251–500</option>
+                        <option>501+</option>
+                    </select>
+                </div>
+                <div class="form-field">
+                    <label>Business Status</label>
+                    <select @bind="BusinessStatus">
+                        <option>Active</option>
+                        <option>Pending</option>
+                        <option>Inactive</option>
+                    </select>
+                </div>
+                <div class="form-field full-width">
+                    <label>Security Services Provided</label>
+                    <textarea @bind="SecurityServices"
+                              placeholder="Armed guards, unarmed guards, mobile patrol, event security..."></textarea>
+                </div>
+            </div>
+        }
+        else if (currentStep == 4)
+        {
+            <h2>Company Configuration</h2>
+            <p class="section-description">Set the company's operating preferences.</p>
+            <div class="form-grid">
+                <div class="form-field">
+                    <label>Time Zone</label>
+                    <select @bind="TimeZoneId">
+                        <option value="Eastern Standard Time">Eastern Time</option>
+                        <option value="Central Standard Time">Central Time</option>
+                        <option value="Mountain Standard Time">Mountain Time</option>
+                        <option value="Pacific Standard Time">Pacific Time</option>
+                        <option value="UTC">UTC</option>
+                    </select>
+                </div>
+                <div class="form-field">
+                    <label>Currency</label>
+                    <select @bind="CurrencyCode">
+                        <option value="USD">USD - US Dollar</option>
+                        <option value="CAD">CAD - Canadian Dollar</option>
+                    </select>
+                </div>
+                <div class="form-field">
+                    <label>Date Format</label>
+                    <select @bind="DateFormat">
+                        <option value="MM/dd/yyyy">MM/DD/YYYY</option>
+                        <option value="dd/MM/yyyy">DD/MM/YYYY</option>
+                        <option value="yyyy-MM-dd">YYYY-MM-DD</option>
+                    </select>
+                </div>
+                <div class="form-field">
+                    <label>Work Week Starts</label>
+                    <select @bind="WorkWeekStart">
+                        <option>Sunday</option>
+                        <option>Monday</option>
+                    </select>
+                </div>
+                <div class="form-field">
+                    <label>Payroll Period</label>
+                    <select @bind="PayrollPeriod">
+                        <option>Weekly</option>
+                        <option>Biweekly</option>
+                        <option>Semi-Monthly</option>
+                        <option>Monthly</option>
+                    </select>
+                </div>
+                <div class="form-field">
+                    <label>Default Work Hours Per Day</label>
+                    <input type="number" @bind="DefaultWorkHours" />
+                </div>
+            </div>
+        }
+        else
+        {
+            <h2>First Company Administrator</h2>
+            <p class="section-description">Create the initial administrator account for this company.</p>
+            <div class="form-grid">
+                <div class="form-field">
+                    <label>First Name *</label>
+                    <input @bind="AdminFirstName" />
+                </div>
+                <div class="form-field">
+                    <label>Last Name *</label>
+                    <input @bind="AdminLastName" />
+                </div>
+                <div class="form-field">
+                    <label>Email Address *</label>
+                    <input type="email" @bind="AdminEmail" />
+                </div>
+                <div class="form-field">
+                    <label>Phone Number *</label>
+                    <input @bind="AdminPhone" />
+                </div>
+                <div class="form-field">
+                    <label>Password *</label>
+                    <input type="password" @bind="AdminPassword" />
+                </div>
+                <div class="form-field">
+                    <label>Confirm Password *</label>
+                    <input type="password" @bind="ConfirmPassword" />
+                </div>
+            </div>
+            <div class="administrator-notice">
+                This account will be assigned the Company Administrator role.
+            </div>
+        }
+
+        @if (!string.IsNullOrWhiteSpace(errorMessage))
+        {
+            <div class="wizard-error">@errorMessage</div>
+        }
+
+        <div class="wizard-actions">
+            <button type="button" class="secondary-button"
+                    disabled="@(currentStep == 0)"
+                    @onclick="PreviousStep">Previous</button>
+
+            <span class="step-indicator">Step @(currentStep + 1) of 6</span>
+
+            @if (currentStep < 5)
+            {
+                <button type="button" class="primary-button" @onclick="NextStep">Continue</button>
+            }
+            else
+            {
+                <button type="button" class="primary-button" disabled="@isSaving" @onclick="RegisterCompany">
+                    Register Company
+                </button>
+            }
+        </div>
+    </section>
+</div>
+
+@code {
+    private readonly string[] StepNames =
+    {
+        "Profile", "Legal", "Contact", "Business", "Configuration", "Administrator"
+    };
+
+    private int currentStep;
+    private bool isSaving;
+
+    private string CompanyName = "";
+    private string LegalName = "";
+    private string? TradeName;
+    private string? CompanyType;
+    private int? EstablishedYear;
+    private string? Description;
+
+    private string? LegalEntityType;
+    private string? Ein;
+    private string? StateRegistrationNumber;
+    private string? RegistrationState;
+    private string? BusinessLicenseNumber;
+    private string? SecurityLicenseNumber;
+
+    private string? ContactFirstName;
+    private string? ContactLastName;
+    private string? ContactTitle;
+    private string? ContactEmail;
+    private string? CompanyEmail;
+    private string? CompanyPhone;
+    private string? MobilePhone;
+    private string? Address;
+    private string? City;
+    private string? State;
+    private string? PostalCode;
+    private string? Website;
+
+    private string? Industry;
+    private string? EmployeeCountRange;
+    private string BusinessStatus = "Active";
+    private string? SecurityServices;
+
+    private string TimeZoneId = "Eastern Standard Time";
+    private string CurrencyCode = "USD";
+    private string DateFormat = "MM/dd/yyyy";
+    private string WorkWeekStart = "Sunday";
+    private string PayrollPeriod = "Biweekly";
+    private int DefaultWorkHours = 8;
+
+    private string AdminFirstName = "";
+    private string AdminLastName = "";
+    private string AdminEmail = "";
+    private string AdminPhone = "";
+    private string AdminPassword = "";
+    private string ConfirmPassword = "";
+
+    private string? errorMessage;
+
+    private void GoToStep(int step)
+    {
+        if (step <= currentStep)
+        {
+            currentStep = step;
+            errorMessage = null;
+        }
+    }
+
+    private void NextStep()
+    {
+        errorMessage = ValidateStep();
+        if (errorMessage is null && currentStep < 5)
+            currentStep++;
+    }
+
+    private void PreviousStep()
+    {
+        if (currentStep > 0)
+            currentStep--;
+
+        errorMessage = null;
+    }
+
+    private string? ValidateStep()
+    {
+        if (currentStep == 0)
+        {
+            if (string.IsNullOrWhiteSpace(CompanyName) ||
+                string.IsNullOrWhiteSpace(LegalName))
+                return "Company Name and Legal Company Name are required.";
+
+            if (EstablishedYear is < 1800 or > 2100)
+                return "Enter a valid year of establishment.";
+        }
+
+        return null;
+    }
+
+    private string? SecurityLicenseState { get; set; }
+
+    private async Task RegisterCompany()
+    {
+        errorMessage = ValidateStep();
+
+        if (errorMessage is not null || isSaving)
+            return;
+
+        isSaving = true;
+
+        await using var transaction =
+            await DbContext.Database.BeginTransactionAsync();
+
+        try
+        {
+            var authenticationState =
+                await AuthenticationStateProvider.GetAuthenticationStateAsync();
+
+            var principal = authenticationState.User;
+
+            if (principal.Identity?.IsAuthenticated != true)
+            {
+                errorMessage = "Please sign in before registering a company.";
+                await transaction.RollbackAsync();
+                return;
+            }
+
+            var owner = await UserManager.GetUserAsync(principal);
+
+            if (owner == null || !owner.IsActive)
+            {
+                errorMessage = "Your account is unavailable or inactive.";
+                await transaction.RollbackAsync();
+                return;
+            }
+
+            var company = new Company
+            {
+                Name = CompanyName.Trim(),
+                LegalName = LegalName.Trim(),
+                TradeName = TradeName,
+                Description = Description,
+                CompanyType = CompanyType,
+                EstablishedYear = EstablishedYear,
+                Email = CompanyEmail,
+                Phone = CompanyPhone,
+                Address = Address,
+                City = City,
+                State = State,
+                PostalCode = PostalCode,
+                Website = Website,
+                TimeZoneId = TimeZoneId,
+                IsActive = true,
+                CreatedAtUtc = DateTime.UtcNow
+            };
+
+            company.LegalInformation = new CompanyLegalInformation
+            {
+                LegalName = LegalName.Trim(),
+                LegalEntityType = LegalEntityType,
+                EmployerIdentificationNumber = Ein,
+                StateRegistrationNumber = StateRegistrationNumber,
+                StateOfRegistration = RegistrationState,
+                BusinessLicenseNumber = BusinessLicenseNumber,
+                SecurityLicenseNumber = SecurityLicenseNumber,
+                SecurityLicenseState = SecurityLicenseState
+            };
+
+            company.ContactInformation = new CompanyContactInformation
+            {
+                FirstName = ContactFirstName,
+                LastName = ContactLastName,
+                Title = ContactTitle,
+                BusinessEmail = ContactEmail,
+                MainPhone = CompanyPhone,
+                MobilePhone = MobilePhone
+            };
+
+            company.BusinessInformation = new CompanyBusinessInformation
+            {
+                Industry = Industry,
+                SecurityServices = SecurityServices,
+                EmployeeCountRange = EmployeeCountRange,
+                BusinessStatus = BusinessStatus,
+                BusinessLicenseNumber = BusinessLicenseNumber,
+                SecurityLicenseNumber = SecurityLicenseNumber,
+                SecurityLicenseState = SecurityLicenseState
+            };
+
+            company.Configuration = new CompanyConfiguration
+            {
+                TimeZoneId = TimeZoneId,
+                CurrencyCode = CurrencyCode,
+                DateFormat = DateFormat,
+                WorkWeekStart = WorkWeekStart,
+                DefaultPayrollPeriod = PayrollPeriod,
+                DefaultWorkHours = DefaultWorkHours
+            };
+
+            DbContext.Companies.Add(company);
+            await DbContext.SaveChangesAsync();
+
+            // Create the standard roles for this company.
+            await RoleSeeder.SeedAsync(company.Id);
+
+            var ownerRole = await DbContext.CompanyRoles
+                .SingleAsync(r =>
+                    r.CompanyId == company.Id &&
+                    r.Name == "Owner");
+
+            // The currently authenticated user becomes the company Owner.
+            DbContext.CompanyMemberships.Add(new CompanyMembership
+            {
+                CompanyId = company.Id,
+                UserId = owner.Id,
+                CompanyRoleId = ownerRole.Id,
+                Role = "CompanyAdministrator",
+                IsActive = true,
+                CreatedAtUtc = DateTime.UtcNow
+            });
+
+            await DbContext.SaveChangesAsync();
+            await transaction.CommitAsync();
+
+            Navigation.NavigateTo("/company");
+        }
+        catch (Exception)
+        {
+            await transaction.RollbackAsync();
+
+            errorMessage =
+                "Company registration failed. No registration changes were saved. Please verify the information and try again.";
+        }
+        finally
+        {
+            isSaving = false;
+        }
+    }
+}
+
+
+
+

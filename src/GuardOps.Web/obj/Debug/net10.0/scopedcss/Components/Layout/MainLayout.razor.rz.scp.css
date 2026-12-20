@@ -1,0 +1,341 @@
+
+/* APP SHELL */
+
+.app-shell[b-l9sclx3nv0] {
+    display: flex;
+    width: 100%;
+    min-height: 100vh;
+    min-height: 100dvh;
+    background: #f5f7fa;
+    color: #1e293b;
+}
+
+/* MAIN CONTENT AREA */
+
+.main-area[b-l9sclx3nv0] {
+    display: flex;
+    flex: 1;
+    flex-direction: column;
+    min-width: 0;
+    min-height: 100vh;
+    min-height: 100dvh;
+    margin-left: 308px;
+    transition: margin-left .25s ease;
+}
+
+.main-area.sidebar-collapsed[b-l9sclx3nv0] {
+    margin-left: 76px;
+}
+
+/* TOPBAR */
+
+.topbar[b-l9sclx3nv0] {
+    position: sticky;
+    top: 0;
+    z-index: 50;
+
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+
+    min-height: 68px;
+    padding: 0 28px;
+
+    border-bottom: 1px solid #e8edf3;
+    background: rgba(255, 255, 255, .97);
+    backdrop-filter: blur(10px);
+}
+
+.topbar-left[b-l9sclx3nv0],
+.topbar-right[b-l9sclx3nv0] {
+    display: flex;
+    align-items: center;
+    gap: 17px;
+    min-width: 0;
+}
+
+/* TOPBAR BUTTONS */
+
+.menu-toggle[b-l9sclx3nv0],
+.collapse-toggle[b-l9sclx3nv0] {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+
+    flex: 0 0 35px;
+    width: 35px;
+    height: 35px;
+
+    padding: 0;
+    border: none;
+    border-radius: 7px;
+
+    background: transparent;
+    color: #64748b;
+
+    cursor: pointer;
+    transition: background .18s ease, color .18s ease;
+}
+
+.menu-toggle svg[b-l9sclx3nv0],
+.collapse-toggle svg[b-l9sclx3nv0] {
+    width: 21px;
+    height: 21px;
+    fill: none;
+    stroke: currentColor;
+    stroke-width: 1.8;
+    stroke-linecap: round;
+    stroke-linejoin: round;
+}
+
+.menu-toggle:hover[b-l9sclx3nv0],
+.collapse-toggle:hover[b-l9sclx3nv0] {
+    background: #f1f5f9;
+    color: #1e293b;
+}
+
+.menu-toggle[b-l9sclx3nv0] {
+    display: none;
+}
+
+/* TOPBAR DIVIDER */
+
+.topbar-divider[b-l9sclx3nv0] {
+    flex: 0 0 1px;
+    width: 1px;
+    height: 27px;
+    background: #e2e8f0;
+}
+
+/* BREADCRUMB */
+
+.breadcrumb[b-l9sclx3nv0] {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    color: #94a3b8;
+    font-size: 12px;
+    white-space: nowrap;
+}
+
+.breadcrumb-home[b-l9sclx3nv0] {
+    color: #64748b;
+    font-weight: 600;
+}
+
+.breadcrumb-separator[b-l9sclx3nv0] {
+    color: #cbd5e1;
+}
+
+.breadcrumb-current[b-l9sclx3nv0] {
+    color: #334155;
+    font-weight: 650;
+}
+
+/* NOTIFICATIONS */
+
+.topbar-icon-button[b-l9sclx3nv0] {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+
+    width: 36px;
+    height: 36px;
+
+    border-radius: 8px;
+    color: #64748b;
+
+    text-decoration: none;
+    transition: background .18s ease, color .18s ease;
+}
+
+.topbar-icon-button svg[b-l9sclx3nv0] {
+    width: 20px;
+    height: 20px;
+    fill: none;
+    stroke: currentColor;
+    stroke-width: 1.8;
+    stroke-linecap: round;
+    stroke-linejoin: round;
+}
+
+.topbar-icon-button:hover[b-l9sclx3nv0] {
+    background: #f1f5f9;
+    color: #2563eb;
+}
+
+/* ACCOUNT PROFILE */
+
+.account-profile[b-l9sclx3nv0] {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    padding-left: 3px;
+}
+
+.account-avatar[b-l9sclx3nv0] {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+
+    width: 36px;
+    height: 36px;
+
+    border-radius: 50%;
+    background: #eaf1ff;
+    color: #2563eb;
+
+    font-size: 13px;
+    font-weight: 750;
+}
+
+.account-info[b-l9sclx3nv0] {
+    display: flex;
+    flex-direction: column;
+    gap: 3px;
+}
+
+.account-name[b-l9sclx3nv0] {
+    color: #334155;
+    font-size: 11px;
+    font-weight: 700;
+}
+
+.account-info small[b-l9sclx3nv0] {
+    color: #94a3b8;
+    font-size: 10px;
+}
+
+/* LOGOUT */
+
+.logout-form[b-l9sclx3nv0] {
+    display: flex;
+    align-items: center;
+    margin-left: 12px;
+}
+
+.logout-button[b-l9sclx3nv0] {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 7px;
+
+    padding: 9px 13px;
+
+    border: 1px solid #e1e6ef;
+    border-radius: 8px;
+
+    background: #fff;
+    color: #536176;
+
+    font-size: 13px;
+    font-weight: 600;
+
+    cursor: pointer;
+    transition: background .2s, color .2s, border-color .2s;
+}
+
+.logout-button svg[b-l9sclx3nv0] {
+    width: 17px;
+    height: 17px;
+    fill: none;
+    stroke: currentColor;
+    stroke-width: 1.8;
+    stroke-linecap: round;
+    stroke-linejoin: round;
+}
+
+.logout-button:hover[b-l9sclx3nv0] {
+    background: #fff1f1;
+    border-color: #f1caca;
+    color: #b42318;
+}
+
+/* PAGE CONTENT */
+
+.page-content[b-l9sclx3nv0] {
+    flex: 1;
+    min-width: 0;
+    padding: 0;
+}
+
+/* MOBILE OVERLAY */
+
+.sidebar-overlay[b-l9sclx3nv0] {
+    display: none;
+}
+
+/* RESPONSIVE */
+
+@media (max-width: 900px) {
+    .main-area[b-l9sclx3nv0],
+    .main-area.sidebar-collapsed[b-l9sclx3nv0] {
+        margin-left: 0;
+    }
+
+    .collapse-toggle[b-l9sclx3nv0] {
+        display: none;
+    }
+
+    .menu-toggle[b-l9sclx3nv0] {
+        display: flex;
+    }
+
+    .sidebar-overlay[b-l9sclx3nv0] {
+        position: fixed;
+        inset: 0;
+        z-index: 90;
+        display: block;
+        background: rgba(15, 23, 42, .45);
+        backdrop-filter: blur(2px);
+    }
+}
+
+@media (max-width: 600px) {
+    .topbar[b-l9sclx3nv0] {
+        min-height: 60px;
+        padding: 0 14px;
+    }
+
+    .topbar-left[b-l9sclx3nv0],
+    .topbar-right[b-l9sclx3nv0] {
+        gap: 10px;
+    }
+
+    .breadcrumb[b-l9sclx3nv0] {
+        gap: 6px;
+        font-size: 11px;
+    }
+
+    .account-info[b-l9sclx3nv0],
+    .topbar-right > .topbar-divider[b-l9sclx3nv0] {
+        display: none;
+    }
+
+    .logout-form[b-l9sclx3nv0] {
+        margin-left: 0;
+    }
+
+    .logout-button[b-l9sclx3nv0] {
+        padding: 8px 10px;
+    }
+
+    .logout-button span[b-l9sclx3nv0] {
+        display: none;
+    }
+
+    .page-content[b-l9sclx3nv0] {
+        width: 100%;
+    }
+}
+
+/* REDUCED MOTION */
+
+@media (prefers-reduced-motion: reduce) {
+    .main-area[b-l9sclx3nv0],
+    .menu-toggle[b-l9sclx3nv0],
+    .collapse-toggle[b-l9sclx3nv0],
+    .logout-button[b-l9sclx3nv0] {
+        transition: none;
+    }
+}

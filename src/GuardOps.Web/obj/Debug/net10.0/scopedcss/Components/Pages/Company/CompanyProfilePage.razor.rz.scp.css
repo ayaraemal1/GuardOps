@@ -1,0 +1,300 @@
+
+/* =========================================
+   GuardOps - Company Profile
+   Scoped page stylesheet
+   ========================================= */
+
+.company-profile-page[b-qmtxk4phkd] {
+    width: 100%;
+    max-width: 1100px;
+    margin: 0 auto;
+    padding: 30px;
+    color: #1e293b;
+}
+
+/* Page heading */
+
+.company-profile-page .page-heading[b-qmtxk4phkd] {
+    margin-bottom: 28px;
+}
+
+.company-profile-page .page-heading h1[b-qmtxk4phkd] {
+    margin: 0 0 8px;
+    color: #0f172a;
+    font-size: 28px;
+    font-weight: 700;
+}
+
+.company-profile-page .page-heading p[b-qmtxk4phkd] {
+    margin: 0;
+    color: #64748b;
+    font-size: 14px;
+    line-height: 1.6;
+}
+
+/* Profile sections */
+
+.company-profile-page .profile-section[b-qmtxk4phkd] {
+    margin-bottom: 24px;
+    padding: 25px;
+    border: 1px solid #e2e8f0;
+    border-radius: 12px;
+    background: #ffffff;
+    box-shadow: 0 2px 8px rgba(15, 23, 42, 0.04);
+}
+
+.company-profile-page .section-heading[b-qmtxk4phkd] {
+    margin-bottom: 22px;
+}
+
+.company-profile-page .section-heading h2[b-qmtxk4phkd] {
+    margin: 0 0 7px;
+    color: #1e293b;
+    font-size: 18px;
+    font-weight: 650;
+}
+
+.company-profile-page .section-heading p[b-qmtxk4phkd] {
+    margin: 0;
+    color: #64748b;
+    font-size: 13px;
+    line-height: 1.5;
+}
+
+/* Company logo and profile identity */
+
+.company-profile-page .profile-header[b-qmtxk4phkd] {
+    display: flex;
+    align-items: center;
+    gap: 20px;
+    margin-bottom: 25px;
+}
+
+.company-profile-page .company-logo[b-qmtxk4phkd] {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    width: 90px;
+    height: 90px;
+    flex-shrink: 0;
+    overflow: hidden;
+    border: 1px solid #e2e8f0;
+    border-radius: 12px;
+    background: #f8fafc;
+}
+
+.company-profile-page .company-logo img[b-qmtxk4phkd] {
+    width: 100%;
+    height: 100%;
+    object-fit: contain;
+}
+
+.company-profile-page .company-logo-placeholder[b-qmtxk4phkd] {
+    color: #2563eb;
+    font-size: 30px;
+    font-weight: 700;
+}
+
+.company-profile-page .profile-identity[b-qmtxk4phkd] {
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+}
+
+.company-profile-page .profile-identity h2[b-qmtxk4phkd] {
+    margin: 0;
+    color: #0f172a;
+    font-size: 20px;
+    font-weight: 700;
+}
+
+.company-profile-page .profile-identity p[b-qmtxk4phkd] {
+    margin: 0;
+    color: #64748b;
+    font-size: 13px;
+}
+
+/* Form grid */
+
+.company-profile-page .form-grid[b-qmtxk4phkd] {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 20px;
+}
+
+.company-profile-page .form-field[b-qmtxk4phkd] {
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+    min-width: 0;
+}
+
+.company-profile-page .form-field.full-width[b-qmtxk4phkd] {
+    grid-column: 1 / -1;
+}
+
+/* Labels */
+
+.company-profile-page label[b-qmtxk4phkd] {
+    color: #334155;
+    font-size: 13px;
+    font-weight: 600;
+}
+
+/* Form controls */
+
+.company-profile-page input[b-qmtxk4phkd],
+.company-profile-page select[b-qmtxk4phkd],
+.company-profile-page textarea[b-qmtxk4phkd] {
+    width: 100%;
+    min-height: 43px;
+    padding: 10px 13px;
+    border: 1px solid #cbd5e1;
+    border-radius: 7px;
+    background: #ffffff;
+    color: #1e293b;
+    font-family: inherit;
+    font-size: 14px;
+    outline: none;
+    transition: border-color 0.2s, box-shadow 0.2s;
+}
+
+.company-profile-page textarea[b-qmtxk4phkd] {
+    min-height: 110px;
+    resize: vertical;
+}
+
+.company-profile-page input[b-qmtxk4phkd]::placeholder,
+.company-profile-page textarea[b-qmtxk4phkd]::placeholder {
+    color: #94a3b8;
+}
+
+.company-profile-page input:focus[b-qmtxk4phkd],
+.company-profile-page select:focus[b-qmtxk4phkd],
+.company-profile-page textarea:focus[b-qmtxk4phkd] {
+    border-color: #2563eb;
+    box-shadow: 0 0 0 3px rgba(37, 99, 235, 0.12);
+}
+
+/* Logo upload */
+
+.company-profile-page .logo-upload[b-qmtxk4phkd] {
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+}
+
+.company-profile-page .logo-upload input[type="file"][b-qmtxk4phkd] {
+    padding: 9px;
+    background: #f8fafc;
+    font-size: 13px;
+}
+
+/* Help text */
+
+.company-profile-page .field-hint[b-qmtxk4phkd] {
+    margin: 0;
+    color: #64748b;
+    font-size: 12px;
+    line-height: 1.5;
+}
+
+/* Form actions */
+
+.company-profile-page .form-actions[b-qmtxk4phkd] {
+    display: flex;
+    justify-content: flex-end;
+    gap: 12px;
+    margin-top: 25px;
+}
+
+.company-profile-page .btn-primary[b-qmtxk4phkd] {
+    min-height: 42px;
+    padding: 10px 20px;
+    border: none;
+    border-radius: 7px;
+    background: #2563eb;
+    color: #ffffff;
+    font-size: 14px;
+    font-weight: 600;
+    cursor: pointer;
+    transition: background 0.2s;
+}
+
+.company-profile-page .btn-primary:hover[b-qmtxk4phkd] {
+    background: #1d4ed8;
+}
+
+.company-profile-page .btn-primary:disabled[b-qmtxk4phkd] {
+    background: #94a3b8;
+    cursor: not-allowed;
+}
+
+.company-profile-page .btn-secondary[b-qmtxk4phkd] {
+    min-height: 42px;
+    padding: 10px 20px;
+    border: 1px solid #cbd5e1;
+    border-radius: 7px;
+    background: #ffffff;
+    color: #334155;
+    font-size: 14px;
+    font-weight: 600;
+    cursor: pointer;
+}
+
+.company-profile-page .btn-secondary:hover[b-qmtxk4phkd] {
+    background: #f1f5f9;
+}
+
+/* Validation */
+
+.company-profile-page .validation-message[b-qmtxk4phkd] {
+    color: #dc2626;
+    font-size: 12px;
+}
+
+.company-profile-page .validation-summary[b-qmtxk4phkd] {
+    margin-bottom: 20px;
+    padding: 12px 15px;
+    border: 1px solid #fecaca;
+    border-radius: 7px;
+    background: #fef2f2;
+    color: #b91c1c;
+}
+
+/* Responsive design */
+
+@media (max-width: 768px) {
+    .company-profile-page[b-qmtxk4phkd] {
+        padding: 18px;
+    }
+
+    .company-profile-page .profile-section[b-qmtxk4phkd] {
+        padding: 18px;
+    }
+
+    .company-profile-page .form-grid[b-qmtxk4phkd] {
+        grid-template-columns: 1fr;
+    }
+
+    .company-profile-page .form-field.full-width[b-qmtxk4phkd] {
+        grid-column: auto;
+    }
+
+    .company-profile-page .profile-header[b-qmtxk4phkd] {
+        align-items: flex-start;
+    }
+
+    .company-profile-page .company-logo[b-qmtxk4phkd] {
+        width: 70px;
+        height: 70px;
+    }
+
+    .company-profile-page .form-actions[b-qmtxk4phkd] {
+        flex-direction: column;
+    }
+
+    .company-profile-page .form-actions button[b-qmtxk4phkd] {
+        width: 100%;
+    }
+}

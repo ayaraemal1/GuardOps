@@ -1,0 +1,332 @@
+@attribute [Microsoft.AspNetCore.Authorization.Authorize]
+
+@page "/settings/roles-permissions"
+
+<PageTitle>Roles & Permissions | GuardOps</PageTitle>
+
+<div class="permissions-page">
+    <div class="page-header">
+        <div>
+            <h1>Roles & Permissions</h1>
+            <p>Define user roles and control access to company resources and operations.</p>
+        </div>
+
+        <button class="primary-button" disabled>
+            <span>+</span> Create Role
+        </button>
+    </div>
+
+    <section class="summary-grid">
+        <div class="summary-card">
+            <div class="summary-icon blue">♙</div>
+            <div>
+                <span>Total Roles</span>
+                <strong>—</strong>
+                <small>Configured company roles</small>
+            </div>
+        </div>
+
+        <div class="summary-card">
+            <div class="summary-icon green">✓</div>
+            <div>
+                <span>Active Roles</span>
+                <strong>—</strong>
+                <small>Roles available for assignment</small>
+            </div>
+        </div>
+
+        <div class="summary-card">
+            <div class="summary-icon purple">▤</div>
+            <div>
+                <span>Available Permissions</span>
+                <strong>—</strong>
+                <small>Defined access permissions</small>
+            </div>
+        </div>
+
+        <div class="summary-card">
+            <div class="summary-icon orange">♙</div>
+            <div>
+                <span>Assigned Users</span>
+                <strong>—</strong>
+                <small>Users assigned to roles</small>
+            </div>
+        </div>
+    </section>
+
+    <section class="security-notice">
+        <div class="notice-icon">i</div>
+        <div>
+            <h3>Role-Based Access Control</h3>
+            <p>
+                Permissions determine what users can view, create, edit, approve,
+                delete, and administer. Access must be enforced by the server,
+                not only by hiding interface elements. Each company's roles
+                and assignments must remain isolated from other companies.
+            </p>
+        </div>
+    </section>
+
+    <section class="roles-section">
+        <div class="section-heading">
+            <div>
+                <h2>Company Roles</h2>
+                <p>Review the roles available within your company account.</p>
+            </div>
+
+            <button class="secondary-button" disabled>
+                Role Assignment
+            </button>
+        </div>
+
+        <div class="roles-grid">
+            <div class="role-card">
+                <div class="role-top">
+                    <div class="role-icon administrator">A</div>
+                    <span class="role-status">System Role</span>
+                </div>
+                <h3>Company Administrator</h3>
+                <p>Full company-level administration and configuration access.</p>
+                <div class="role-meta">
+                    <span>Users assigned</span>
+                    <strong>—</strong>
+                </div>
+                <button class="role-action" disabled>View Permissions →</button>
+            </div>
+
+            <div class="role-card">
+                <div class="role-top">
+                    <div class="role-icon manager">M</div>
+                    <span class="role-status">Standard Role</span>
+                </div>
+                <h3>Operations Manager</h3>
+                <p>Operational management, scheduling, assignments, and site oversight.</p>
+                <div class="role-meta">
+                    <span>Users assigned</span>
+                    <strong>—</strong>
+                </div>
+                <button class="role-action" disabled>View Permissions →</button>
+            </div>
+
+            <div class="role-card">
+                <div class="role-top">
+                    <div class="role-icon supervisor">S</div>
+                    <span class="role-status">Standard Role</span>
+                </div>
+                <h3>Supervisor</h3>
+                <p>Supervision of assigned guards, attendance, patrols, and reports.</p>
+                <div class="role-meta">
+                    <span>Users assigned</span>
+                    <strong>—</strong>
+                </div>
+                <button class="role-action" disabled>View Permissions →</button>
+            </div>
+
+            <div class="role-card">
+                <div class="role-top">
+                    <div class="role-icon payroll">P</div>
+                    <span class="role-status">Standard Role</span>
+                </div>
+                <h3>Payroll & Finance</h3>
+                <p>Authorized access to payroll, invoicing, expenses, and financial reports.</p>
+                <div class="role-meta">
+                    <span>Users assigned</span>
+                    <strong>—</strong>
+                </div>
+                <button class="role-action" disabled>View Permissions →</button>
+            </div>
+
+            <div class="role-card">
+                <div class="role-top">
+                    <div class="role-icon hr">H</div>
+                    <span class="role-status">Standard Role</span>
+                </div>
+                <h3>HR Manager</h3>
+                <p>Employee records, HR documents, training, and compliance management.</p>
+                <div class="role-meta">
+                    <span>Users assigned</span>
+                    <strong>—</strong>
+                </div>
+                <button class="role-action" disabled>View Permissions →</button>
+            </div>
+
+            <div class="role-card">
+                <div class="role-top">
+                    <div class="role-icon guard">G</div>
+                    <span class="role-status">Standard Role</span>
+                </div>
+                <h3>Security Guard</h3>
+                <p>Access to assigned shifts and authorized guard operational features.</p>
+                <div class="role-meta">
+                    <span>Users assigned</span>
+                    <strong>—</strong>
+                </div>
+                <button class="role-action" disabled>View Permissions →</button>
+            </div>
+        </div>
+    </section>
+
+    <section class="permission-section">
+        <div class="section-heading">
+            <div>
+                <h2>Permission Categories</h2>
+                <p>Organize access rights by application module.</p>
+            </div>
+        </div>
+
+        <div class="permission-grid">
+            <div class="permission-card">
+                <span class="permission-symbol blue">▦</span>
+                <div>
+                    <h3>Dashboard</h3>
+                    <p>View operational summaries and company metrics.</p>
+                </div>
+            </div>
+
+            <div class="permission-card">
+                <span class="permission-symbol purple">♙</span>
+                <div>
+                    <h3>Employees</h3>
+                    <p>View and manage employee information and records.</p>
+                </div>
+            </div>
+
+            <div class="permission-card">
+                <span class="permission-symbol green">⌂</span>
+                <div>
+                    <h3>Clients & Sites</h3>
+                    <p>Manage client accounts, sites, and security posts.</p>
+                </div>
+            </div>
+
+            <div class="permission-card">
+                <span class="permission-symbol orange">▤</span>
+                <div>
+                    <h3>Contracts</h3>
+                    <p>View and manage client contracts and agreements.</p>
+                </div>
+            </div>
+
+            <div class="permission-card">
+                <span class="permission-symbol blue">◷</span>
+                <div>
+                    <h3>Scheduling & Attendance</h3>
+                    <p>Manage shifts, assignments, and attendance records.</p>
+                </div>
+            </div>
+
+            <div class="permission-card">
+                <span class="permission-symbol red">!</span>
+                <div>
+                    <h3>Incidents & Reports</h3>
+                    <p>Manage incident records and operational reports.</p>
+                </div>
+            </div>
+
+            <div class="permission-card">
+                <span class="permission-symbol green">$</span>
+                <div>
+                    <h3>Payroll & Finance</h3>
+                    <p>Access payroll, invoicing, expenses, and financial data.</p>
+                </div>
+            </div>
+
+            <div class="permission-card">
+                <span class="permission-symbol purple">⚙</span>
+                <div>
+                    <h3>Administration</h3>
+                    <p>Manage users, roles, settings, and audit records.</p>
+                </div>
+            </div>
+        </div>
+    </section>
+
+    <section class="permission-matrix-section">
+        <div class="section-heading">
+            <div>
+                <h2>Permission Matrix</h2>
+                <p>Illustrative view of how permissions can be organized.</p>
+            </div>
+
+            <button class="secondary-button" disabled>
+                Edit Permissions
+            </button>
+        </div>
+
+        <div class="matrix-container">
+            <table>
+                <thead>
+                    <tr>
+                        <th>Permission</th>
+                        <th>View</th>
+                        <th>Create</th>
+                        <th>Edit</th>
+                        <th>Delete</th>
+                        <th>Approve</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    <tr>
+                        <td>Employee Records</td>
+                        <td><span class="permission-check">✓</span></td>
+                        <td><span class="permission-check">✓</span></td>
+                        <td><span class="permission-check">✓</span></td>
+                        <td><span class="permission-check">✓</span></td>
+                        <td><span class="permission-dash">—</span></td>
+                    </tr>
+                    <tr>
+                        <td>Scheduling</td>
+                        <td><span class="permission-check">✓</span></td>
+                        <td><span class="permission-check">✓</span></td>
+                        <td><span class="permission-check">✓</span></td>
+                        <td><span class="permission-check">✓</span></td>
+                        <td><span class="permission-dash">—</span></td>
+                    </tr>
+                    <tr>
+                        <td>Attendance</td>
+                        <td><span class="permission-check">✓</span></td>
+                        <td><span class="permission-check">✓</span></td>
+                        <td><span class="permission-check">✓</span></td>
+                        <td><span class="permission-dash">—</span></td>
+                        <td><span class="permission-check">✓</span></td>
+                    </tr>
+                    <tr>
+                        <td>Payroll</td>
+                        <td><span class="permission-check">✓</span></td>
+                        <td><span class="permission-check">✓</span></td>
+                        <td><span class="permission-check">✓</span></td>
+                        <td><span class="permission-dash">—</span></td>
+                        <td><span class="permission-check">✓</span></td>
+                    </tr>
+                    <tr>
+                        <td>Company Settings</td>
+                        <td><span class="permission-check">✓</span></td>
+                        <td><span class="permission-dash">—</span></td>
+                        <td><span class="permission-check">✓</span></td>
+                        <td><span class="permission-dash">—</span></td>
+                        <td><span class="permission-dash">—</span></td>
+                    </tr>
+                </tbody>
+            </table>
+        </div>
+
+        <p class="matrix-disclaimer">
+            Example only — these marks do not represent actual role assignments
+            or active system permissions.
+        </p>
+    </section>
+
+    <section class="information-panel">
+        <div class="information-icon">i</div>
+        <div>
+            <h3>Important Permission Guidelines</h3>
+            <p>
+                Permissions should be configurable by company administrators
+                within the limits of their own authority. Sensitive actions
+                such as deleting records, approving payroll, changing financial
+                information, and managing user access should have explicit
+                permissions and appropriate audit records.
+            </p>
+        </div>
+    </section>
+</div>

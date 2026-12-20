@@ -1,0 +1,237 @@
+
+/* =========================================
+   GuardOps - Business Information Page
+   ========================================= */
+
+.business-information-page[b-fksz3gmvl6] {
+    width: 100%;
+    max-width: 1100px;
+    margin: 0 auto;
+    padding: 30px;
+    color: #1e293b;
+}
+
+/* Page heading */
+
+.business-information-page .page-heading[b-fksz3gmvl6] {
+    margin-bottom: 28px;
+}
+
+.business-information-page .page-heading h1[b-fksz3gmvl6] {
+    margin: 0 0 8px;
+    color: #0f172a;
+    font-size: 28px;
+    font-weight: 700;
+}
+
+.business-information-page .page-heading p[b-fksz3gmvl6] {
+    margin: 0;
+    color: #64748b;
+    font-size: 14px;
+}
+
+/* Form sections */
+
+.business-information-page .form-section[b-fksz3gmvl6] {
+    margin-bottom: 24px;
+    padding: 25px;
+    border: 1px solid #e2e8f0;
+    border-radius: 12px;
+    background: #ffffff;
+    box-shadow: 0 2px 8px rgba(15, 23, 42, 0.04);
+}
+
+.business-information-page .section-heading[b-fksz3gmvl6] {
+    margin-bottom: 22px;
+}
+
+.business-information-page .section-heading h2[b-fksz3gmvl6] {
+    margin: 0 0 7px;
+    color: #1e293b;
+    font-size: 18px;
+    font-weight: 650;
+}
+
+.business-information-page .section-heading p[b-fksz3gmvl6] {
+    margin: 0;
+    color: #64748b;
+    font-size: 13px;
+}
+
+/* Form grid */
+
+.business-information-page .form-grid[b-fksz3gmvl6] {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 20px;
+}
+
+.business-information-page .form-field[b-fksz3gmvl6] {
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+    min-width: 0;
+}
+
+.business-information-page .form-field.full-width[b-fksz3gmvl6] {
+    grid-column: 1 / -1;
+}
+
+/* Labels */
+
+.business-information-page label[b-fksz3gmvl6] {
+    color: #334155;
+    font-size: 13px;
+    font-weight: 600;
+}
+
+/* Inputs and dropdowns */
+
+.business-information-page input[b-fksz3gmvl6],
+.business-information-page select[b-fksz3gmvl6],
+.business-information-page textarea[b-fksz3gmvl6] {
+    width: 100%;
+    min-height: 43px;
+    padding: 10px 13px;
+    border: 1px solid #cbd5e1;
+    border-radius: 7px;
+    background: #ffffff;
+    color: #1e293b;
+    font-family: inherit;
+    font-size: 14px;
+    outline: none;
+    transition: border-color 0.2s, box-shadow 0.2s;
+}
+
+.business-information-page textarea[b-fksz3gmvl6] {
+    min-height: 100px;
+    resize: vertical;
+}
+
+.business-information-page input[b-fksz3gmvl6]::placeholder,
+.business-information-page textarea[b-fksz3gmvl6]::placeholder {
+    color: #94a3b8;
+}
+
+.business-information-page input:focus[b-fksz3gmvl6],
+.business-information-page select:focus[b-fksz3gmvl6],
+.business-information-page textarea:focus[b-fksz3gmvl6] {
+    border-color: #2563eb;
+    box-shadow: 0 0 0 3px rgba(37, 99, 235, 0.12);
+}
+
+/* DBA / Trade Name */
+
+.business-information-page .dba-field[b-fksz3gmvl6] {
+    padding: 18px;
+    border: 1px solid #dbeafe;
+    border-radius: 9px;
+    background: #f8fbff;
+}
+
+.business-information-page .field-hint[b-fksz3gmvl6] {
+    margin: 0;
+    color: #64748b;
+    font-size: 12px;
+    line-height: 1.5;
+}
+
+/* Checkbox and radio controls */
+
+.business-information-page input[type="checkbox"][b-fksz3gmvl6],
+.business-information-page input[type="radio"][b-fksz3gmvl6] {
+    width: auto;
+    min-height: auto;
+    accent-color: #2563eb;
+}
+
+/* Form actions */
+
+.business-information-page .form-actions[b-fksz3gmvl6] {
+    display: flex;
+    justify-content: flex-end;
+    gap: 12px;
+    margin-top: 25px;
+}
+
+.business-information-page .btn-primary[b-fksz3gmvl6] {
+    min-height: 42px;
+    padding: 10px 20px;
+    border: none;
+    border-radius: 7px;
+    background: #2563eb;
+    color: #ffffff;
+    font-size: 14px;
+    font-weight: 600;
+    cursor: pointer;
+    transition: background 0.2s;
+}
+
+.business-information-page .btn-primary:hover[b-fksz3gmvl6] {
+    background: #1d4ed8;
+}
+
+.business-information-page .btn-primary:disabled[b-fksz3gmvl6] {
+    background: #94a3b8;
+    cursor: not-allowed;
+}
+
+.business-information-page .btn-secondary[b-fksz3gmvl6] {
+    min-height: 42px;
+    padding: 10px 20px;
+    border: 1px solid #cbd5e1;
+    border-radius: 7px;
+    background: #ffffff;
+    color: #334155;
+    font-size: 14px;
+    font-weight: 600;
+    cursor: pointer;
+}
+
+.business-information-page .btn-secondary:hover[b-fksz3gmvl6] {
+    background: #f1f5f9;
+}
+
+/* Validation messages */
+
+.business-information-page .validation-message[b-fksz3gmvl6] {
+    color: #dc2626;
+    font-size: 12px;
+}
+
+.business-information-page .validation-summary[b-fksz3gmvl6] {
+    margin-bottom: 20px;
+    padding: 12px 15px;
+    border: 1px solid #fecaca;
+    border-radius: 7px;
+    background: #fef2f2;
+    color: #b91c1c;
+}
+
+/* Responsive design */
+
+@media (max-width: 768px) {
+    .business-information-page[b-fksz3gmvl6] {
+        padding: 18px;
+    }
+
+    .business-information-page .form-grid[b-fksz3gmvl6] {
+        grid-template-columns: 1fr;
+    }
+
+    .business-information-page .form-field.full-width[b-fksz3gmvl6] {
+        grid-column: auto;
+    }
+
+    .business-information-page .form-section[b-fksz3gmvl6] {
+        padding: 18px;
+    }
+
+    .business-information-page .form-actions[b-fksz3gmvl6] {
+        flex-direction: column;
+    }
+
+    .business-information-page .form-actions button[b-fksz3gmvl6] {
+        width: 100%;
+    }
+}

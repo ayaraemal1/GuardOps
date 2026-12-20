@@ -1,0 +1,594 @@
+@page "/daily-reports"
+@attribute [Microsoft.AspNetCore.Authorization.Authorize]
+@using System.Security.Claims
+@using Microsoft.AspNetCore.Components.Authorization
+@using Microsoft.EntityFrameworkCore
+@using GuardOps.Web.Models
+@using GuardOps.Web.Data
+@using GuardOps.Web.Data.Identity
+@using GuardOps.Web.Security.Authorization
+@using GuardOps.Web.Security.Permissions
+@inject ApplicationDbContext Db
+@inject AuthenticationStateProvider AuthenticationStateProvider
+@inject ICompanyPermissionService Permissions
+
+<PageTitle>Daily Reports | GuardOps</PageTitle>
+
+<div class="container-fluid py-4">
+    <div class="d-flex justify-content-between align-items-center flex-wrap gap-3 mb-4">
+        <div>
+            <h1>Daily Reports</h1>
+            <p class="text-muted mb-0">Officer activity reports and supervisor review.</p>
+        </div>
+        @if (CanCreate)
+        {
+            <button class="btn btn-primary" @onclick="NewReport">
+                <i class="bi bi-plus-lg me-1"></i> New Daily Report
+            </button>
+        }
+    </div>
+
+    @if (!string.IsNullOrWhiteSpace(Message))
+    {
+        <div class="alert alert-info">@Message</div>
+    }
+
+    @if (!CanView)
+    {
+        <div class="alert alert-danger">You do not have permission to view daily reports.</div>
+    }
+    else
+    {
+        <div class="row g-3 mb-4">
+            <div class="col-md-3"><div class="card p-3 h-100"><span class="text-muted">Total reports</span><h2>@Reports.Count</h2></div></div>
+            <div class="col-md-3"><div class="card p-3 h-100"><span class="text-muted">Draft</span><h2>@Reports.Count(x => x.Status == "Draft")</h2></div></div>
+            <div class="col-md-3"><div class="card p-3 h-100"><span class="text-muted">Awaiting review</span><h2>@Reports.Count(x => x.Status == "Submitted")</h2></div></div>
+            <div class="col-md-3"><div class="card p-3 h-100"><span class="text-muted">Approved</span><h2>@Reports.Count(x => x.Status == "Approved")</h2></div></div>
+        </div>
+
+        @if (ShowEditor)
+        {
+            <div class="card mb-4">
+                <div class="card-header d-flex justify-content-between align-items-center">
+                    <strong>@(EditingId.HasValue ? "Edit Daily Report" : "Create Daily Report")</strong>
+                    <button class="btn-close" @onclick="CloseEditor"></button>
+                </div>
+                <div class="card-body">
+                    <div class="row g-3">
+                        <div class="col-md-4">
+                            <label class="form-label">Report date</label>
+                            <input type="date" class="form-control" @bind="FormDate" />
+                        </div>
+                        <div class="col-md-4">
+                            <label class="form-label">Employee</label>
+                            <select class="form-select" @bind="FormEmployeeId">
+                                <option value="">Select employee</option>
+                                @foreach (var employee in Employees)
+                                {
+                                    <option value="@employee.Id">@employee.EmployeeNumber — @employee.FirstName @employee.LastName</option>
+                                }
+                            </select>
+                        </div>
+                        <div class="col-md-4">
+                            <label class="form-label">Site</label>
+                            <select class="form-select" @bind="FormSiteId">
+                                <option value="">Select site</option>
+                                @foreach (var site in Sites)
+                                {
+                                    <option value="@site.Id">@site.Name</option>
+                                }
+                            </select>
+                        </div>
+                        <div class="col-md-6">
+                            <label class="form-label">Related shift (optional)</label>
+                            <select class="form-select" @bind="FormShiftId">
+                                <option value="">No linked shift</option>
+                                @foreach (var shift in AvailableShifts)
+                                {
+                                    <option value="@shift.Id">@shift.StartAt.ToString("g") — @shift.Employee?.FirstName @shift.Employee?.LastName — @shift.Site?.Name</option>
+                                }
+                            </select>
+                        </div>
+                        <div class="col-md-6">
+                            <label class="form-label">Report subject</label>
+                            <input class="form-control" maxlength="200" @bind="Subject" placeholder="Daily security activity report" />
+                        </div>
+                        <div class="col-12">
+                            <label class="form-label">Activity description</label>
+                            <textarea class="form-control" rows="4" maxlength="10000" @bind="ActivityDescription" placeholder="Describe patrols, access control, checks, duties and activities performed..."></textarea>
+                        </div>
+                        <div class="col-md-6">
+                            <label class="form-label">Observations</label>
+                            <textarea class="form-control" rows="3" maxlength="5000" @bind="Observations"></textarea>
+                        </div>
+                        <div class="col-md-6">
+                            <label class="form-label">Incident details (if applicable)</label>
+                            <textarea class="form-control" rows="3" maxlength="5000" @bind="IncidentDetails"></textarea>
+                        </div>
+                    </div>
+                    <div class="d-flex flex-wrap gap-2 mt-3">
+                        <button class="btn btn-primary" @onclick="SaveDraftAsync" disabled="@Saving">
+                            Save Draft
+                        </button>
+                        @if (CanSubmit)
+                        {
+                            <button class="btn btn-success" @onclick="SaveAndSubmitAsync" disabled="@Saving">
+                                Save & Submit
+                            </button>
+                        }
+                        <button class="btn btn-outline-secondary" @onclick="CloseEditor">Cancel</button>
+                    </div>
+                </div>
+            </div>
+        }
+
+        <div class="card">
+            <div class="card-header">
+                <div class="row g-2 align-items-center">
+                    <div class="col-md-3"><strong>Daily activity reports</strong></div>
+                    <div class="col-md-3">
+                        <input type="date" class="form-control" @bind="FilterFrom" @bind:after="LoadAsync" />
+                    </div>
+                    <div class="col-md-3">
+                        <input type="date" class="form-control" @bind="FilterTo" @bind:after="LoadAsync" />
+                    </div>
+                    <div class="col-md-3">
+                        <select class="form-select" @bind="StatusFilter" @bind:after="LoadAsync">
+                            <option value="">All statuses</option>
+                            <option>Draft</option>
+                            <option>Submitted</option>
+                            <option>Approved</option>
+                            <option>Returned</option>
+                        </select>
+                    </div>
+                </div>
+            </div>
+            <div class="table-responsive">
+                <table class="table table-hover align-middle mb-0">
+                    <thead>
+                        <tr>
+                            <th>Report #</th>
+                            <th>Date</th>
+                            <th>Employee</th>
+                            <th>Site</th>
+                            <th>Subject</th>
+                            <th>Status</th>
+                            <th>Submitted</th>
+                            <th>Actions</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        @foreach (var report in Reports)
+                        {
+                            <tr>
+                                <td><strong>@report.ReportNumber</strong></td>
+                                <td>@report.ReportDate.ToString("d")</td>
+                                <td>@report.Employee?.FirstName @report.Employee?.LastName</td>
+                                <td>@report.Site?.Name</td>
+                                <td>@report.Subject</td>
+                                <td>
+                                    <span class="badge @StatusClass(report.Status)">@report.Status</span>
+                                </td>
+                                <td>@(report.SubmittedAtUtc?.ToLocalTime().ToString("g") ?? "—")</td>
+                                <td>
+                                    <div class="d-flex gap-1 flex-wrap">
+                                        <button class="btn btn-sm btn-outline-primary" @onclick="() => ViewReport(report)">View</button>
+                                        @if (CanEdit && (report.Status == "Draft" || report.Status == "Returned"))
+                                        {
+                                            <button class="btn btn-sm btn-outline-secondary" @onclick="() => EditReport(report)">Edit</button>
+                                        }
+                                        @if (CanSubmit && (report.Status == "Draft" || report.Status == "Returned"))
+                                        {
+                                            <button class="btn btn-sm btn-outline-success" @onclick="() => SubmitAsync(report)">Submit</button>
+                                        }
+                                        @if (CanReview && report.Status == "Submitted")
+                                        {
+                                            <button class="btn btn-sm btn-success" @onclick="() => ReviewAsync(report, true)">Approve</button>
+                                            <button class="btn btn-sm btn-warning" @onclick="() => ReviewAsync(report, false)">Return</button>
+                                        }
+                                        @if (CanDelete && report.Status == "Draft")
+                                        {
+                                            <button class="btn btn-sm btn-outline-danger" @onclick="() => DeleteAsync(report)">Delete</button>
+                                        }
+                                    </div>
+                                </td>
+                            </tr>
+                        }
+                        @if (!Reports.Any())
+                        {
+                            <tr><td colspan="8" class="text-center text-muted py-5">No daily reports found for these filters.</td></tr>
+                        }
+                    </tbody>
+                </table>
+            </div>
+        </div>
+
+        @if (SelectedReport is not null)
+        {
+            <div class="card mt-4">
+                <div class="card-header d-flex justify-content-between">
+                    <strong>Report details — @SelectedReport.ReportNumber</strong>
+                    <button class="btn-close" @onclick="() => SelectedReport = null"></button>
+                </div>
+                <div class="card-body">
+                    <div class="row g-3 mb-3">
+                        <div class="col-md-3"><strong>Employee</strong><div>@SelectedReport.Employee?.FirstName @SelectedReport.Employee?.LastName</div></div>
+                        <div class="col-md-3"><strong>Site</strong><div>@SelectedReport.Site?.Name</div></div>
+                        <div class="col-md-3"><strong>Date</strong><div>@SelectedReport.ReportDate.ToString("D")</div></div>
+                        <div class="col-md-3"><strong>Status</strong><div>@SelectedReport.Status</div></div>
+                    </div>
+                    <h5>@SelectedReport.Subject</h5>
+                    <p style="white-space:pre-wrap">@SelectedReport.ActivityDescription</p>
+                    <strong>Observations</strong>
+                    <p style="white-space:pre-wrap">@(SelectedReport.Observations ?? "None")</p>
+                    <strong>Incident details</strong>
+                    <p style="white-space:pre-wrap">@(SelectedReport.IncidentDetails ?? "None")</p>
+                    @if (!string.IsNullOrWhiteSpace(SelectedReport.ReviewComments))
+                    {
+                        <div class="alert alert-secondary">
+                            <strong>Supervisor review comments</strong>
+                            <p class="mb-0">@SelectedReport.ReviewComments</p>
+                        </div>
+                    }
+                </div>
+            </div>
+        }
+
+        @if (ReviewTarget is not null)
+        {
+            <div class="card mt-4 border-primary">
+                <div class="card-header"><strong>@(ReviewApprove ? "Approve report" : "Return report for correction") — @ReviewTarget.ReportNumber</strong></div>
+                <div class="card-body">
+                    <label class="form-label">Supervisor comments</label>
+                    <textarea class="form-control mb-3" rows="3" maxlength="3000" @bind="ReviewComment"></textarea>
+                    <button class="btn @(ReviewApprove ? "btn-success" : "btn-warning")" @onclick="ConfirmReviewAsync">Confirm</button>
+                    <button class="btn btn-outline-secondary ms-2" @onclick="CancelReview">Cancel</button>
+                </div>
+            </div>
+        }
+    }
+</div>
+
+@code {
+    private Guid CompanyId;
+    private Guid? CurrentUserId;
+    private bool CanView, CanCreate, CanEdit, CanSubmit, CanReview, CanDelete;
+    private bool ShowEditor, Saving;
+    private Guid? EditingId;
+    private string? Message;
+
+    private List<DailyActivityReport> Reports = new();
+    private List<Employee> Employees = new();
+    private List<Site> Sites = new();
+    private List<ShiftAssignment> AvailableShifts = new();
+
+    private DateTime FormDate = DateTime.Today;
+    private DateTime FilterFrom = DateTime.Today.AddDays(-30);
+    private DateTime FilterTo = DateTime.Today;
+    private string StatusFilter = "";
+    private Guid? FormEmployeeId;
+    private Guid? FormSiteId;
+    private Guid? FormShiftId;
+    private string Subject = "";
+    private string ActivityDescription = "";
+    private string Observations = "";
+    private string IncidentDetails = "";
+
+    private DailyActivityReport? SelectedReport;
+    private DailyActivityReport? ReviewTarget;
+    private bool ReviewApprove;
+    private string ReviewComment = "";
+
+    protected override async Task OnInitializedAsync()
+    {
+        var state = await AuthenticationStateProvider.GetAuthenticationStateAsync();
+        var user = state.User;
+
+        if (Guid.TryParse(user.FindFirstValue(ClaimTypes.NameIdentifier), out var userId))
+            CurrentUserId = userId;
+
+        if (user.IsInRole(GuardOpsRoles.PlatformAdministrator))
+        {
+            CompanyId = await Db.Companies.Where(x => x.IsActive)
+                .OrderBy(x => x.Name).Select(x => x.Id).FirstOrDefaultAsync();
+        }
+        else if (CurrentUserId.HasValue)
+        {
+            CompanyId = await Db.CompanyMemberships
+                .Where(x => x.UserId == CurrentUserId.Value && x.IsActive)
+                .OrderBy(x => x.CreatedAtUtc)
+                .Select(x => x.CompanyId).FirstOrDefaultAsync();
+        }
+
+        if (CompanyId == Guid.Empty)
+        {
+            Message = "No active company is available for this account.";
+            return;
+        }
+
+        CanView = await Permissions.HasPermissionAsync(user, CompanyId, CompanyPermissions.DailyReportsView);
+        CanCreate = await Permissions.HasPermissionAsync(user, CompanyId, CompanyPermissions.DailyReportsCreate);
+        CanEdit = await Permissions.HasPermissionAsync(user, CompanyId, CompanyPermissions.DailyReportsEdit);
+        CanSubmit = await Permissions.HasPermissionAsync(user, CompanyId, CompanyPermissions.DailyReportsSubmit);
+        CanReview = await Permissions.HasPermissionAsync(user, CompanyId, CompanyPermissions.DailyReportsReview);
+        CanDelete = await Permissions.HasPermissionAsync(user, CompanyId, CompanyPermissions.DailyReportsDelete);
+
+        if (CanView)
+        {
+            await LoadLookupsAsync();
+            await LoadAsync();
+        }
+    }
+
+    private async Task LoadLookupsAsync()
+    {
+        Employees = await Db.Employees.AsNoTracking()
+            .Where(x => x.CompanyId == CompanyId && x.Status == "Active")
+            .OrderBy(x => x.LastName).ThenBy(x => x.FirstName).ToListAsync();
+
+        Sites = await Db.Sites.AsNoTracking()
+            .Where(x => x.CompanyId == CompanyId && x.Status == "Active")
+            .OrderBy(x => x.Name).ToListAsync();
+
+        AvailableShifts = await Db.ShiftAssignments.AsNoTracking()
+            .Include(x => x.Employee).Include(x => x.Site)
+            .Where(x => x.CompanyId == CompanyId && x.Status != "Cancelled")
+            .OrderByDescending(x => x.StartAt).Take(300).ToListAsync();
+    }
+
+    private async Task LoadAsync()
+    {
+        if (CompanyId == Guid.Empty || !CanView) return;
+
+        var query = Db.DailyActivityReports.AsNoTracking()
+            .Include(x => x.Employee).Include(x => x.Site)
+            .Where(x => x.CompanyId == CompanyId &&
+                        x.ReportDate >= FilterFrom.Date &&
+                        x.ReportDate < FilterTo.Date.AddDays(1));
+
+        if (!string.IsNullOrWhiteSpace(StatusFilter))
+            query = query.Where(x => x.Status == StatusFilter);
+
+        Reports = await query.OrderByDescending(x => x.ReportDate)
+            .ThenByDescending(x => x.CreatedAtUtc).Take(500).ToListAsync();
+    }
+
+    private void NewReport()
+    {
+        if (!CanCreate) return;
+        EditingId = null;
+        FormDate = DateTime.Today;
+        FormEmployeeId = null;
+        FormSiteId = null;
+        FormShiftId = null;
+        Subject = "";
+        ActivityDescription = "";
+        Observations = "";
+        IncidentDetails = "";
+        ShowEditor = true;
+        SelectedReport = null;
+    }
+
+    private void EditReport(DailyActivityReport report)
+    {
+        if (!CanEdit || (report.Status != "Draft" && report.Status != "Returned")) return;
+        EditingId = report.Id;
+        FormDate = report.ReportDate;
+        FormEmployeeId = report.EmployeeId;
+        FormSiteId = report.SiteId;
+        FormShiftId = report.ShiftAssignmentId;
+        Subject = report.Subject;
+        ActivityDescription = report.ActivityDescription;
+        Observations = report.Observations ?? "";
+        IncidentDetails = report.IncidentDetails ?? "";
+        ShowEditor = true;
+        SelectedReport = null;
+    }
+
+    private async Task SaveDraftAsync()
+    {
+        await SaveAsync(false);
+    }
+
+    private async Task SaveAndSubmitAsync()
+    {
+        if (!CanSubmit) return;
+        await SaveAsync(true);
+    }
+
+    private async Task SaveAsync(bool submit)
+    {
+        if (Saving || (EditingId.HasValue ? !CanEdit : !CanCreate)) return;
+
+        if (!FormEmployeeId.HasValue || !FormSiteId.HasValue ||
+            string.IsNullOrWhiteSpace(Subject) ||
+            string.IsNullOrWhiteSpace(ActivityDescription))
+        {
+            Message = "Select an employee and site, and enter a subject and activity description.";
+            return;
+        }
+
+        var employeeExists = await Db.Employees.AnyAsync(x =>
+            x.Id == FormEmployeeId.Value && x.CompanyId == CompanyId && x.Status == "Active");
+        var siteExists = await Db.Sites.AnyAsync(x =>
+            x.Id == FormSiteId.Value && x.CompanyId == CompanyId && x.Status == "Active");
+
+        if (!employeeExists || !siteExists)
+        {
+            Message = "The selected employee or site is not valid for this company.";
+            return;
+        }
+
+        if (FormShiftId.HasValue)
+        {
+            var validShift = await Db.ShiftAssignments.AnyAsync(x =>
+                x.Id == FormShiftId.Value && x.CompanyId == CompanyId &&
+                x.EmployeeId == FormEmployeeId.Value && x.SiteId == FormSiteId.Value);
+            if (!validShift)
+            {
+                Message = "The selected shift does not match the selected employee and site.";
+                return;
+            }
+        }
+
+        Saving = true;
+        try
+        {
+            DailyActivityReport report;
+
+            if (EditingId.HasValue)
+            {
+                report = await Db.DailyActivityReports.FirstOrDefaultAsync(x =>
+                    x.Id == EditingId.Value && x.CompanyId == CompanyId)
+                    ?? throw new InvalidOperationException("Report not found.");
+
+                if (report.Status != "Draft" && report.Status != "Returned")
+                    throw new InvalidOperationException("Only draft or returned reports can be edited.");
+
+                report.EmployeeId = FormEmployeeId.Value;
+                report.SiteId = FormSiteId.Value;
+                report.ShiftAssignmentId = FormShiftId;
+                report.ReportDate = FormDate.Date;
+                report.Subject = Subject.Trim();
+                report.ActivityDescription = ActivityDescription.Trim();
+                report.Observations = string.IsNullOrWhiteSpace(Observations) ? null : Observations.Trim();
+                report.IncidentDetails = string.IsNullOrWhiteSpace(IncidentDetails) ? null : IncidentDetails.Trim();
+                report.UpdatedAtUtc = DateTime.UtcNow;
+            }
+            else
+            {
+                report = new DailyActivityReport
+                {
+                    CompanyId = CompanyId,
+                    ReportNumber = $"DR-{DateTime.UtcNow:yyyyMMdd}-{Guid.NewGuid().ToString("N")[..8].ToUpperInvariant()}",
+                    EmployeeId = FormEmployeeId.Value,
+                    SiteId = FormSiteId.Value,
+                    ShiftAssignmentId = FormShiftId,
+                    ReportDate = FormDate.Date,
+                    Subject = Subject.Trim(),
+                    ActivityDescription = ActivityDescription.Trim(),
+                    Observations = string.IsNullOrWhiteSpace(Observations) ? null : Observations.Trim(),
+                    IncidentDetails = string.IsNullOrWhiteSpace(IncidentDetails) ? null : IncidentDetails.Trim(),
+                    Status = "Draft",
+                    CreatedAtUtc = DateTime.UtcNow
+                };
+                Db.DailyActivityReports.Add(report);
+            }
+
+            if (submit)
+            {
+                report.Status = "Submitted";
+                report.SubmittedAtUtc = DateTime.UtcNow;
+                report.SubmittedByUserId = CurrentUserId;
+            }
+
+            await Db.SaveChangesAsync();
+            Message = submit ? "Daily report saved and submitted for review." : "Daily report saved as draft.";
+            ShowEditor = false;
+            EditingId = null;
+            await LoadAsync();
+        }
+        catch (Exception ex)
+        {
+            Message = ex is InvalidOperationException ? ex.Message : "The report could not be saved.";
+        }
+        finally
+        {
+            Saving = false;
+        }
+    }
+
+    private async Task SubmitAsync(DailyActivityReport report)
+    {
+        if (!CanSubmit || (report.Status != "Draft" && report.Status != "Returned")) return;
+        var entity = await Db.DailyActivityReports.FirstOrDefaultAsync(x =>
+            x.Id == report.Id && x.CompanyId == CompanyId);
+        if (entity is null) return;
+
+        entity.Status = "Submitted";
+        entity.SubmittedAtUtc = DateTime.UtcNow;
+        entity.SubmittedByUserId = CurrentUserId;
+        entity.UpdatedAtUtc = DateTime.UtcNow;
+        await Db.SaveChangesAsync();
+        Message = "Report submitted for supervisor review.";
+        await LoadAsync();
+    }
+
+    private void ReviewAsync(DailyActivityReport report, bool approve)
+    {
+        if (!CanReview || report.Status != "Submitted") return;
+        ReviewTarget = report;
+        ReviewApprove = approve;
+        ReviewComment = "";
+    }
+
+    private async Task ConfirmReviewAsync()
+    {
+        if (!CanReview || ReviewTarget is null) return;
+        if (!ReviewApprove && string.IsNullOrWhiteSpace(ReviewComment))
+        {
+            Message = "Please enter a reason before returning the report.";
+            return;
+        }
+
+        var entity = await Db.DailyActivityReports.FirstOrDefaultAsync(x =>
+            x.Id == ReviewTarget.Id && x.CompanyId == CompanyId && x.Status == "Submitted");
+        if (entity is null)
+        {
+            Message = "This report is no longer awaiting review.";
+            ReviewTarget = null;
+            return;
+        }
+
+        entity.Status = ReviewApprove ? "Approved" : "Returned";
+        entity.ReviewComments = string.IsNullOrWhiteSpace(ReviewComment) ? null : ReviewComment.Trim();
+        entity.ReviewedAtUtc = DateTime.UtcNow;
+        entity.ReviewedByUserId = CurrentUserId;
+        entity.UpdatedAtUtc = DateTime.UtcNow;
+
+        await Db.SaveChangesAsync();
+        Message = ReviewApprove ? "Report approved." : "Report returned for correction.";
+        ReviewTarget = null;
+        await LoadAsync();
+    }
+
+    private async Task DeleteAsync(DailyActivityReport report)
+    {
+        if (!CanDelete || report.Status != "Draft") return;
+        var entity = await Db.DailyActivityReports.FirstOrDefaultAsync(x =>
+            x.Id == report.Id && x.CompanyId == CompanyId && x.Status == "Draft");
+        if (entity is null) return;
+
+        Db.DailyActivityReports.Remove(entity);
+        await Db.SaveChangesAsync();
+        Message = "Draft report deleted.";
+        await LoadAsync();
+    }
+
+    private async Task ViewReport(DailyActivityReport report)
+    {
+        SelectedReport = await Db.DailyActivityReports.AsNoTracking()
+            .Include(x => x.Employee).Include(x => x.Site)
+            .FirstOrDefaultAsync(x => x.Id == report.Id && x.CompanyId == CompanyId);
+    }
+
+    private void CloseEditor()
+    {
+        ShowEditor = false;
+        EditingId = null;
+    }
+
+    private void CancelReview()
+    {
+        ReviewTarget = null;
+        ReviewComment = "";
+    }
+
+    private static string StatusClass(string status) => status switch
+    {
+        "Approved" => "bg-success",
+        "Submitted" => "bg-primary",
+        "Returned" => "bg-warning text-dark",
+        _ => "bg-secondary"
+    };
+}

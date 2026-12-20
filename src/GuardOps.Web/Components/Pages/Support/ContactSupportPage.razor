@@ -1,0 +1,190 @@
+@attribute [Microsoft.AspNetCore.Authorization.Authorize]
+
+@page "/support/contact"
+
+<PageTitle>Contact Support | GuardOps</PageTitle>
+
+<div class="contact-page">
+    <header class="page-header">
+        <div>
+            <div class="breadcrumb">Support <span>/</span> Contact Support</div>
+            <h1>Contact Support</h1>
+            <p class="page-subtitle">Get assistance with GuardOps, technical issues, and account questions.</p>
+        </div>
+        <a class="back-link" href="/support">← Back to Support</a>
+    </header>
+
+    <section class="contact-hero">
+        <div>
+            <span class="hero-label">GUARDOPS CUSTOMER SUPPORT</span>
+            <h2>We're here to help.</h2>
+            <p>
+                Find the assistance you need for your company's security operations
+                management platform.
+            </p>
+        </div>
+        <div class="hero-icon">✉</div>
+    </section>
+
+    <section class="support-options">
+        <article class="support-option">
+            <div class="option-icon blue">✉</div>
+            <div>
+                <h3>Email Support</h3>
+                <p>Contact the support team by email for questions and assistance.</p>
+                <span class="option-status">Contact details to be configured</span>
+            </div>
+        </article>
+
+        <article class="support-option">
+            <div class="option-icon green">▤</div>
+            <div>
+                <h3>Knowledge Base</h3>
+                <p>Explore help articles and instructions for using GuardOps.</p>
+                <a href="/support/knowledge-base">Explore Knowledge Base →</a>
+            </div>
+        </article>
+
+        <article class="support-option">
+            <div class="option-icon purple">?</div>
+            <div>
+                <h3>Frequently Asked Questions</h3>
+                <p>Find answers to common questions about GuardOps features.</p>
+                <a href="/support/faq">Browse FAQs →</a>
+            </div>
+        </article>
+    </section>
+
+    <div class="contact-layout">
+        <section class="contact-form-card">
+            <div class="section-heading">
+                <div>
+                    <h2>Submit a Support Request</h2>
+                    <p>Provide details about the assistance you need.</p>
+                </div>
+                <span class="planned-label">PLANNED FEATURE</span>
+            </div>
+
+            <div class="form-grid">
+                <div class="form-field">
+                    <label>Full Name <span>*</span></label>
+                    <input type="text" placeholder="Enter your full name" disabled />
+                </div>
+
+                <div class="form-field">
+                    <label>Company Name <span>*</span></label>
+                    <input type="text" placeholder="Enter your company name" disabled />
+                </div>
+
+                <div class="form-field">
+                    <label>Email Address <span>*</span></label>
+                    <input type="email" placeholder="Enter your email address" disabled />
+                </div>
+
+                <div class="form-field">
+                    <label>Phone Number</label>
+                    <input type="tel" placeholder="Enter your phone number" disabled />
+                </div>
+
+                <div class="form-field">
+                    <label>Request Category <span>*</span></label>
+                    <select disabled>
+                        <option selected>Select a category</option>
+                        <option>Technical Support</option>
+                        <option>Account & Access</option>
+                        <option>Billing & Subscription</option>
+                        <option>Feature Request</option>
+                        <option>Bug Report</option>
+                        <option>General Inquiry</option>
+                    </select>
+                </div>
+
+                <div class="form-field">
+                    <label>Priority <span>*</span></label>
+                    <select disabled>
+                        <option selected>Select priority</option>
+                        <option>Low</option>
+                        <option>Normal</option>
+                        <option>High</option>
+                        <option>Urgent</option>
+                    </select>
+                </div>
+
+                <div class="form-field full-width">
+                    <label>Subject <span>*</span></label>
+                    <input type="text" placeholder="Briefly describe your issue" disabled />
+                </div>
+
+                <div class="form-field full-width">
+                    <label>Describe Your Request <span>*</span></label>
+                    <textarea rows="6" placeholder="Provide details about your question or issue..." disabled></textarea>
+                </div>
+
+                <div class="form-field full-width">
+                    <label>Attachments</label>
+                    <div class="attachment-placeholder">
+                        <span>＋</span>
+                        <div>
+                            <strong>Attach supporting files</strong>
+                            <small>Upload screenshots or documents related to your request. (Planned)</small>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <div class="form-footer">
+                <span>Fields marked with * are required.</span>
+                <button disabled>Submit Support Request →</button>
+            </div>
+        </section>
+
+        <aside class="contact-sidebar">
+            <section class="sidebar-card">
+                <h3>Support Information</h3>
+                <p>Support contact information will be published when customer support services are configured.</p>
+
+                <div class="info-row">
+                    <span class="info-icon">✉</span>
+                    <div>
+                        <strong>Email</strong>
+                        <small>Not configured</small>
+                    </div>
+                </div>
+
+                <div class="info-row">
+                    <span class="info-icon">☎</span>
+                    <div>
+                        <strong>Phone</strong>
+                        <small>Not configured</small>
+                    </div>
+                </div>
+
+                <div class="info-row">
+                    <span class="info-icon">◷</span>
+                    <div>
+                        <strong>Business Hours</strong>
+                        <small>To be announced</small>
+                    </div>
+                </div>
+            </section>
+
+            <section class="sidebar-card response-card">
+                <div class="response-icon">◷</div>
+                <h3>Response Expectations</h3>
+                <p>Support response times and service-level commitments will be published as part of the customer support policy.</p>
+                <span>Service information pending</span>
+            </section>
+
+            <section class="sidebar-card security-card">
+                <div class="security-icon">♢</div>
+                <h3>Security Reminder</h3>
+                <p>Never include passwords, authentication codes, or other sensitive credentials in a support request.</p>
+            </section>
+        </aside>
+    </div>
+
+    <footer class="page-footer">
+        <span>GuardOps Contact Support</span>
+        <span>Help & Support</span>
+    </footer>
+</div>

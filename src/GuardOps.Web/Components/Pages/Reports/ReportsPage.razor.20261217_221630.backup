@@ -1,0 +1,410 @@
+@using Microsoft.AspNetCore.Components.Authorization
+@page "/reports"
+@attribute [Microsoft.AspNetCore.Authorization.Authorize]
+
+@using Microsoft.AspNetCore.Components
+@using Microsoft.AspNetCore.Identity
+@using Microsoft.EntityFrameworkCore
+@using GuardOps.Web.Data
+@using GuardOps.Web.Models
+@using GuardOps.Web.Security.Authorization
+
+@inject ApplicationDbContext DbContext
+@inject UserManager<ApplicationUser> UserManager
+@inject AuthenticationStateProvider AuthenticationStateProvider
+
+<PageTitle>Reports &amp; Analytics | GuardOps</PageTitle>
+
+<div class="container-fluid py-4">
+    <div class="d-flex flex-wrap justify-content-between align-items-start gap-3 mb-4">
+        <div>
+            <div class="text-muted small mb-1">WORKSPACE / REPORTS</div>
+            <h2 class="fw-bold mb-1">Reports &amp; Analytics</h2>
+            <p class="text-muted mb-0">Review company operations using your existing records.</p>
+        </div>
+        <span class="badge bg-secondary">Live company data</span>
+    </div>
+
+    @if (isLoading)
+    {
+        <div class="alert alert-info">Loading company reports...</div>
+    }
+    else if (!string.IsNullOrWhiteSpace(errorMessage))
+    {
+        <div class="alert alert-danger">@errorMessage</div>
+    }
+    else if (!canView)
+    {
+        <div class="alert alert-danger">
+            You do not have permission to view reports for this company.
+        </div>
+    }
+    else
+    {
+        @if (isPlatformAdministrator)
+        {
+            <div class="card border-0 shadow-sm mb-4">
+                <div class="card-body">
+                    <label class="form-label fw-semibold" for="companySelect">Company</label>
+                    <select id="companySelect" class="form-select"
+                            value="@selectedCompanyId" @onchange="OnCompanyChanged">
+                        @foreach (var company in availableCompanies)
+                        {
+                            <option value="@company.Id">@company.Name</option>
+                        }
+                    </select>
+                </div>
+            </div>
+        }
+
+        <div class="card border-0 shadow-sm mb-4">
+            <div class="card-body">
+                <h5 class="fw-bold mb-3">Report period</h5>
+                <div class="row g-3 align-items-end">
+                    <div class="col-md-4">
+                        <label class="form-label">Start date</label>
+                        <input type="date" class="form-control"
+                               value="@startDateText"
+                               @onchange="OnStartDateChanged" />
+                    </div>
+                    <div class="col-md-4">
+                        <label class="form-label">End date</label>
+                        <input type="date" class="form-control"
+                               value="@endDateText"
+                               @onchange="OnEndDateChanged" />
+                    </div>
+                    <div class="col-md-4">
+                        <button class="btn btn-primary w-100" @onclick="LoadReportsAsync">
+                            Apply date range
+                        </button>
+                    </div>
+                </div>
+                @if (!string.IsNullOrWhiteSpace(filterMessage))
+                {
+                    <div class="text-danger small mt-2">@filterMessage</div>
+                }
+            </div>
+        </div>
+
+        <div class="row g-3 mb-4">
+            <div class="col-6 col-xl-3">
+                <div class="card border-0 shadow-sm h-100">
+                    <div class="card-body">
+                        <div class="text-muted small">Employees</div>
+                        <div class="fs-2 fw-bold">@totalEmployees</div>
+                        <div class="small text-muted">Company workforce</div>
+                    </div>
+                </div>
+            </div>
+            <div class="col-6 col-xl-3">
+                <div class="card border-0 shadow-sm h-100">
+                    <div class="card-body">
+                        <div class="text-muted small">Sites</div>
+                        <div class="fs-2 fw-bold">@totalSites</div>
+                        <div class="small text-muted">Company locations</div>
+                    </div>
+                </div>
+            </div>
+            <div class="col-6 col-xl-3">
+                <div class="card border-0 shadow-sm h-100">
+                    <div class="card-body">
+                        <div class="text-muted small">Contracts</div>
+                        <div class="fs-2 fw-bold">@totalContracts</div>
+                        <div class="small text-muted">Company agreements</div>
+                    </div>
+                </div>
+            </div>
+            <div class="col-6 col-xl-3">
+                <div class="card border-0 shadow-sm h-100">
+                    <div class="card-body">
+                        <div class="text-muted small">Scheduled shifts</div>
+                        <div class="fs-2 fw-bold">@periodShifts</div>
+                        <div class="small text-muted">Selected date range</div>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <div class="row g-3 mb-4">
+            <div class="col-md-6 col-xl-4">
+                <div class="card border-0 shadow-sm h-100">
+                    <div class="card-body">
+                        <div class="text-muted small">Attendance records</div>
+                        <div class="fs-2 fw-bold">@periodAttendance</div>
+                        <div class="small text-muted">Check-ins during selected period</div>
+                    </div>
+                </div>
+            </div>
+            <div class="col-md-6 col-xl-4">
+                <div class="card border-0 shadow-sm h-100">
+                    <div class="card-body">
+                        <div class="text-muted small">Training completions</div>
+                        <div class="fs-2 fw-bold">@periodTraining</div>
+                        <div class="small text-muted">Employee training records in period</div>
+                    </div>
+                </div>
+            </div>
+            <div class="col-md-6 col-xl-4">
+                <div class="card border-0 shadow-sm h-100">
+                    <div class="card-body">
+                        <div class="text-muted small">Report period</div>
+                        <div class="fs-5 fw-bold mt-2">@startDate.ToString("MMM dd, yyyy")</div>
+                        <div class="small text-muted">Through @endDate.ToString("MMM dd, yyyy")</div>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <div class="card border-0 shadow-sm">
+            <div class="card-body">
+                <h5 class="fw-bold mb-2">Report coverage</h5>
+                <p class="text-muted small mb-3">
+                    These figures are calculated from the selected company's existing records.
+                    Employee, site, and contract totals are current totals; shifts, attendance,
+                    and training completions use the selected date range.
+                </p>
+                <div class="table-responsive">
+                    <table class="table table-hover align-middle mb-0">
+                        <thead>
+                            <tr>
+                                <th>Report</th>
+                                <th>Description</th>
+                                <th class="text-end">Records</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            <tr>
+                                <td>Workforce</td>
+                                <td>Employee records belonging to this company</td>
+                                <td class="text-end fw-semibold">@totalEmployees</td>
+                            </tr>
+                            <tr>
+                                <td>Sites</td>
+                                <td>Security locations belonging to this company</td>
+                                <td class="text-end fw-semibold">@totalSites</td>
+                            </tr>
+                            <tr>
+                                <td>Contracts</td>
+                                <td>Company client agreements</td>
+                                <td class="text-end fw-semibold">@totalContracts</td>
+                            </tr>
+                            <tr>
+                                <td>Scheduling</td>
+                                <td>Shifts starting within the selected date range</td>
+                                <td class="text-end fw-semibold">@periodShifts</td>
+                            </tr>
+                            <tr>
+                                <td>Attendance</td>
+                                <td>Attendance check-ins within the selected date range</td>
+                                <td class="text-end fw-semibold">@periodAttendance</td>
+                            </tr>
+                            <tr>
+                                <td>Training</td>
+                                <td>Training completions within the selected date range</td>
+                                <td class="text-end fw-semibold">@periodTraining</td>
+                            </tr>
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+        </div>
+        <div class="text-muted small mt-3">
+            Reports are read-only. No operational records are changed by viewing or filtering reports.
+        </div>
+    }
+</div>
+
+@code {
+    private ApplicationUser? currentUser;
+    private bool isLoading = true;
+    private bool isPlatformAdministrator;
+    private bool canView;
+    private Guid? selectedCompanyId;
+    private string? errorMessage;
+    private string? filterMessage;
+
+    private List<Company> availableCompanies = new();
+
+    private DateTime startDate = DateTime.Today.AddDays(-30);
+    private DateTime endDate = DateTime.Today;
+    private string startDateText = DateTime.Today.AddDays(-30).ToString("yyyy-MM-dd");
+    private string endDateText = DateTime.Today.ToString("yyyy-MM-dd");
+
+    private int totalEmployees;
+    private int totalSites;
+    private int totalContracts;
+    private int periodShifts;
+    private int periodAttendance;
+    private int periodTraining;
+
+    protected override async Task OnInitializedAsync()
+    {
+        try
+        {
+            var auth = await AuthenticationStateProvider.GetAuthenticationStateAsync();
+            currentUser = await UserManager.GetUserAsync(auth.User);
+
+            if (currentUser is null || !currentUser.IsActive)
+            {
+                errorMessage = "Unable to identify an active signed-in user.";
+                return;
+            }
+
+            isPlatformAdministrator = await UserManager.IsInRoleAsync(
+                currentUser, GuardOpsRoles.PlatformAdministrator);
+
+            if (isPlatformAdministrator)
+            {
+                availableCompanies = await DbContext.Companies
+                    .AsNoTracking()
+                    .Where(x => x.IsActive)
+                    .OrderBy(x => x.Name)
+                    .ToListAsync();
+
+                if (availableCompanies.Count == 0)
+                {
+                    errorMessage = "No active companies are available.";
+                    return;
+                }
+
+                selectedCompanyId = availableCompanies[0].Id;
+                canView = true;
+            }
+            else
+            {
+                var membership = await DbContext.CompanyMemberships
+                    .AsNoTracking()
+                    .Include(x => x.Company)
+                    .FirstOrDefaultAsync(x =>
+                        x.UserId == currentUser.Id &&
+                        x.IsActive &&
+                        x.Company.IsActive);
+
+                if (membership is null)
+                {
+                    errorMessage = "Your account does not have an active company membership.";
+                    return;
+                }
+
+                selectedCompanyId = membership.CompanyId;
+                canView = membership.Role == "Owner" ||
+                          membership.Role == "Admin" ||
+                          membership.Role == "CompanyAdministrator";
+            }
+
+            if (canView)
+                await LoadReportsAsync();
+        }
+        catch (Exception ex)
+        {
+            errorMessage = $"Unable to load reports: {ex.Message}";
+        }
+        finally
+        {
+            isLoading = false;
+        }
+    }
+
+    private async Task OnCompanyChanged(ChangeEventArgs args)
+    {
+        if (!isPlatformAdministrator ||
+            !Guid.TryParse(args.Value?.ToString(), out var companyId) ||
+            !availableCompanies.Any(x => x.Id == companyId))
+            return;
+
+        selectedCompanyId = companyId;
+        await LoadReportsAsync();
+    }
+
+    private void OnStartDateChanged(ChangeEventArgs args)
+    {
+        var value = args.Value?.ToString();
+        if (DateTime.TryParse(value, out var parsed))
+            startDate = parsed.Date;
+        startDateText = startDate.ToString("yyyy-MM-dd");
+    }
+
+    private void OnEndDateChanged(ChangeEventArgs args)
+    {
+        var value = args.Value?.ToString();
+        if (DateTime.TryParse(value, out var parsed))
+            endDate = parsed.Date;
+        endDateText = endDate.ToString("yyyy-MM-dd");
+    }
+
+    private async Task LoadReportsAsync()
+    {
+        filterMessage = null;
+
+        if (!selectedCompanyId.HasValue)
+            return;
+
+        if (startDate.Date > endDate.Date)
+        {
+            filterMessage = "The start date cannot be after the end date.";
+            return;
+        }
+
+        isLoading = true;
+        errorMessage = null;
+
+        try
+        {
+            var companyId = selectedCompanyId.Value;
+            var endExclusive = endDate.Date.AddDays(1);
+
+            var companyIsActive = await DbContext.Companies
+                .AsNoTracking()
+                .AnyAsync(x => x.Id == companyId && x.IsActive);
+
+            if (!companyIsActive)
+            {
+                canView = false;
+                errorMessage = "The selected company is not available.";
+                return;
+            }
+
+            totalEmployees = await DbContext.Employees
+                .AsNoTracking()
+                .CountAsync(x => x.CompanyId == companyId);
+
+            totalSites = await DbContext.Sites
+                .AsNoTracking()
+                .CountAsync(x => x.CompanyId == companyId);
+
+            totalContracts = await DbContext.Contracts
+                .AsNoTracking()
+                .CountAsync(x => x.CompanyId == companyId);
+
+            periodShifts = await DbContext.ShiftAssignments
+                .AsNoTracking()
+                .CountAsync(x =>
+                    x.CompanyId == companyId &&
+                    x.StartAt >= startDate.Date &&
+                    x.StartAt < endExclusive);
+
+            periodAttendance = await DbContext.Attendances
+                .AsNoTracking()
+                .CountAsync(x =>
+                    x.CompanyId == companyId &&
+                    x.CheckInAt >= startDate.Date &&
+                    x.CheckInAt < endExclusive);
+
+            periodTraining = await DbContext.EmployeeTrainingRecords
+                .AsNoTracking()
+                .CountAsync(x =>
+                    x.CompanyId == companyId &&
+                    x.CompletionDate >= startDate.Date &&
+                    x.CompletionDate < endExclusive);
+        }
+        catch (Exception ex)
+        {
+            errorMessage = $"Unable to calculate reports: {ex.Message}";
+        }
+        finally
+        {
+            isLoading = false;
+        }
+    }
+}
+

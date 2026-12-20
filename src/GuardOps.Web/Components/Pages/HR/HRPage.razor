@@ -1,0 +1,180 @@
+@attribute [Microsoft.AspNetCore.Authorization.Authorize]
+
+@page "/hr"
+
+<PageTitle>HR Management | GuardOps</PageTitle>
+
+<div class="hr-page">
+    <header class="page-header">
+        <div>
+            <span class="page-eyebrow">PEOPLE OPERATIONS</span>
+            <h1>HR Management</h1>
+            <p>Manage employee records, leave requests, HR documents, and workforce compliance.</p>
+        </div>
+
+        <div class="header-actions">
+            <button class="btn btn-secondary" disabled>
+                <span>↓</span> Export Records
+            </button>
+            <button class="btn btn-primary" disabled>
+                <span>+</span> New HR Record
+            </button>
+        </div>
+    </header>
+
+    <section class="summary-grid">
+        <article class="summary-card">
+            <div class="summary-icon employees-icon">♙</div>
+            <div>
+                <span class="summary-label">Total Employees</span>
+                <strong>—</strong>
+                <small>Employee records</small>
+            </div>
+        </article>
+
+        <article class="summary-card">
+            <div class="summary-icon leave-icon">▤</div>
+            <div>
+                <span class="summary-label">Pending Leave Requests</span>
+                <strong>—</strong>
+                <small>Awaiting review</small>
+            </div>
+        </article>
+
+        <article class="summary-card">
+            <div class="summary-icon documents-icon">▧</div>
+            <div>
+                <span class="summary-label">HR Documents</span>
+                <strong>—</strong>
+                <small>Employee documentation</small>
+            </div>
+        </article>
+
+        <article class="summary-card">
+            <div class="summary-icon compliance-icon">✓</div>
+            <div>
+                <span class="summary-label">Compliance Items</span>
+                <strong>—</strong>
+                <small>Requiring attention</small>
+            </div>
+        </article>
+    </section>
+
+    <section class="content-section">
+        <div class="section-heading">
+            <div>
+                <h2>HR Administration</h2>
+                <p>Access the main human resources management areas.</p>
+            </div>
+        </div>
+
+        <div class="hr-modules-grid">
+            <article class="module-card">
+                <div class="module-icon">♙</div>
+                <div class="module-content">
+                    <h3>Employee Records</h3>
+                    <p>Maintain employment information, job details, emergency contacts, and employee status.</p>
+                    <span class="module-status">Employee information</span>
+                </div>
+                <button disabled aria-label="Open employee records">→</button>
+            </article>
+
+            <article class="module-card">
+                <div class="module-icon">▤</div>
+                <div class="module-content">
+                    <h3>Leave Management</h3>
+                    <p>Manage leave requests, approvals, leave balances, and employee absences.</p>
+                    <span class="module-status">Leave administration</span>
+                </div>
+                <button disabled aria-label="Open leave management">→</button>
+            </article>
+
+            <article class="module-card">
+                <div class="module-icon">▧</div>
+                <div class="module-content">
+                    <h3>HR Documents</h3>
+                    <p>Organize employment agreements, personnel documents, acknowledgments, and records.</p>
+                    <span class="module-status">Document management</span>
+                </div>
+                <button disabled aria-label="Open HR documents">→</button>
+            </article>
+
+            <article class="module-card">
+                <div class="module-icon">✓</div>
+                <div class="module-content">
+                    <h3>Certifications & Compliance</h3>
+                    <p>Track required licenses, certifications, background checks, and expiration dates.</p>
+                    <span class="module-status">Workforce compliance</span>
+                </div>
+                <button disabled aria-label="Open certifications and compliance">→</button>
+            </article>
+
+            <article class="module-card">
+                <div class="module-icon">▣</div>
+                <div class="module-content">
+                    <h3>Training & Development</h3>
+                    <p>Track employee training, completed courses, required training, and renewal schedules.</p>
+                    <span class="module-status">Employee development</span>
+                </div>
+                <button disabled aria-label="Open training and development">→</button>
+            </article>
+
+            <article class="module-card">
+                <div class="module-icon">⚑</div>
+                <div class="module-content">
+                    <h3>Employee Relations</h3>
+                    <p>Maintain disciplinary records, employee concerns, commendations, and HR actions.</p>
+                    <span class="module-status">Employee relations</span>
+                </div>
+                <button disabled aria-label="Open employee relations">→</button>
+            </article>
+        </div>
+    </section>
+
+    <section class="content-section">
+        <div class="section-heading">
+            <div>
+                <h2>Recent HR Activity</h2>
+                <p>Review recent human resources activities and updates.</p>
+            </div>
+            <button class="btn btn-secondary" disabled>View All Activity</button>
+        </div>
+
+        <div class="table-container">
+            <table>
+                <thead>
+                    <tr>
+                        <th>Activity</th>
+                        <th>Employee</th>
+                        <th>Category</th>
+                        <th>Date</th>
+                        <th>Status</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    <tr>
+                        <td colspan="5" class="empty-cell">
+                            <div class="empty-state">
+                                <div class="empty-icon">▤</div>
+                                <strong>No HR activity available</strong>
+                                <p>HR activities will appear here once records are added.</p>
+                            </div>
+                        </td>
+                    </tr>
+                </tbody>
+            </table>
+        </div>
+    </section>
+
+    <section class="info-panel">
+        <div class="info-icon">i</div>
+        <div>
+            <h3>Centralized Human Resources</h3>
+            <p>
+                Keep employee-related HR information organized in one place.
+                Manage personnel records, leave, documentation, training, and
+                compliance separately from scheduling and payroll operations.
+            </p>
+        </div>
+    </section>
+</div>

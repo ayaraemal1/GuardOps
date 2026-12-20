@@ -1,0 +1,298 @@
+
+/* =========================================
+   GuardOps - Company Management
+   Shared styles for all company pages
+   ========================================= */
+
+/* Main page */
+
+.company-page,
+.company-management-page {
+    min-height: 100vh;
+    padding: 30px;
+    background: #f8fafc;
+    color: #1e293b;
+}
+
+/* Page headings */
+
+.company-page h1,
+.company-management-page h1 {
+    margin-bottom: 8px;
+    font-size: 28px;
+    font-weight: 700;
+    color: #0f172a;
+}
+
+.company-page h2,
+.company-management-page h2 {
+    font-size: 19px;
+    font-weight: 650;
+    color: #1e293b;
+}
+
+.company-page p,
+.company-management-page p {
+    color: #64748b;
+}
+
+/* Header */
+
+.company-header {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    margin-bottom: 35px;
+    padding-bottom: 20px;
+    border-bottom: 1px solid #e2e8f0;
+}
+
+.company-header .brand {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    font-size: 21px;
+    font-weight: 700;
+    color: #0f172a;
+}
+
+.company-header .brand-logo {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    width: 40px;
+    height: 40px;
+    border-radius: 10px;
+    background: #2563eb;
+    color: white;
+    font-weight: 700;
+}
+
+.portal-label {
+    color: #64748b;
+    font-size: 13px;
+}
+
+/* Main content */
+
+.company-content {
+    width: 100%;
+    max-width: 1100px;
+    margin: 0 auto;
+}
+
+.page-heading {
+    margin-bottom: 25px;
+}
+
+.page-heading p {
+    margin-bottom: 0;
+}
+
+/* Cards */
+
+.company-card,
+.company-management-page .card {
+    margin-bottom: 24px;
+    padding: 25px;
+    border: 1px solid #e2e8f0;
+    border-radius: 12px;
+    background: #ffffff;
+    box-shadow: 0 2px 8px rgba(15, 23, 42, 0.04);
+}
+
+.section-heading {
+    margin-bottom: 22px;
+}
+
+.section-heading p {
+    margin-bottom: 0;
+    font-size: 14px;
+}
+
+/* Form layout */
+
+.form-grid {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 20px;
+}
+
+.form-field {
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+    min-width: 0;
+}
+
+.form-field.full-width {
+    grid-column: 1 / -1;
+}
+
+.form-field label,
+.company-management-page label {
+    color: #334155;
+    font-size: 13px;
+    font-weight: 600;
+}
+
+/* Form controls */
+
+.form-field input,
+.form-field select,
+.form-field textarea,
+.company-management-page input,
+.company-management-page select,
+.company-management-page textarea {
+    width: 100%;
+    min-height: 43px;
+    padding: 10px 13px;
+    border: 1px solid #cbd5e1;
+    border-radius: 7px;
+    background: #ffffff;
+    color: #1e293b;
+    font-size: 14px;
+    outline: none;
+    transition: border-color 0.2s, box-shadow 0.2s;
+}
+
+.form-field textarea,
+.company-management-page textarea {
+    min-height: 100px;
+    resize: vertical;
+}
+
+.form-field input:focus,
+.form-field select:focus,
+.form-field textarea:focus,
+.company-management-page input:focus,
+.company-management-page select:focus,
+.company-management-page textarea:focus {
+    border-color: #2563eb;
+    box-shadow: 0 0 0 3px rgba(37, 99, 235, 0.12);
+}
+
+.form-field input::placeholder,
+.form-field textarea::placeholder {
+    color: #94a3b8;
+}
+
+/* Buttons */
+
+.form-actions {
+    display: flex;
+    justify-content: flex-end;
+    gap: 12px;
+    margin-top: 25px;
+}
+
+.company-page button,
+.company-management-page button {
+    min-height: 40px;
+    padding: 9px 18px;
+    border: 0;
+    border-radius: 7px;
+    background: #2563eb;
+    color: #ffffff;
+    font-size: 14px;
+    font-weight: 600;
+    cursor: pointer;
+    transition: background 0.2s;
+}
+
+.company-page button:hover,
+.company-management-page button:hover {
+    background: #1d4ed8;
+}
+
+.company-page button:disabled,
+.company-management-page button:disabled {
+    background: #94a3b8;
+    cursor: not-allowed;
+}
+
+/* Company navigation links */
+
+.company-nav-link {
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+    padding: 18px;
+    border: 1px solid #e2e8f0;
+    border-radius: 10px;
+    background: #ffffff;
+    color: #0f172a;
+    text-decoration: none;
+    transition: border-color 0.2s, transform 0.2s, box-shadow 0.2s;
+}
+
+.company-nav-link:hover {
+    border-color: #2563eb;
+    transform: translateY(-2px);
+    box-shadow: 0 5px 14px rgba(15, 23, 42, 0.06);
+    color: #1d4ed8;
+}
+
+.company-nav-link strong {
+    font-size: 15px;
+}
+
+.company-nav-link span {
+    color: #64748b;
+    font-size: 13px;
+}
+
+/* Footer and notes */
+
+.company-footer {
+    margin-top: 40px;
+    padding: 20px;
+    border-top: 1px solid #e2e8f0;
+    color: #94a3b8;
+    text-align: center;
+    font-size: 12px;
+}
+
+.setup-note {
+    margin-top: 18px;
+    font-size: 12px;
+}
+
+/* Responsive design */
+
+@media (max-width: 768px) {
+    .company-page,
+    .company-management-page {
+        padding: 18px;
+    }
+
+    .form-grid {
+        grid-template-columns: 1fr;
+    }
+
+    .form-field.full-width {
+        grid-column: auto;
+    }
+
+    .company-header {
+        align-items: flex-start;
+        gap: 15px;
+    }
+
+    .portal-label {
+        text-align: right;
+    }
+
+    .company-card,
+    .company-management-page .card {
+        padding: 18px;
+    }
+
+    .form-actions {
+        flex-direction: column;
+    }
+
+    .form-actions button {
+        width: 100%;
+    }
+}

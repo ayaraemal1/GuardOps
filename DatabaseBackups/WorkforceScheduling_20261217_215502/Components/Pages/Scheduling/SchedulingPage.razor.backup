@@ -1,0 +1,133 @@
+@attribute [Microsoft.AspNetCore.Authorization.Authorize]
+
+@page "/scheduling"
+
+<PageTitle>Scheduling | GuardOps</PageTitle>
+
+<div class="scheduling-page">
+    <header class="page-header">
+        <div class="brand">
+            <div class="brand-icon">G</div>
+            <div class="brand-text">
+                <span class="brand-name">GuardOps</span>
+                <span class="brand-subtitle">Management Portal</span>
+            </div>
+        </div>
+        <span class="portal-label">Scheduling Management</span>
+    </header>
+
+    <main class="page-content">
+        <section class="page-intro">
+            <div>
+                <span class="eyebrow">WORKFORCE OPERATIONS</span>
+                <h1>Scheduling</h1>
+                <p>Plan guard shifts, assign employees to posts, and manage coverage.</p>
+            </div>
+
+            <button class="primary-button" disabled>
+                <span>+</span> Create Schedule
+            </button>
+        </section>
+
+        <section class="summary-grid">
+            <div class="summary-card">
+                <div class="summary-icon blue">▦</div>
+                <div>
+                    <span class="summary-label">Total Shifts</span>
+                    <strong>—</strong>
+                    <span class="summary-description">Scheduled shifts</span>
+                </div>
+            </div>
+
+            <div class="summary-card">
+                <div class="summary-icon green">✓</div>
+                <div>
+                    <span class="summary-label">Assigned Shifts</span>
+                    <strong>—</strong>
+                    <span class="summary-description">Shifts with guards assigned</span>
+                </div>
+            </div>
+
+            <div class="summary-card">
+                <div class="summary-icon orange">!</div>
+                <div>
+                    <span class="summary-label">Open Shifts</span>
+                    <strong>—</strong>
+                    <span class="summary-description">Shifts needing coverage</span>
+                </div>
+            </div>
+
+            <div class="summary-card">
+                <div class="summary-icon purple">◷</div>
+                <div>
+                    <span class="summary-label">Upcoming Shifts</span>
+                    <strong>—</strong>
+                    <span class="summary-description">Future scheduled shifts</span>
+                </div>
+            </div>
+        </section>
+
+        <section class="schedule-panel">
+            <div class="panel-header">
+                <div>
+                    <h2>Shift Schedule</h2>
+                    <p>Review scheduled shifts and employee assignments.</p>
+                </div>
+
+                <div class="schedule-controls">
+                    <button class="view-button active" disabled>Week</button>
+                    <button class="view-button" disabled>Day</button>
+                    <button class="view-button" disabled>Month</button>
+                </div>
+            </div>
+
+            <div class="filter-row">
+                <select disabled aria-label="Filter by site">
+                    <option>All Sites</option>
+                </select>
+
+                <select disabled aria-label="Filter by employee">
+                    <option>All Employees</option>
+                </select>
+
+                <select disabled aria-label="Filter by shift status">
+                    <option>All Shift Statuses</option>
+                </select>
+
+                <input type="date" disabled aria-label="Select schedule date" />
+            </div>
+
+            <div class="calendar-placeholder">
+                <div class="calendar-icon">▦</div>
+                <h3>No shifts scheduled</h3>
+                <p>
+                    Your employee shifts and site assignments will appear
+                    here after schedules are created.
+                </p>
+            </div>
+
+            <div class="panel-footer">
+                <span>Showing 0 shifts</span>
+                <span>Schedule data not available</span>
+            </div>
+        </section>
+
+        <section class="upcoming-panel">
+            <div class="upcoming-heading">
+                <div>
+                    <h2>Upcoming Shifts</h2>
+                    <p>Keep track of the next scheduled guard assignments.</p>
+                </div>
+            </div>
+
+            <div class="upcoming-empty">
+                No upcoming shifts available.
+            </div>
+        </section>
+    </main>
+
+    <footer class="page-footer">
+        <span>© 2026 GuardOps. All rights reserved.</span>
+        <span>Security Workforce &amp; Operations Management</span>
+    </footer>
+</div>

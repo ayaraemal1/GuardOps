@@ -1,0 +1,100 @@
+
+@page "/login"
+@layout Layout.AuthLayout
+
+@attribute [Microsoft.AspNetCore.Authorization.AllowAnonymous]
+
+<PageTitle>Sign In | GuardOps</PageTitle>
+
+<div class="login-page">
+    <div class="login-container">
+
+        <div class="login-brand">
+            <div class="brand-icon">G</div>
+            <span>GuardOps</span>
+        </div>
+
+        <div class="login-card">
+
+            <div class="login-heading">
+                <h1>Welcome back</h1>
+                <p>Sign in to access your GuardOps workspace.</p>
+            </div>
+
+            @if (Error == "invalid")
+            {
+                <div class="login-error">
+                    Invalid email or password. Please try again.
+                </div>
+            }
+            else if (Error == "locked")
+            {
+                <div class="login-error">
+                    Your account is temporarily locked.
+                    Please try again later.
+                </div>
+            }
+
+            <form method="post" action="/account/login">
+
+                <AntiforgeryToken />
+
+                <input type="hidden"
+                       name="returnUrl"
+                       value="@ReturnUrl" />
+
+                <div class="form-group">
+                    <label for="email">Email address</label>
+                    <input id="email"
+                           name="email"
+                           type="email"
+                           placeholder="Enter your email address"
+                           autocomplete="username"
+                           required />
+                </div>
+
+                <div class="form-group">
+                    <label for="password">Password</label>
+                    <input id="password"
+                           name="password"
+                           type="password"
+                           placeholder="Enter your password"
+                           autocomplete="current-password"
+                           required />
+                </div>
+
+                <div class="login-options">
+                    <label class="remember-option">
+                        <input type="checkbox"
+                               name="rememberMe"
+                               value="true" />
+                        <span>Remember me</span>
+                    </label>
+                </div>
+
+                <button type="submit" class="login-button">
+                    Sign In
+                </button>
+
+            </form>
+        </div>
+
+        <div class="login-footer">
+            <span>© @DateTime.UtcNow.Year GuardOps.</span>
+            <span>All rights reserved.</span>
+        </div>
+
+    </div>
+</div>
+
+@code {
+    [Microsoft.AspNetCore.Components.SupplyParameterFromQuery(
+        Name = "error")]
+    public string? Error { get; set; }
+
+    [Microsoft.AspNetCore.Components.SupplyParameterFromQuery(
+        Name = "ReturnUrl")]
+    public string? ReturnUrl { get; set; }
+}
+
+

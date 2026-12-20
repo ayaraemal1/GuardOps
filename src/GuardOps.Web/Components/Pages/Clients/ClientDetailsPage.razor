@@ -1,0 +1,802 @@
+
+@page "/clients/details/{ClientId:guid}"
+@attribute [Microsoft.AspNetCore.Authorization.Authorize]
+
+@using Microsoft.AspNetCore.Components.Authorization
+@using Microsoft.AspNetCore.Identity
+@using Microsoft.EntityFrameworkCore
+@using GuardOps.Web.Data
+@using GuardOps.Web.Models
+@using GuardOps.Web.Security.Authorization
+@using GuardOps.Web.Security.Permissions
+
+@inject ApplicationDbContext DbContext
+@inject UserManager<ApplicationUser> UserManager
+@inject AuthenticationStateProvider AuthenticationStateProvider
+@inject ICompanyPermissionService CompanyPermissionService
+@inject NavigationManager Navigation
+
+<PageTitle>
+    @(client is null ? "Client Details" : $"{client.Name} | GuardOps")
+</PageTitle>
+
+<div class="client-details-page">
+
+    <header class="details-header">
+        <div class="details-brand">
+            <div class="details-brand-logo">G</div>
+            <span>GuardOps</span>
+        </div>
+
+        <span class="details-portal-label">Management Portal</span>
+    </header>
+
+    <main class="details-content">
+
+        <div class="details-topbar">
+            <button type="button"
+                    class="back-button"
+                    @onclick="BackToClients">
+                <span>←</span>
+                Back to Clients
+            </button>
+
+            @if (client is not null)
+            {
+                <span class="client-number-top">@client.ClientNumber</span>
+            }
+        </div>
+
+        @if (isLoading)
+        {
+            <div class="details-message">
+                Loading client details...
+            </div>
+        }
+        else if (!string.IsNullOrWhiteSpace(errorMessage))
+        {
+            <div class="details-message details-error">
+                @errorMessage
+            </div>
+        }
+        else if (client is not null)
+        {
+            <section class="client-profile-card">
+
+                <div class="client-profile-main">
+                    <div class="client-avatar">
+                        @GetInitials(client.Name)
+                    </div>
+
+                    <div class="client-profile-info">
+                        <div class="client-title-row">
+                            <h1>@client.Name</h1>
+
+                            <span class="client-status @(IsActive(client.Status) ? "active" : "inactive")">
+                                @client.Status
+                            </span>
+                        </div>
+
+                        <div class="client-profile-meta">
+                            <span>Client Number: <strong>@client.ClientNumber</strong></span>
+                            <span>Client Type: <strong>@client.ClientType</strong></span>
+
+                            @if (!string.IsNullOrWhiteSpace(client.Industry))
+                            {
+                                <span>Industry: <strong>@client.Industry</strong></span>
+                            }
+                        </div>
+                    </div>
+                </div>
+
+                <div class="profile-created">
+                    <span>Created</span>
+                    <strong>@FormatDate(client.CreatedAtUtc)</strong>
+                </div>
+
+            </section>
+
+            <nav class="details-tabs" aria-label="Client detail sections">
+                <button type="button"
+                        class="details-tab @(activeTab == "overview" ? "selected" : "")"
+                        @onclick="@(() => SelectTab("overview"))">
+                    Overview
+                </button>
+
+                <button type="button"
+                        class="details-tab @(activeTab == "contacts" ? "selected" : "")"
+                        @onclick="@(() => SelectTab("contacts"))">
+                    Contacts
+                    <span class="tab-count">@client.Contacts.Count</span>
+                </button>
+
+                <button type="button"
+                        class="details-tab @(activeTab == "locations" ? "selected" : "")"
+                        @onclick="@(() => SelectTab("locations"))">
+                    Locations
+                    <span class="tab-count">@client.Locations.Count</span>
+                </button>
+
+                <button type="button"
+                        class="details-tab @(activeTab == "documents" ? "selected" : "")"
+                        @onclick="@(() => SelectTab("documents"))">
+                    Documents
+                    <span class="tab-count">@client.Documents.Count</span>
+                </button>
+
+                <button type="button"
+                        class="details-tab @(activeTab == "notes" ? "selected" : "")"
+                        @onclick="@(() => SelectTab("notes"))">
+                    Notes &amp; History
+                    <span class="tab-count">@client.Notes.Count</span>
+                </button>
+            </nav>
+
+            @if (activeTab == "overview")
+            {
+                <section class="details-section">
+
+                    <div class="section-heading">
+                        <div>
+                            <h2>Client Overview</h2>
+                            <p>General information and business details.</p>
+                        </div>
+                    </div>
+
+                    <div class="overview-grid">
+
+                        <article class="information-card">
+                            <h3>Basic Information</h3>
+
+                            <div class="information-list">
+                                <div class="information-item">
+                                    <span>Client Name</span>
+                                    <strong>@Display(client.Name)</strong>
+                                </div>
+
+                                <div class="information-item">
+                                    <span>Legal Name</span>
+                                    <strong>@Display(client.LegalName)</strong>
+                                </div>
+
+                                <div class="information-item">
+                                    <span>DBA / Trade Name</span>
+                                    <strong>@Display(client.TradeName)</strong>
+                                </div>
+
+                                <div class="information-item">
+                                    <span>Client Number</span>
+                                    <strong>@client.ClientNumber</strong>
+                                </div>
+
+                                <div class="information-item">
+                                    <span>Client Type</span>
+                                    <strong>@Display(client.ClientType)</strong>
+                                </div>
+
+                                <div class="information-item">
+                                    <span>Industry</span>
+                                    <strong>@Display(client.Industry)</strong>
+                                </div>
+
+                                <div class="information-item">
+                                    <span>Status</span>
+                                    <strong>@Display(client.Status)</strong>
+                                </div>
+
+                                <div class="information-item">
+                                    <span>Tax Identification Number</span>
+                                    <strong>@Display(client.TaxIdentificationNumber)</strong>
+                                </div>
+                            </div>
+                        </article>
+
+                        <article class="information-card">
+                            <h3>Contact Information</h3>
+
+                            <div class="information-list">
+                                <div class="information-item">
+                                    <span>Email Address</span>
+                                    <strong>@Display(client.Email)</strong>
+                                </div>
+
+                                <div class="information-item">
+                                    <span>Phone Number</span>
+                                    <strong>@Display(client.Phone)</strong>
+                                </div>
+
+                                <div class="information-item">
+                                    <span>Website</span>
+                                    @if (!string.IsNullOrWhiteSpace(client.Website))
+                                    {
+                                        <a href="@NormalizeWebsite(client.Website)"
+                                           target="_blank"
+                                           rel="noopener noreferrer">
+                                            @client.Website
+                                        </a>
+                                    }
+                                    else
+                                    {
+                                        <strong>—</strong>
+                                    }
+                                </div>
+                            </div>
+                        </article>
+
+                        <article class="information-card description-card">
+                            <h3>Description</h3>
+
+                            @if (!string.IsNullOrWhiteSpace(client.Description))
+                            {
+                                <p class="description-text">@client.Description</p>
+                            }
+                            else
+                            {
+                                <p class="empty-description">
+                                    No client description has been added.
+                                </p>
+                            }
+                        </article>
+
+                        <article class="information-card">
+                            <h3>Record Information</h3>
+
+                            <div class="information-list">
+                                <div class="information-item">
+                                    <span>Created</span>
+                                    <strong>@FormatDate(client.CreatedAtUtc)</strong>
+                                </div>
+
+                                <div class="information-item">
+                                    <span>Last Updated</span>
+                                    <strong>
+                                        @(client.UpdatedAtUtc.HasValue
+                                            ? FormatDate(client.UpdatedAtUtc.Value)
+                                            : "Not updated")
+                                    </strong>
+                                </div>
+                            </div>
+                        </article>
+
+                    </div>
+                </section>
+            }
+            else if (activeTab == "contacts")
+            {
+                <section class="details-section">
+
+                   <div class="section-heading contacts-section-heading">
+    <div>
+        <h2>Client Contacts</h2>
+        <p>People associated with this client.</p>
+    </div>
+
+    <button type="button"
+            class="manage-contacts-button"
+            @onclick="ManageContacts">
+        Manage Contacts
+    </button>
+</div>
+
+                    @if (!client.Contacts.Any())
+                    {
+                        <div class="section-empty">
+                            <strong>No contacts found</strong>
+                            <p>There are no contacts associated with this client yet.</p>
+                        </div>
+                    }
+                    else
+                    {
+                        <div class="record-grid">
+                            @foreach (var contact in client.Contacts
+                                .OrderByDescending(contact => contact.IsPrimary)
+                                .ThenBy(contact => contact.FirstName))
+                            {
+                                <article class="record-card">
+
+                                    <div class="record-card-heading">
+                                        <div class="record-avatar">
+                                            @GetInitials($"{contact.FirstName} {contact.LastName}")
+                                        </div>
+
+                                        <div class="record-heading-text">
+                                            <h3>@contact.FirstName @contact.LastName</h3>
+                                            <span>@Display(contact.JobTitle)</span>
+                                        </div>
+
+                                        @if (contact.IsPrimary)
+                                        {
+                                            <span class="primary-label">Primary</span>
+                                        }
+                                    </div>
+
+                                    <div class="record-details">
+                                        <div>
+                                            <span>Email</span>
+                                            <strong>@Display(contact.Email)</strong>
+                                        </div>
+
+                                        <div>
+                                            <span>Phone</span>
+                                            <strong>@Display(contact.Phone)</strong>
+                                        </div>
+
+                                        <div>
+                                            <span>Mobile</span>
+                                            <strong>@Display(contact.MobilePhone)</strong>
+                                        </div>
+
+                                        <div>
+                                            <span>Status</span>
+                                            <strong>@(contact.IsActive ? "Active" : "Inactive")</strong>
+                                        </div>
+                                    </div>
+
+                                    @if (!string.IsNullOrWhiteSpace(contact.Notes))
+                                    {
+                                        <p class="record-note">@contact.Notes</p>
+                                    }
+
+                                </article>
+                            }
+                        </div>
+                    }
+                </section>
+            }
+            else if (activeTab == "locations")
+{
+    <section class="details-section">
+
+        <div class="section-heading">
+    <div>
+        <h2>Client Locations</h2>
+        <p>Addresses and service locations associated with this client.</p>
+    </div>
+
+    <button type="button"
+            class="manage-locations-button"
+            @onclick="ManageLocations">
+        Manage Locations
+    </button>
+</div>
+
+                    @if (!client.Locations.Any())
+                    {
+                        <div class="section-empty">
+                            <strong>No locations found</strong>
+                            <p>There are no locations associated with this client yet.</p>
+                        </div>
+                    }
+                    else
+                    {
+                        <div class="record-grid">
+                            @foreach (var location in client.Locations
+                                .OrderBy(location => location.LocationName))
+                            {
+                                <article class="record-card">
+
+                                    <div class="record-card-heading">
+                                        <div class="location-avatar">⌖</div>
+
+                                        <div class="record-heading-text">
+                                            <h3>@location.LocationName</h3>
+                                            <span>@Display(location.LocationType)</span>
+                                        </div>
+
+                                        <span class="small-status @(location.IsActive ? "active" : "inactive")">
+                                            @(location.IsActive ? "Active" : "Inactive")
+                                        </span>
+                                    </div>
+
+                                    <div class="record-details">
+                                        <div>
+                                            <span>Location Code</span>
+                                            <strong>@Display(location.LocationCode)</strong>
+                                        </div>
+
+                                        <div>
+                                            <span>Address</span>
+                                            <strong>@BuildAddress(location)</strong>
+                                        </div>
+
+                                        <div>
+                                            <span>Contact Person</span>
+                                            <strong>@Display(location.ContactPerson)</strong>
+                                        </div>
+
+                                        <div>
+                                            <span>Contact Email</span>
+                                            <strong>@Display(location.ContactEmail)</strong>
+                                        </div>
+
+                                        <div>
+                                            <span>Contact Phone</span>
+                                            <strong>@Display(location.ContactPhone)</strong>
+                                        </div>
+                                    </div>
+
+                                    @if (!string.IsNullOrWhiteSpace(location.SpecialInstructions))
+                                    {
+                                        <div class="record-instructions">
+                                            <span>Special Instructions</span>
+                                            <p>@location.SpecialInstructions</p>
+                                        </div>
+                                    }
+
+                                </article>
+                            }
+                        </div>
+                    }
+                </section>
+            }
+            else if (activeTab == "documents")
+{
+    <section class="details-section">
+                <div class="section-heading">
+    <div>
+        <h2>Client Documents</h2>
+        <p>Documents recorded for this client.</p>
+    </div>
+
+    <button type="button"
+            class="manage-locations-button"
+            @onclick="ManageDocuments">
+        Manage Documents
+    </button>
+</div>
+
+                    @if (!client.Documents.Any())
+                    {
+                        <div class="section-empty">
+                            <strong>No documents found</strong>
+                            <p>There are no documents associated with this client yet.</p>
+                        </div>
+                    }
+                    else
+                    {
+                        <div class="table-wrapper">
+                            <table class="details-table">
+                                <thead>
+                                    <tr>
+                                        <th>Document</th>
+                                        <th>Document Type</th>
+                                        <th>Issue Date</th>
+                                        <th>Expiration Date</th>
+                                        <th>File Size</th>
+                                        <th>Status</th>
+                                    </tr>
+                                </thead>
+
+                                <tbody>
+                                    @foreach (var document in client.Documents
+                                        .OrderByDescending(document => document.UploadedAtUtc))
+                                    {
+                                        <tr>
+                                            <td>
+                                                <div class="document-name">
+                                                    <span class="document-icon">▤</span>
+                                                    <strong>@document.OriginalFileName</strong>
+                                                </div>
+                                            </td>
+
+                                            <td>@document.DocumentType</td>
+
+                                            <td>@FormatOptionalDate(document.IssueDate)</td>
+
+                                            <td>
+                                                @FormatOptionalDate(document.ExpirationDate)
+                                            </td>
+
+                                            <td>@FormatFileSize(document.FileSizeBytes)</td>
+
+                                            <td>
+                                                <span class="small-status @(document.IsActive ? "active" : "inactive")">
+                                                    @(document.IsActive ? "Active" : "Inactive")
+                                                </span>
+                                            </td>
+                                        </tr>
+                                    }
+                                </tbody>
+                            </table>
+                        </div>
+                    }
+                </section>
+            }
+            else if (activeTab == "notes")
+            {
+                <section class="details-section">
+
+                    <div class="section-heading">
+    <div>
+        <h2>Notes &amp; History</h2>
+        <p>Internal notes and recorded client information.</p>
+    </div>
+
+    <button type="button"
+            class="manage-locations-button"
+            @onclick="ManageNotes">
+        Manage Notes
+    </button>
+</div>
+
+                    @if (!client.Notes.Any())
+                    {
+                        <div class="section-empty">
+                            <strong>No notes found</strong>
+                            <p>No notes have been recorded for this client yet.</p>
+                        </div>
+                    }
+                    else
+                    {
+                        <div class="notes-list">
+                            @foreach (var note in client.Notes
+                                .OrderByDescending(note => note.CreatedAtUtc))
+                            {
+                                <article class="note-card">
+
+                                    <div class="note-header">
+                                        <div>
+                                            <span class="note-category">
+                                                @(note.IsInternal ? "Internal Note" : "General Note")
+                                            </span>
+
+                                            <span class="note-date">
+                                                @FormatDate(note.CreatedAtUtc)
+                                            </span>
+                                        </div>
+
+                                        @if (note.UpdatedAtUtc.HasValue)
+                                        {
+                                            <span class="note-updated">
+                                                Edited @FormatDate(note.UpdatedAtUtc.Value)
+                                            </span>
+                                        }
+                                    </div>
+
+                                    <p>@note.Content</p>
+
+                                </article>
+                            }
+                        </div>
+                    }
+                </section>
+            }
+        }
+
+    </main>
+
+    <footer class="details-footer">
+        GuardOps &copy; @DateTime.Now.Year
+    </footer>
+
+</div>
+
+@code {
+    [Parameter]
+    public Guid ClientId { get; set; }
+
+    private ApplicationUser? currentUser;
+    private Client? client;
+
+    private bool isLoading = true;
+    private bool isPlatformAdministrator;
+
+    private string? errorMessage;
+    private string activeTab = "overview";
+
+    private void ManageLocations()
+{
+    Navigation.NavigateTo(
+        $"/clients/details/{ClientId}/locations/manage");
+}
+
+    private void ManageContacts()
+{
+    Navigation.NavigateTo(
+        $"/clients/details/{ClientId}/contacts/manage");
+}
+
+private void ManageNotes()
+{
+    Navigation.NavigateTo(
+        $"/clients/details/{ClientId}/notes/manage");
+}
+
+private void ManageDocuments()
+{
+    Navigation.NavigateTo(
+        $"/clients/details/{ClientId}/documents/manage");
+}
+
+    protected override async Task OnParametersSetAsync()
+    {
+        isLoading = true;
+        errorMessage = null;
+        client = null;
+        activeTab = "overview";
+
+        try
+        {
+            var authenticationState =
+                await AuthenticationStateProvider.GetAuthenticationStateAsync();
+
+            currentUser =
+                await UserManager.GetUserAsync(authenticationState.User);
+
+            if (currentUser is null || !currentUser.IsActive)
+            {
+                errorMessage = "Your account is not active or could not be identified.";
+                return;
+            }
+
+            isPlatformAdministrator =
+                await UserManager.IsInRoleAsync(
+                    currentUser,
+                    GuardOpsRoles.PlatformAdministrator);
+
+            var requestedClient = await DbContext.Clients
+                .AsNoTracking()
+                .Include(item => item.Contacts)
+                .Include(item => item.Locations)
+                .Include(item => item.Documents)
+                .Include(item => item.Notes)
+                .FirstOrDefaultAsync(item => item.Id == ClientId);
+
+            if (requestedClient is null)
+            {
+                errorMessage = "The requested client could not be found.";
+                return;
+            }
+
+            var companyIsActive = await DbContext.Companies
+                .AsNoTracking()
+                .AnyAsync(company =>
+                    company.Id == requestedClient.CompanyId &&
+                    company.IsActive);
+
+            if (!companyIsActive)
+            {
+                errorMessage = "The company associated with this client is not active.";
+                return;
+            }
+
+            if (!isPlatformAdministrator)
+            {
+                var membership = await DbContext.CompanyMemberships
+                    .AsNoTracking()
+                    .FirstOrDefaultAsync(item =>
+                        item.UserId == currentUser.Id &&
+                        item.CompanyId == requestedClient.CompanyId &&
+                        item.IsActive &&
+                        item.Company.IsActive);
+
+                if (membership is null)
+                {
+                    errorMessage = "You do not have access to this client's company.";
+                    return;
+                }
+
+                var canView = await CompanyPermissionService.HasPermissionAsync(
+                    authenticationState.User,
+                    requestedClient.CompanyId,
+                    CompanyPermissions.ClientsView);
+
+                if (!canView)
+                {
+                    errorMessage = "You do not have permission to view this client.";
+                    return;
+                }
+            }
+
+            client = requestedClient;
+        }
+        catch (Exception)
+        {
+            errorMessage = "An unexpected error occurred while loading client details.";
+        }
+        finally
+        {
+            isLoading = false;
+        }
+    }
+
+    private void SelectTab(string tab)
+    {
+        activeTab = tab;
+    }
+
+    private void BackToClients()
+    {
+        Navigation.NavigateTo("/clients");
+    }
+
+    private static string Display(string? value)
+    {
+        return string.IsNullOrWhiteSpace(value) ? "—" : value;
+    }
+
+    private static bool IsActive(string? status)
+    {
+        return string.Equals(
+            status,
+            "Active",
+            StringComparison.OrdinalIgnoreCase);
+    }
+
+    private static string GetInitials(string? value)
+    {
+        if (string.IsNullOrWhiteSpace(value))
+            return "?";
+
+        var parts = value.Split(
+            ' ',
+            StringSplitOptions.RemoveEmptyEntries);
+
+        if (parts.Length == 1)
+            return parts[0][..1].ToUpperInvariant();
+
+        return $"{parts[0][0]}{parts[^1][0]}".ToUpperInvariant();
+    }
+
+    private static string FormatDate(DateTime date)
+    {
+        return date.ToLocalTime().ToString("MMM d, yyyy");
+    }
+
+    private static string FormatOptionalDate(DateTime? date)
+    {
+        return date.HasValue ? FormatDate(date.Value) : "—";
+    }
+
+    private static string FormatFileSize(long bytes)
+    {
+        if (bytes < 0)
+            return "—";
+
+        if (bytes < 1024)
+            return $"{bytes} B";
+
+        if (bytes < 1024 * 1024)
+            return $"{bytes / 1024d:N1} KB";
+
+        if (bytes < 1024L * 1024 * 1024)
+            return $"{bytes / (1024d * 1024):N1} MB";
+
+        return $"{bytes / (1024d * 1024 * 1024):N2} GB";
+    }
+
+    private static string BuildAddress(ClientLocation location)
+    {
+        var parts = new[]
+        {
+            location.Address,
+            location.City,
+            location.State,
+            location.PostalCode,
+            location.Country
+        };
+
+        var address = string.Join(
+            ", ",
+            parts.Where(part => !string.IsNullOrWhiteSpace(part)));
+
+        return string.IsNullOrWhiteSpace(address) ? "—" : address;
+    }
+
+    private static string NormalizeWebsite(string website)
+    {
+        if (website.StartsWith(
+            "https://",
+            StringComparison.OrdinalIgnoreCase) ||
+            website.StartsWith(
+                "http://",
+                StringComparison.OrdinalIgnoreCase))
+        {
+            return website;
+        }
+
+        return $"https://{website}";
+    }
+}
+
+

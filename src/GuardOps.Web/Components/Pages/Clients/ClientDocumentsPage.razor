@@ -1,0 +1,440 @@
+@page "/clients/details/{ClientId:guid}/documents/manage"
+@attribute [Microsoft.AspNetCore.Authorization.Authorize]
+
+@using Microsoft.AspNetCore.Components.Authorization
+@using Microsoft.AspNetCore.Components.Forms
+@using Microsoft.AspNetCore.Identity
+@using Microsoft.EntityFrameworkCore
+@using GuardOps.Web.Data
+@using GuardOps.Web.Models
+@using GuardOps.Web.Security.Authorization
+@using GuardOps.Web.Security.Permissions
+
+@inject ApplicationDbContext DbContext
+@inject UserManager<ApplicationUser> UserManager
+@inject AuthenticationStateProvider AuthenticationStateProvider
+@inject ICompanyPermissionService CompanyPermissionService
+@inject NavigationManager Navigation
+@inject IWebHostEnvironment Environment
+
+<PageTitle>Client Documents | GuardOps</PageTitle>
+
+<div class="client-documents-page">
+    <header class="documents-header">
+        <div>
+            <span class="eyebrow">GUARDOPS / CLIENT MANAGEMENT</span>
+            <h1>Client Documents</h1>
+            @if (client is not null)
+            {
+                <p>@client.Name <span>·</span> @client.ClientNumber</p>
+            }
+        </div>
+        <button type="button" class="secondary-button" @onclick="BackToClient">
+            Back to Client
+        </button>
+    </header>
+
+    @if (isLoading)
+    {
+        <div class="message">Loading client documents...</div>
+    }
+    else if (!string.IsNullOrWhiteSpace(errorMessage))
+    {
+        <div class="message error">@errorMessage</div>
+    }
+    else if (client is not null)
+    {
+        @if (canEdit)
+        {
+            <section class="document-card">
+                <h2>Upload a Document</h2>
+                <p>Maximum file size: 20 MB. Accepted formats include PDF, Word, Excel, text, and common images.</p>
+
+                <div class="upload-grid">
+                    <label>
+                        Document Type
+                        <InputText @bind-Value="documentType" maxlength="150"
+                                   placeholder="e.g. Service Agreement" />
+                    </label>
+
+                    <label>
+                        Issue Date
+                        <InputDate @bind-Value="issueDate" />
+                    </label>
+
+                    <label>
+                        Expiration Date
+                        <InputDate @bind-Value="expirationDate" />
+                    </label>
+
+                    <label class="file-field">
+                        Select File
+                        <InputFile OnChange="OnFileSelected"
+                                   accept=".pdf,.doc,.docx,.xls,.xlsx,.txt,.png,.jpg,.jpeg,.webp" />
+                    </label>
+                </div>
+
+                @if (!string.IsNullOrWhiteSpace(selectedFileName))
+                {
+                    <p class="selected-file">Selected: @selectedFileName</p>
+                }
+
+                <button type="button" class="primary-button"
+                        disabled="@(!hasSelectedFile || isSaving)"
+                        @onclick="UploadDocumentAsync">
+                    @(isSaving ? "Uploading..." : "Upload Document")
+                </button>
+            </section>
+        }
+
+        <section class="document-card">
+            <div class="section-heading">
+                <div>
+                    <h2>Document Register</h2>
+                    <p>@documents.Count active document(s)</p>
+                </div>
+            </div>
+
+            @if (documents.Count == 0)
+            {
+                <div class="empty-state">
+                    <strong>No documents recorded</strong>
+                    <p>Documents uploaded for this client will appear here.</p>
+                </div>
+            }
+            else
+            {
+                <div class="table-scroll">
+                    <table>
+                        <thead>
+                            <tr>
+                                <th>Document</th>
+                                <th>Type</th>
+                                <th>Uploaded</th>
+                                <th>Expiration</th>
+                                <th>Size</th>
+                                <th>Actions</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            @foreach (var document in documents)
+                            {
+                                <tr>
+                                    <td>@document.OriginalFileName</td>
+                                    <td>@document.DocumentType</td>
+                                    <td>@document.UploadedAtUtc.ToLocalTime().ToString("MMM d, yyyy")</td>
+                                    <td>@(document.ExpirationDate?.ToString("MMM d, yyyy") ?? "—")</td>
+                                    <td>@FormatSize(document.FileSizeBytes)</td>
+                                    <td class="actions">
+                                        <a href="@($"/client-documents/{document.Id}/download")">
+                                            Download
+                                        </a>
+                                        @if (canEdit)
+                                        {
+                                            <button type="button"
+                                                    @onclick="() => DeactivateDocumentAsync(document.Id)">
+                                                Deactivate
+                                            </button>
+                                        }
+                                    </td>
+                                </tr>
+                            }
+                        </tbody>
+                    </table>
+                </div>
+            }
+        </section>
+
+        @if (canEdit && inactiveDocuments.Count > 0)
+        {
+            <section class="document-card inactive-card">
+                <h2>Inactive Documents</h2>
+                @foreach (var document in inactiveDocuments)
+                {
+                    <p>@document.OriginalFileName — deactivated</p>
+                }
+            </section>
+        }
+    }
+
+    @if (!string.IsNullOrWhiteSpace(successMessage))
+    {
+        <div class="message success">@successMessage</div>
+    }
+    @if (!string.IsNullOrWhiteSpace(operationError))
+    {
+        <div class="message error">@operationError</div>
+    }
+</div>
+
+@code {
+    [Parameter] public Guid ClientId { get; set; }
+
+    private Client? client;
+    private ApplicationUser? currentUser;
+    private List<ClientDocument> documents = new();
+    private List<ClientDocument> inactiveDocuments = new();
+
+    private bool isLoading = true;
+    private bool isSaving;
+    private bool canEdit;
+    private bool hasSelectedFile;
+
+    private IBrowserFile? selectedFile;
+    private string selectedFileName = string.Empty;
+    private string documentType = string.Empty;
+    private DateTime? issueDate;
+    private DateTime? expirationDate;
+
+    private string? errorMessage;
+    private string? operationError;
+    private string? successMessage;
+
+    private const long MaxFileSize = 20 * 1024 * 1024;
+
+    private static readonly HashSet<string> AllowedExtensions =
+        new(StringComparer.OrdinalIgnoreCase)
+        {
+            ".pdf", ".doc", ".docx", ".xls", ".xlsx",
+            ".txt", ".png", ".jpg", ".jpeg", ".webp"
+        };
+
+    protected override async Task OnParametersSetAsync()
+    {
+        isLoading = true;
+        errorMessage = null;
+        client = null;
+
+        try
+        {
+            var state = await AuthenticationStateProvider.GetAuthenticationStateAsync();
+            currentUser = await UserManager.GetUserAsync(state.User);
+
+            if (currentUser is null || !currentUser.IsActive)
+            {
+                errorMessage = "Your account is not active.";
+                return;
+            }
+
+            client = await DbContext.Clients
+                .AsNoTracking()
+                .FirstOrDefaultAsync(x => x.Id == ClientId);
+
+            if (client is null)
+            {
+                errorMessage = "The requested client could not be found.";
+                return;
+            }
+
+            var companyIsActive = await DbContext.Companies
+                .AnyAsync(x => x.Id == client.CompanyId && x.IsActive);
+
+            if (!companyIsActive)
+            {
+                errorMessage = "The company associated with this client is unavailable.";
+                client = null;
+                return;
+            }
+
+            var canView = await CompanyPermissionService.HasPermissionAsync(
+                state.User, client.CompanyId, CompanyPermissions.ClientsView);
+
+            if (!canView)
+            {
+                errorMessage = "You do not have permission to view this client's documents.";
+                client = null;
+                return;
+            }
+
+            canEdit = await CompanyPermissionService.HasPermissionAsync(
+                state.User, client.CompanyId, CompanyPermissions.ClientsEdit);
+
+            await LoadDocumentsAsync();
+        }
+        catch (Exception)
+        {
+            errorMessage = "Unable to load client documents.";
+        }
+        finally
+        {
+            isLoading = false;
+        }
+    }
+
+    private async Task LoadDocumentsAsync()
+    {
+        documents = await DbContext.ClientDocuments
+            .AsNoTracking()
+            .Where(x => x.ClientId == ClientId && x.IsActive)
+            .OrderByDescending(x => x.UploadedAtUtc)
+            .ToListAsync();
+
+        inactiveDocuments = canEdit
+            ? await DbContext.ClientDocuments
+                .AsNoTracking()
+                .Where(x => x.ClientId == ClientId && !x.IsActive)
+                .OrderByDescending(x => x.UploadedAtUtc)
+                .ToListAsync()
+            : new List<ClientDocument>();
+    }
+
+    private void OnFileSelected(InputFileChangeEventArgs args)
+    {
+        operationError = null;
+        successMessage = null;
+        selectedFile = args.File;
+        selectedFileName = selectedFile.Name;
+        hasSelectedFile = true;
+    }
+
+    private async Task UploadDocumentAsync()
+    {
+        if (!canEdit || client is null || currentUser is null ||
+            selectedFile is null || isSaving)
+            return;
+
+        isSaving = true;
+        operationError = null;
+        successMessage = null;
+
+        string? savedPath = null;
+
+        try
+        {
+            var state = await AuthenticationStateProvider.GetAuthenticationStateAsync();
+
+            if (!await CompanyPermissionService.HasPermissionAsync(
+                    state.User, client.CompanyId, CompanyPermissions.ClientsEdit))
+            {
+                operationError = "You are no longer authorized to upload documents.";
+                return;
+            }
+
+            if (string.IsNullOrWhiteSpace(documentType))
+            {
+                operationError = "Enter a document type.";
+                return;
+            }
+
+            if (selectedFile.Size <= 0 || selectedFile.Size > MaxFileSize)
+            {
+                operationError = "The selected file must be smaller than 20 MB.";
+                return;
+            }
+
+            var extension = Path.GetExtension(selectedFile.Name);
+            if (!AllowedExtensions.Contains(extension))
+            {
+                operationError = "This file type is not allowed.";
+                return;
+            }
+
+            if (expirationDate.HasValue && issueDate.HasValue &&
+                expirationDate.Value.Date < issueDate.Value.Date)
+            {
+                operationError = "Expiration date cannot be earlier than issue date.";
+                return;
+            }
+
+            var storageDirectory = Path.Combine(
+                Environment.ContentRootPath, "App_Data", "client-documents");
+
+            Directory.CreateDirectory(storageDirectory);
+
+            var storageKey = Guid.NewGuid().ToString("N");
+            savedPath = Path.Combine(storageDirectory, storageKey);
+
+            await using (var input = selectedFile.OpenReadStream(MaxFileSize))
+            await using (var output = new FileStream(
+                savedPath, FileMode.CreateNew, FileAccess.Write, FileShare.None))
+            {
+                await input.CopyToAsync(output);
+            }
+
+            var safeName = Path.GetFileName(selectedFile.Name);
+            if (safeName.Length > 255)
+                safeName = safeName[^255..];
+
+            DbContext.ClientDocuments.Add(new ClientDocument
+            {
+                Id = Guid.NewGuid(),
+                ClientId = ClientId,
+                DocumentType = documentType.Trim(),
+                OriginalFileName = safeName,
+                StorageKey = storageKey,
+                ContentType = selectedFile.ContentType,
+                FileSizeBytes = selectedFile.Size,
+                IssueDate = issueDate,
+                ExpirationDate = expirationDate,
+                UploadedByUserId = currentUser.Id,
+                UploadedAtUtc = DateTime.UtcNow,
+                IsActive = true
+            });
+
+            await DbContext.SaveChangesAsync();
+
+            selectedFile = null;
+            selectedFileName = string.Empty;
+            hasSelectedFile = false;
+            documentType = string.Empty;
+            issueDate = null;
+            expirationDate = null;
+
+            await LoadDocumentsAsync();
+            successMessage = "Document uploaded successfully.";
+        }
+        catch (Exception)
+        {
+            if (savedPath is not null && File.Exists(savedPath))
+                File.Delete(savedPath);
+
+            operationError = "The document could not be uploaded.";
+        }
+        finally
+        {
+            isSaving = false;
+        }
+    }
+
+    private async Task DeactivateDocumentAsync(Guid documentId)
+    {
+        if (!canEdit || client is null)
+            return;
+
+        operationError = null;
+        successMessage = null;
+
+        var state = await AuthenticationStateProvider.GetAuthenticationStateAsync();
+        if (!await CompanyPermissionService.HasPermissionAsync(
+                state.User, client.CompanyId, CompanyPermissions.ClientsEdit))
+        {
+            operationError = "You are no longer authorized to modify documents.";
+            return;
+        }
+
+        var document = await DbContext.ClientDocuments
+            .FirstOrDefaultAsync(x =>
+                x.Id == documentId && x.ClientId == ClientId && x.IsActive);
+
+        if (document is null)
+        {
+            operationError = "The document could not be found.";
+            return;
+        }
+
+        document.IsActive = false;
+        await DbContext.SaveChangesAsync();
+        await LoadDocumentsAsync();
+        successMessage = "Document deactivated. The stored file has been retained.";
+    }
+
+    private void BackToClient()
+        => Navigation.NavigateTo($"/clients/details/{ClientId}");
+
+    private static string FormatSize(long bytes)
+    {
+        if (bytes < 1024) return $"{bytes} B";
+        if (bytes < 1024 * 1024) return $"{bytes / 1024d:N1} KB";
+        return $"{bytes / (1024d * 1024):N1} MB";
+    }
+}

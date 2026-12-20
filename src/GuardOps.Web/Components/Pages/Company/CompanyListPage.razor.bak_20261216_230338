@@ -1,0 +1,229 @@
+@page "/company"
+@attribute [Authorize(Policy = "PlatformAdministration")]
+
+@using GuardOps.Web.Data
+@using GuardOps.Web.Models
+@using Microsoft.AspNetCore.Authorization
+@using Microsoft.EntityFrameworkCore
+
+@inject ApplicationDbContext DbContext
+
+<PageTitle>Company Management | GuardOps</PageTitle>
+
+<div class="company-list-page">
+    <div class="company-page-header">
+        <div>
+            <h1>Company Management</h1>
+            <p>Manage registered security companies across the GuardOps platform.</p>
+        </div>
+
+        <a href="/company/add" class="add-company-button">
+            <span class="add-icon">+</span>
+            Add Company
+        </a>
+    </div>
+
+    @if (loadError)
+    {
+        <div class="company-error">
+            Unable to load companies. Please refresh the page and try again.
+        </div>
+    }
+    else
+    {
+        <div class="company-summary">
+            <div class="summary-card">
+                <span class="summary-label">Total Companies</span>
+                <strong>@companies.Count</strong>
+                <span class="summary-description">Registered companies</span>
+            </div>
+
+            <div class="summary-card">
+                <span class="summary-label">Active Companies</span>
+                <strong class="active-number">@companies.Count(c => c.IsActive)</strong>
+                <span class="summary-description">Currently active</span>
+            </div>
+
+            <div class="summary-card">
+                <span class="summary-label">Inactive Companies</span>
+                <strong class="inactive-number">@companies.Count(c => !c.IsActive)</strong>
+                <span class="summary-description">Currently inactive</span>
+            </div>
+        </div>
+
+        <section class="company-table-section">
+            <div class="company-table-heading">
+                <div>
+                    <h2>Registered Companies</h2>
+                    <p>View and manage companies registered on the platform.</p>
+                </div>
+                <span class="company-record-count">
+                    @FilteredCompanies.Count() companies
+                </span>
+            </div>
+
+            <div class="company-filters">
+                <div class="company-search">
+                    <span class="search-icon">⌕</span>
+                    <input type="search"
+                           placeholder="Search companies..."
+                           @bind="searchText"
+                           @bind:event="oninput" />
+                </div>
+
+                <select @bind="statusFilter" aria-label="Filter by company status">
+                    <option value="All">All Companies</option>
+                    <option value="Active">Active</option>
+                    <option value="Inactive">Inactive</option>
+                </select>
+            </div>
+
+            @if (isLoading)
+            {
+                <div class="company-loading">Loading companies...</div>
+            }
+            else if (!FilteredCompanies.Any())
+            {
+                <div class="company-empty">
+                    <div class="empty-icon">▤</div>
+                    <h3>No companies found</h3>
+                    <p>
+                        @(companies.Count == 0
+                            ? "There are no registered companies yet. Start by adding your first company."
+                            : "Try changing your search or status filter.")
+                    </p>
+
+                    @if (companies.Count == 0)
+                    {
+                        <a href="/company/add" class="add-company-button">
+                            Add Your First Company
+                        </a>
+                    }
+                </div>
+            }
+            else
+            {
+                <div class="company-table-wrapper">
+                    <table class="company-table">
+                        <thead>
+                            <tr>
+                                <th>Company</th>
+                                <th>Legal Name</th>
+                                <th>DBA / Trade Name</th>
+                                <th>Contact Information</th>
+                                <th>Location</th>
+                                <th>Status</th>
+                                <th>Date Registered</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            @foreach (var company in FilteredCompanies)
+                            {
+                                <tr @key="company.Id">
+                                    <td>
+                                        <div class="company-name-cell">
+                                            <div class="company-avatar">
+                                                @GetInitials(company.Name)
+                                            </div>
+                                            <div>
+                                                <strong>@company.Name</strong>
+                                                <small>@company.CompanyType</small>
+                                            </div>
+                                        </div>
+                                    </td>
+                                    <td>@DisplayValue(company.LegalName)</td>
+                                    <td>@DisplayValue(company.TradeName)</td>
+                                    <td>
+                                        <div class="contact-cell">
+                                            <span>@DisplayValue(company.Email)</span>
+                                            <small>@DisplayValue(company.Phone)</small>
+                                        </div>
+                                    </td>
+                                    <td>
+                                        @DisplayLocation(company)
+                                    </td>
+                                    <td>
+                                        <span class="company-status @(company.IsActive ? "status-active" : "status-inactive")">
+                                            @(company.IsActive ? "Active" : "Inactive")
+                                        </span>
+                                    </td>
+                                    <td class="date-cell">
+                                        @company.CreatedAtUtc.ToLocalTime().ToString("MMM dd, yyyy")
+                                    </td>
+                                </tr>
+                            }
+                        </tbody>
+                    </table>
+                </div>
+            }
+        </section>
+    }
+</div>
+
+@code {
+    private List<Company> companies = new();
+    private string searchText = string.Empty;
+    private string statusFilter = "All";
+    private bool isLoading = true;
+    private bool loadError;
+
+    private IEnumerable<Company> FilteredCompanies =>
+        companies.Where(company =>
+            (statusFilter == "All" ||
+             (statusFilter == "Active" && company.IsActive) ||
+             (statusFilter == "Inactive" && !company.IsActive))
+            &&
+            (string.IsNullOrWhiteSpace(searchText) ||
+             Contains(company.Name, searchText) ||
+             Contains(company.LegalName, searchText) ||
+             Contains(company.TradeName, searchText)));
+
+    protected override async Task OnInitializedAsync()
+    {
+        try
+        {
+            companies = await DbContext.Companies
+                .AsNoTracking()
+                .OrderBy(company => company.Name)
+                .ToListAsync();
+        }
+        catch (Exception)
+        {
+            loadError = true;
+        }
+        finally
+        {
+            isLoading = false;
+        }
+    }
+
+    private static bool Contains(string? value, string search) =>
+        !string.IsNullOrEmpty(value) &&
+        value.Contains(search, StringComparison.OrdinalIgnoreCase);
+
+    private static string DisplayValue(string? value) =>
+        string.IsNullOrWhiteSpace(value) ? "—" : value;
+
+    private static string DisplayLocation(Company company)
+    {
+        var parts = new[] { company.City, company.State }
+            .Where(part => !string.IsNullOrWhiteSpace(part));
+
+        var location = string.Join(", ", parts);
+
+        return string.IsNullOrWhiteSpace(location) ? "—" : location;
+    }
+
+    private static string GetInitials(string? name)
+    {
+        if (string.IsNullOrWhiteSpace(name))
+            return "CO";
+
+        var parts = name.Split(
+            ' ',
+            StringSplitOptions.RemoveEmptyEntries);
+
+        return string.Concat(parts.Take(2).Select(part => part[0]))
+            .ToUpperInvariant();
+    }
+}

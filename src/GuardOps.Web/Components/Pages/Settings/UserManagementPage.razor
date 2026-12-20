@@ -1,0 +1,650 @@
+@page "/settings/users"
+@attribute [Microsoft.AspNetCore.Authorization.Authorize]
+
+@using GuardOps.Web.Data
+@using GuardOps.Web.Models
+@using GuardOps.Web.Security.Authorization
+@using GuardOps.Web.Security.Permissions
+@using Microsoft.AspNetCore.Components.Authorization
+@using Microsoft.AspNetCore.Identity
+@using Microsoft.EntityFrameworkCore
+
+@inject ApplicationDbContext DbContext
+@inject AuthenticationStateProvider AuthenticationStateProvider
+@inject UserManager<ApplicationUser> UserManager
+@inject ICompanyPermissionService PermissionService
+@inject ICompanyRoleSeeder RoleSeeder
+
+<PageTitle>User Management | GuardOps</PageTitle>
+
+<div class="users-page">
+    <div class="page-header">
+        <div>
+            <h1>User Management</h1>
+            <p>Manage company memberships, roles, and access.</p>
+        </div>
+    </div>
+
+    @if (isLoading)
+    {
+        <div class="company-loading">Loading user management...</div>
+    }
+    else if (!string.IsNullOrWhiteSpace(errorMessage))
+    {
+        <div class="company-error">@errorMessage</div>
+    }
+    else if (availableCompanies.Count == 0)
+    {
+        <div class="company-empty">
+            <h3>No company available</h3>
+            <p>Your account does not have an active company membership.</p>
+        </div>
+    }
+    else
+    {
+        <section class="users-section">
+            <div class="section-heading">
+                <div>
+                    <h2>Company Access</h2>
+                    <p>Select the company whose memberships you want to manage.</p>
+                </div>
+            </div>
+
+            <div class="filter-bar">
+                <div class="filter-field">
+                    <label>Company</label>
+                    <select value="@selectedCompanyId" @onchange="OnCompanyChanged">
+                        @foreach (var company in availableCompanies)
+                        {
+                            <option value="@company.Id">@company.Name</option>
+                        }
+                    </select>
+                </div>
+            </div>
+
+            @if (!canManage)
+            {
+                <div class="access-notice">
+                    <div class="notice-icon">i</div>
+                    <div>
+                        <h3>View access only</h3>
+                        <p>You do not have permission to manage users for this company.</p>
+                    </div>
+                </div>
+            }
+            else
+            {
+                <section class="access-notice">
+                    <div class="notice-icon">i</div>
+                    <div>
+                        <h3>Company-scoped access</h3>
+                        <p>
+                            Only existing GuardOps accounts can be added.
+                            Memberships and roles apply only to the selected company.
+                            They do not grant platform administrator privileges.
+                        </p>
+                    </div>
+                </section>
+
+                <div class="summary-grid">
+                    <div class="summary-card">
+                        <div>
+                            <span>Total Users</span>
+                            <strong>@memberships.Count</strong>
+                            <small>Company memberships</small>
+                        </div>
+                    </div>
+                    <div class="summary-card">
+                        <div>
+                            <span>Active</span>
+                            <strong>@memberships.Count(IsMembershipActive)</strong>
+                            <small>Active account and membership</small>
+                        </div>
+                    </div>
+                    <div class="summary-card">
+                        <div>
+                            <span>Inactive</span>
+                            <strong>@memberships.Count(m => !IsMembershipActive(m))</strong>
+                            <small>Inactive access or account</small>
+                        </div>
+                    </div>
+                </div>
+
+                <section class="users-section">
+                    <div class="section-heading">
+                        <div>
+                            <h2>Add Existing User</h2>
+                            <p>Enter the email address registered with GuardOps.</p>
+                        </div>
+                    </div>
+
+                    <div class="filter-bar">
+                        <div class="search-field">
+                            <label>User Email</label>
+                            <input type="email"
+                                   @bind="newUserEmail"
+                                   placeholder="user@example.com" />
+                        </div>
+
+                        <div class="filter-field">
+                            <label>Company Role</label>
+                            <select @bind="newRoleId">
+                                <option value="">Select role</option>
+                                @foreach (var role in assignableRoles)
+                                {
+                                    <option value="@role.Id">@role.Name</option>
+                                }
+                            </select>
+                        </div>
+
+                        <button class="primary-button"
+                                disabled="@isSaving"
+                                @onclick="AddExistingUserAsync">
+                            @(isSaving ? "Adding..." : "Add User")
+                        </button>
+                    </div>
+                </section>
+
+                @if (!string.IsNullOrWhiteSpace(operationMessage))
+                {
+                    <div class="access-notice">@operationMessage</div>
+                }
+
+                @if (!string.IsNullOrWhiteSpace(operationError))
+                {
+                    <div class="company-error">@operationError</div>
+                }
+
+                <section class="users-section">
+                    <div class="section-heading">
+                        <div>
+                            <h2>Company Users</h2>
+                            <p>Manage the roles and membership status of this company's users.</p>
+                        </div>
+                        <span class="company-record-count">@memberships.Count users</span>
+                    </div>
+
+                    <div class="filter-bar">
+                        <div class="search-field">
+                            <label>Search Users</label>
+                            <input type="search"
+                                   placeholder="Search by name or email..."
+                                   @bind="searchText"
+                                   @bind:event="oninput" />
+                        </div>
+                    </div>
+
+                    <div class="table-container">
+                        <table>
+                            <thead>
+                                <tr>
+                                    <th>User</th>
+                                    <th>Email</th>
+                                    <th>Role</th>
+                                    <th>Date Added</th>
+                                    <th>Status</th>
+                                    <th>Actions</th>
+                                </tr>
+                            </thead>
+                            <tbody>
+                                @foreach (var membership in FilteredMemberships)
+                                {
+                                    <tr @key="membership.Id">
+                                        <td>
+                                            <strong>
+                                                @membership.User.FirstName
+                                                @membership.User.LastName
+                                            </strong>
+                                        </td>
+                                        <td>@membership.User.Email</td>
+                                        <td>
+                                            @if (IsOwner(membership))
+                                            {
+                                                <strong>Owner</strong>
+                                            }
+                                            else
+                                            {
+                                                <select value="@membership.CompanyRoleId"
+                                                        disabled="@isSaving"
+                                                        @onchange="e => ChangeRoleAsync(membership, e)">
+                                                    @foreach (var role in assignableRoles)
+                                                    {
+                                                        <option value="@role.Id">@role.Name</option>
+                                                    }
+                                                    @if (membership.CompanyRoleId is null ||
+                                                         !assignableRoles.Any(r => r.Id == membership.CompanyRoleId))
+                                                    {
+                                                        <option value="@membership.CompanyRoleId">
+                                                            @(membership.CompanyRole?.Name ?? membership.Role)
+                                                        </option>
+                                                    }
+                                                </select>
+                                            }
+                                        </td>
+                                        <td>@membership.CreatedAtUtc.ToLocalTime().ToString("MMM dd, yyyy")</td>
+                                        <td>
+                                            <span class="company-status @(IsMembershipActive(membership) ? "status-active" : "status-inactive")">
+                                                @(IsMembershipActive(membership) ? "Active" : "Inactive")
+                                            </span>
+                                        </td>
+                                        <td>
+                                            @if (!IsOwner(membership))
+                                            {
+                                                <button class="secondary-button"
+                                                        disabled="@isSaving"
+                                                        @onclick="() => ToggleMembershipAsync(membership)">
+                                                    @(membership.IsActive ? "Deactivate" : "Activate")
+                                                </button>
+                                            }
+                                            else
+                                            {
+                                                <span>Protected Owner</span>
+                                            }
+                                        </td>
+                                    </tr>
+                                }
+                            </tbody>
+                        </table>
+
+                        @if (!FilteredMemberships.Any())
+                        {
+                            <div class="empty-state">
+                                <h3>No users found</h3>
+                                <p>Add an existing GuardOps account to this company.</p>
+                            </div>
+                        }
+                    </div>
+                </section>
+            }
+        </section>
+    }
+</div>
+
+@code {
+    private ApplicationUser? currentUser;
+    private System.Security.Claims.ClaimsPrincipal? currentPrincipal;
+
+    private List<Company> availableCompanies = new();
+    private List<CompanyMembership> memberships = new();
+    private List<CompanyRole> assignableRoles = new();
+
+    private Guid selectedCompanyId;
+    private Guid? newRoleId;
+
+    private string newUserEmail = string.Empty;
+    private string searchText = string.Empty;
+    private string? errorMessage;
+    private string? operationMessage;
+    private string? operationError;
+
+    private bool isLoading = true;
+    private bool isSaving;
+    private bool isPlatformAdministrator;
+    private bool canManage;
+
+    private IEnumerable<CompanyMembership> FilteredMemberships =>
+        memberships.Where(m =>
+            string.IsNullOrWhiteSpace(searchText) ||
+            Contains($"{m.User.FirstName} {m.User.LastName}", searchText) ||
+            Contains(m.User.Email, searchText));
+
+    protected override async Task OnInitializedAsync()
+    {
+        try
+        {
+            var state = await AuthenticationStateProvider.GetAuthenticationStateAsync();
+            currentPrincipal = state.User;
+
+            if (currentPrincipal.Identity?.IsAuthenticated != true)
+            {
+                errorMessage = "Please sign in.";
+                return;
+            }
+
+            currentUser = await UserManager.GetUserAsync(currentPrincipal);
+
+            if (currentUser is null || !currentUser.IsActive)
+            {
+                errorMessage = "Your account is not active.";
+                return;
+            }
+
+            isPlatformAdministrator = currentPrincipal.IsInRole(
+                GuardOpsRoles.PlatformAdministrator);
+
+            if (isPlatformAdministrator)
+            {
+                availableCompanies = await DbContext.Companies
+                    .AsNoTracking()
+                    .Where(c => c.IsActive)
+                    .OrderBy(c => c.Name)
+                    .ToListAsync();
+            }
+            else
+            {
+                availableCompanies = await DbContext.CompanyMemberships
+                    .AsNoTracking()
+                    .Where(m => m.UserId == currentUser.Id &&
+                                m.IsActive &&
+                                m.Company.IsActive)
+                    .Select(m => m.Company)
+                    .Distinct()
+                    .OrderBy(c => c.Name)
+                    .ToListAsync();
+            }
+
+            if (availableCompanies.Count > 0)
+            {
+                selectedCompanyId = availableCompanies[0].Id;
+                await LoadCompanyAsync();
+            }
+        }
+        catch
+        {
+            errorMessage = "Unable to load user management.";
+        }
+        finally
+        {
+            isLoading = false;
+        }
+    }
+
+    private async Task OnCompanyChanged(ChangeEventArgs args)
+    {
+        if (!Guid.TryParse(args.Value?.ToString(), out var companyId) ||
+            !availableCompanies.Any(c => c.Id == companyId))
+            return;
+
+        selectedCompanyId = companyId;
+        operationMessage = null;
+        operationError = null;
+
+        await LoadCompanyAsync();
+    }
+
+    private async Task LoadCompanyAsync()
+    {
+        canManage = false;
+        memberships.Clear();
+        assignableRoles.Clear();
+        newRoleId = null;
+
+        if (currentPrincipal is null || selectedCompanyId == Guid.Empty)
+            return;
+
+        // Refresh standard role permissions for existing companies.
+        await RoleSeeder.SeedAsync(selectedCompanyId);
+
+        canManage = await PermissionService.HasPermissionAsync(
+            currentPrincipal,
+            selectedCompanyId,
+            CompanyPermissions.UsersManage);
+
+        memberships = await DbContext.CompanyMemberships
+            .AsNoTracking()
+            .Include(m => m.User)
+            .Include(m => m.CompanyRole)
+            .Where(m => m.CompanyId == selectedCompanyId)
+            .OrderBy(m => m.User.FirstName)
+            .ThenBy(m => m.User.LastName)
+            .ToListAsync();
+
+        if (!canManage)
+            return;
+
+        assignableRoles = await DbContext.CompanyRoles
+            .AsNoTracking()
+            .Where(r => r.CompanyId == selectedCompanyId &&
+                        r.IsActive &&
+                        r.Name != "Owner")
+            .OrderBy(r => r.Name)
+            .ToListAsync();
+
+        newRoleId = assignableRoles
+            .FirstOrDefault(r => r.Name == "Contributor")?.Id
+            ?? assignableRoles.FirstOrDefault()?.Id;
+    }
+
+    private async Task<bool> RevalidateManagementAccessAsync()
+    {
+        if (currentPrincipal is null ||
+            currentUser is null ||
+            !currentUser.IsActive ||
+            !availableCompanies.Any(c => c.Id == selectedCompanyId))
+            return false;
+
+        return await PermissionService.HasPermissionAsync(
+            currentPrincipal,
+            selectedCompanyId,
+            CompanyPermissions.UsersManage);
+    }
+
+    private async Task AddExistingUserAsync()
+    {
+        if (isSaving)
+            return;
+
+        isSaving = true;
+        operationMessage = null;
+        operationError = null;
+
+        try
+        {
+            if (!await RevalidateManagementAccessAsync())
+            {
+                operationError = "You are not authorized to manage this company's users.";
+                return;
+            }
+
+            if (string.IsNullOrWhiteSpace(newUserEmail) ||
+                !newRoleId.HasValue)
+            {
+                operationError = "Enter an email address and select a role.";
+                return;
+            }
+
+            var role = await DbContext.CompanyRoles
+                .FirstOrDefaultAsync(r =>
+                    r.Id == newRoleId.Value &&
+                    r.CompanyId == selectedCompanyId &&
+                    r.IsActive &&
+                    r.Name != "Owner");
+
+            if (role is null)
+            {
+                operationError = "The selected role is not available.";
+                return;
+            }
+
+            var targetUser = await UserManager.FindByEmailAsync(newUserEmail.Trim());
+
+            if (targetUser is null)
+            {
+                operationError = "No GuardOps account was found for that email. The user must register first.";
+                return;
+            }
+
+            if (!targetUser.IsActive)
+            {
+                operationError = "This GuardOps account is inactive and cannot be added.";
+                return;
+            }
+
+            var existing = await DbContext.CompanyMemberships
+                .Include(m => m.CompanyRole)
+                .FirstOrDefaultAsync(m =>
+                    m.CompanyId == selectedCompanyId &&
+                    m.UserId == targetUser.Id);
+
+            if (existing is not null &&
+                string.Equals(existing.CompanyRole?.Name, "Owner",
+                    StringComparison.OrdinalIgnoreCase))
+            {
+                operationError = "The company Owner membership cannot be changed here.";
+                return;
+            }
+
+            if (existing is null)
+            {
+                DbContext.CompanyMemberships.Add(new CompanyMembership
+                {
+                    CompanyId = selectedCompanyId,
+                    UserId = targetUser.Id,
+                    CompanyRoleId = role.Id,
+                    Role = "CompanyUser",
+                    IsActive = true,
+                    CreatedAtUtc = DateTime.UtcNow
+                });
+            }
+            else
+            {
+                existing.CompanyRoleId = role.Id;
+                existing.Role = "CompanyUser";
+                existing.IsActive = true;
+                existing.UpdatedAtUtc = DateTime.UtcNow;
+            }
+
+            await DbContext.SaveChangesAsync();
+
+            newUserEmail = string.Empty;
+            operationMessage = "User successfully added or reactivated for this company.";
+
+            await LoadCompanyAsync();
+        }
+        catch
+        {
+            operationError = "Unable to add the user. Please verify the account and try again.";
+        }
+        finally
+        {
+            isSaving = false;
+        }
+    }
+
+    private async Task ChangeRoleAsync(
+        CompanyMembership membership,
+        ChangeEventArgs args)
+    {
+        if (isSaving || IsOwner(membership))
+            return;
+
+        if (!Guid.TryParse(args.Value?.ToString(), out var roleId))
+            return;
+
+        isSaving = true;
+        operationError = null;
+        operationMessage = null;
+
+        try
+        {
+            if (!await RevalidateManagementAccessAsync())
+            {
+                operationError = "You are not authorized to change company roles.";
+                return;
+            }
+
+            var target = await DbContext.CompanyMemberships
+                .Include(m => m.CompanyRole)
+                .FirstOrDefaultAsync(m =>
+                    m.Id == membership.Id &&
+                    m.CompanyId == selectedCompanyId);
+
+            var role = await DbContext.CompanyRoles
+                .FirstOrDefaultAsync(r =>
+                    r.Id == roleId &&
+                    r.CompanyId == selectedCompanyId &&
+                    r.IsActive &&
+                    r.Name != "Owner");
+
+            if (target is null || role is null ||
+                string.Equals(target.CompanyRole?.Name, "Owner",
+                    StringComparison.OrdinalIgnoreCase))
+            {
+                operationError = "The membership or selected role is not available.";
+                return;
+            }
+
+            target.CompanyRoleId = role.Id;
+            target.Role = "CompanyUser";
+            target.UpdatedAtUtc = DateTime.UtcNow;
+
+            await DbContext.SaveChangesAsync();
+
+            operationMessage = "Company role updated.";
+            await LoadCompanyAsync();
+        }
+        catch
+        {
+            operationError = "Unable to update the company role.";
+        }
+        finally
+        {
+            isSaving = false;
+        }
+    }
+
+    private async Task ToggleMembershipAsync(CompanyMembership membership)
+    {
+        if (isSaving || IsOwner(membership))
+            return;
+
+        isSaving = true;
+        operationError = null;
+        operationMessage = null;
+
+        try
+        {
+            if (!await RevalidateManagementAccessAsync())
+            {
+                operationError = "You are not authorized to change membership status.";
+                return;
+            }
+
+            var target = await DbContext.CompanyMemberships
+                .Include(m => m.CompanyRole)
+                .FirstOrDefaultAsync(m =>
+                    m.Id == membership.Id &&
+                    m.CompanyId == selectedCompanyId);
+
+            if (target is null ||
+                string.Equals(target.CompanyRole?.Name, "Owner",
+                    StringComparison.OrdinalIgnoreCase))
+            {
+                operationError = "This membership cannot be changed.";
+                return;
+            }
+
+            target.IsActive = !target.IsActive;
+            target.UpdatedAtUtc = DateTime.UtcNow;
+
+            await DbContext.SaveChangesAsync();
+
+            operationMessage = target.IsActive
+                ? "Company membership activated."
+                : "Company membership deactivated.";
+
+            await LoadCompanyAsync();
+        }
+        catch
+        {
+            operationError = "Unable to update membership status.";
+        }
+        finally
+        {
+            isSaving = false;
+        }
+    }
+
+    private static bool IsOwner(CompanyMembership membership) =>
+        string.Equals(
+            membership.CompanyRole?.Name,
+            "Owner",
+            StringComparison.OrdinalIgnoreCase);
+
+    private static bool IsMembershipActive(CompanyMembership membership) =>
+        membership.IsActive && membership.User.IsActive;
+
+    private static bool Contains(string? value, string search) =>
+        !string.IsNullOrWhiteSpace(value) &&
+        value.Contains(search, StringComparison.OrdinalIgnoreCase);
+}

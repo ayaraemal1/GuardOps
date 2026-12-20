@@ -1,0 +1,437 @@
+
+@page "/clients/add"
+@attribute [Microsoft.AspNetCore.Authorization.Authorize]
+
+@using System.ComponentModel.DataAnnotations
+@using Microsoft.AspNetCore.Components.Authorization
+@using Microsoft.AspNetCore.Identity
+@using Microsoft.EntityFrameworkCore
+@using GuardOps.Web.Data
+@using GuardOps.Web.Models
+@using GuardOps.Web.Security.Authorization
+@using GuardOps.Web.Security.Permissions
+@using GuardOps.Web.Services.Clients
+
+@inject ApplicationDbContext DbContext
+@inject UserManager<ApplicationUser> UserManager
+@inject AuthenticationStateProvider AuthenticationStateProvider
+@inject ICompanyPermissionService CompanyPermissionService
+@inject IClientCreationService ClientCreationService
+@inject NavigationManager Navigation
+
+<PageTitle>Add Client | GuardOps</PageTitle>
+
+<div class="add-client-page">
+    <header class="add-client-header">
+        <div class="brand">
+            <div class="brand-logo">G</div>
+            <span>GuardOps</span>
+        </div>
+        <span class="portal-label">Management Portal</span>
+    </header>
+
+    <main class="add-client-content">
+        <div class="page-heading">
+            <div>
+                <a href="/clients" class="back-link">← Back to Clients</a>
+                <h1>Add Client</h1>
+                <p>Register an organization or customer receiving your security services.</p>
+            </div>
+        </div>
+
+        @if (isLoading)
+        {
+            <div class="form-card">Loading client registration...</div>
+        }
+        else if (!string.IsNullOrWhiteSpace(errorMessage))
+        {
+            <div class="message error-message">@errorMessage</div>
+        }
+        else if (!canCreate)
+        {
+            <div class="message error-message">
+                You do not have permission to create clients for this company.
+            </div>
+        }
+        else
+        {
+            <EditForm Model="clientModel" OnValidSubmit="CreateClientAsync">
+                <DataAnnotationsValidator />
+                <ValidationSummary class="validation-summary" />
+
+                @if (isPlatformAdministrator)
+                {
+                    <section class="form-card">
+                        <h2>Company</h2>
+                        <p class="section-description">
+                            Select the company this client belongs to.
+                        </p>
+
+                        <label for="company">Company <span>*</span></label>
+                        <select id="company" value="@selectedCompanyId"
+                                @onchange="OnCompanyChanged">
+                            <option value="">Select a company</option>
+                            @foreach (var company in availableCompanies)
+                            {
+                                <option value="@company.Id">@company.Name</option>
+                            }
+                        </select>
+                    </section>
+                }
+
+                <section class="form-card">
+                    <h2>Client Information</h2>
+                    <p class="section-description">
+                        Enter the client's primary business information.
+                    </p>
+
+                    <div class="form-grid">
+                        <div class="form-field">
+                            <label for="clientName">Client Name <span>*</span></label>
+                            <InputText id="clientName" @bind-Value="clientModel.Name"
+                                       placeholder="Enter client name" />
+                            <ValidationMessage For="() => clientModel.Name" />
+                        </div>
+
+                        <div class="form-field">
+                            <label for="clientType">Client Type <span>*</span></label>
+                            <InputSelect id="clientType" @bind-Value="clientModel.ClientType">
+                                <option value="Business">Business</option>
+                                <option value="Individual">Individual</option>
+                                <option value="Government">Government</option>
+                                <option value="Nonprofit">Nonprofit</option>
+                                <option value="Other">Other</option>
+                            </InputSelect>
+                        </div>
+
+                        <div class="form-field">
+                            <label for="legalName">Legal Name</label>
+                            <InputText id="legalName" @bind-Value="clientModel.LegalName"
+                                       placeholder="Registered legal name" />
+                        </div>
+
+                        <div class="form-field">
+                            <label for="tradeName">DBA / Trade Name</label>
+                            <InputText id="tradeName" @bind-Value="clientModel.TradeName"
+                                       placeholder="Doing business as" />
+                        </div>
+
+                        <div class="form-field">
+                            <label for="industry">Industry</label>
+                            <InputText id="industry" @bind-Value="clientModel.Industry"
+                                       placeholder="e.g. Healthcare, Retail" />
+                        </div>
+
+                        <div class="form-field">
+                            <label for="taxId">Tax Identification Number</label>
+                            <InputText id="taxId"
+                                       @bind-Value="clientModel.TaxIdentificationNumber"
+                                       placeholder="Enter tax identification number" />
+                        </div>
+                    </div>
+                </section>
+
+                <section class="form-card">
+                    <h2>Contact Information</h2>
+                    <p class="section-description">
+                        Provide the client's main contact details.
+                    </p>
+
+                    <div class="form-grid">
+                        <div class="form-field">
+                            <label for="email">Email Address</label>
+                            <InputText id="email" type="email" @bind-Value="clientModel.Email"
+                                       placeholder="name@example.com" />
+                            <ValidationMessage For="() => clientModel.Email" />
+                        </div>
+
+                        <div class="form-field">
+                            <label for="phone">Phone Number</label>
+                            <InputText id="phone" @bind-Value="clientModel.Phone"
+                                       placeholder="Enter phone number" />
+                        </div>
+
+                        <div class="form-field full-width">
+                            <label for="website">Website</label>
+                            <InputText id="website" @bind-Value="clientModel.Website"
+                                       placeholder="https://example.com" />
+                            <ValidationMessage For="() => clientModel.Website" />
+                        </div>
+                    </div>
+                </section>
+
+                <section class="form-card">
+                    <h2>Additional Information</h2>
+
+                    <div class="form-field">
+                        <label for="description">Description / Notes</label>
+                        <InputTextArea id="description"
+                                       @bind-Value="clientModel.Description"
+                                       rows="4"
+                                       placeholder="Enter additional client information" />
+                    </div>
+                </section>
+
+                @if (!string.IsNullOrWhiteSpace(saveError))
+                {
+                    <div class="message error-message">@saveError</div>
+                }
+
+                <div class="form-actions">
+                    <button type="button" class="cancel-button"
+                            @onclick="Cancel" disabled="@isSaving">
+                        Cancel
+                    </button>
+                    <button type="submit" class="save-button"
+                            disabled="@isSaving">
+                        @(isSaving ? "Saving..." : "Save Client")
+                    </button>
+                </div>
+            </EditForm>
+        }
+    </main>
+
+    <footer class="add-client-footer">
+        GuardOps &copy; @DateTime.Now.Year
+    </footer>
+</div>
+
+@code {
+    private ApplicationUser? currentUser;
+    private bool isLoading = true;
+    private bool isSaving;
+    private bool isPlatformAdministrator;
+    private bool canCreate;
+    private Guid? selectedCompanyId;
+    private string? errorMessage;
+    private string? saveError;
+
+    private List<Company> availableCompanies = new();
+
+    private ClientInputModel clientModel = new();
+
+    protected override async Task OnInitializedAsync()
+    {
+        try
+        {
+            var authenticationState =
+                await AuthenticationStateProvider.GetAuthenticationStateAsync();
+
+            currentUser = await UserManager.GetUserAsync(authenticationState.User);
+
+            if (currentUser is null || !currentUser.IsActive)
+            {
+                errorMessage = "Unable to identify an active signed-in user.";
+                return;
+            }
+
+            isPlatformAdministrator =
+                await UserManager.IsInRoleAsync(
+                    currentUser,
+                    GuardOpsRoles.PlatformAdministrator);
+
+            if (isPlatformAdministrator)
+            {
+                availableCompanies = await DbContext.Companies
+                    .AsNoTracking()
+                    .Where(c => c.IsActive)
+                    .OrderBy(c => c.Name)
+                    .ToListAsync();
+
+                selectedCompanyId = availableCompanies.FirstOrDefault()?.Id;
+
+                await CheckCreatePermissionAsync();
+            }
+            else
+            {
+                var membership = await DbContext.CompanyMemberships
+                    .AsNoTracking()
+                    .Include(m => m.Company)
+                    .FirstOrDefaultAsync(m =>
+                        m.UserId == currentUser.Id &&
+                        m.IsActive &&
+                        m.Company.IsActive);
+
+                if (membership is null)
+                {
+                    errorMessage =
+                        "Your account does not have an active company membership.";
+                    return;
+                }
+
+                selectedCompanyId = membership.CompanyId;
+
+                canCreate =
+                    await HasCreatePermissionAsync(membership.CompanyId);
+            }
+        }
+        catch (Exception ex)
+        {
+            errorMessage = $"Unable to load the Add Client page: {ex.Message}";
+        }
+        finally
+        {
+            isLoading = false;
+        }
+    }
+
+    private async Task OnCompanyChanged(ChangeEventArgs args)
+    {
+        if (!isPlatformAdministrator ||
+            !Guid.TryParse(args.Value?.ToString(), out var companyId) ||
+            !availableCompanies.Any(c => c.Id == companyId))
+        {
+            selectedCompanyId = null;
+            canCreate = false;
+            return;
+        }
+
+        selectedCompanyId = companyId;
+        await CheckCreatePermissionAsync();
+    }
+
+    private async Task CheckCreatePermissionAsync()
+    {
+        canCreate = isPlatformAdministrator ||
+            (selectedCompanyId.HasValue &&
+             await HasCreatePermissionAsync(selectedCompanyId.Value));
+    }
+
+    private async Task<bool> HasCreatePermissionAsync(Guid companyId)
+    {
+        var state = await AuthenticationStateProvider.GetAuthenticationStateAsync();
+
+        return await CompanyPermissionService.HasPermissionAsync(
+            state.User,
+            companyId,
+            CompanyPermissions.ClientsCreate);
+    }
+
+    private async Task CreateClientAsync()
+    {
+        if (isSaving || currentUser is null || !selectedCompanyId.HasValue)
+        {
+            return;
+        }
+
+        isSaving = true;
+        saveError = null;
+
+        try
+        {
+            // Revalidate company authorization immediately before saving.
+            if (isPlatformAdministrator)
+            {
+                var companyIsActive = await DbContext.Companies
+                    .AnyAsync(c =>
+                        c.Id == selectedCompanyId.Value &&
+                        c.IsActive);
+
+                if (!companyIsActive)
+                {
+                    saveError = "The selected company is not available.";
+                    return;
+                }
+            }
+            else
+            {
+                var membership = await DbContext.CompanyMemberships
+                    .AsNoTracking()
+                    .FirstOrDefaultAsync(m =>
+                        m.UserId == currentUser.Id &&
+                        m.CompanyId == selectedCompanyId.Value &&
+                        m.IsActive &&
+                        m.Company.IsActive);
+
+                var authorized = membership is not null &&
+                    (await HasCreatePermissionAsync(selectedCompanyId.Value));
+
+                if (!authorized)
+                {
+                    saveError = "You are not authorized to create clients for this company.";
+                    return;
+                }
+            }
+
+            var client = new Client
+            {
+                Name = clientModel.Name.Trim(),
+                ClientType = clientModel.ClientType,
+                LegalName = Clean(clientModel.LegalName),
+                TradeName = Clean(clientModel.TradeName),
+                Industry = Clean(clientModel.Industry),
+                TaxIdentificationNumber = Clean(clientModel.TaxIdentificationNumber),
+                Email = Clean(clientModel.Email),
+                Phone = Clean(clientModel.Phone),
+                Website = Clean(clientModel.Website),
+                Description = Clean(clientModel.Description),
+                Status = "Active"
+            };
+
+            await ClientCreationService.CreateAsync(
+                selectedCompanyId.Value,
+                client);
+
+            Navigation.NavigateTo("/clients");
+        }
+        catch (Exception ex)
+        {
+            saveError = $"Unable to save the client: {ex.Message}";
+        }
+        finally
+        {
+            isSaving = false;
+        }
+    }
+
+    private static string? Clean(string? value)
+    {
+        return string.IsNullOrWhiteSpace(value) ? null : value.Trim();
+    }
+
+    private void Cancel()
+    {
+        Navigation.NavigateTo("/clients");
+    }
+
+    private sealed class ClientInputModel
+    {
+        [Required(ErrorMessage = "Client name is required.")]
+        [StringLength(200)]
+        public string Name { get; set; } = string.Empty;
+
+        [Required]
+        [StringLength(50)]
+        public string ClientType { get; set; } = "Business";
+
+        [StringLength(200)]
+        public string? LegalName { get; set; }
+
+        [StringLength(200)]
+        public string? TradeName { get; set; }
+
+        [StringLength(100)]
+        public string? Industry { get; set; }
+
+        [StringLength(50)]
+        public string? TaxIdentificationNumber { get; set; }
+
+        [EmailAddress(ErrorMessage = "Enter a valid email address.")]
+        [StringLength(256)]
+        public string? Email { get; set; }
+
+        [StringLength(30)]
+        public string? Phone { get; set; }
+
+        [Url(ErrorMessage = "Enter a valid website URL.")]
+        [StringLength(256)]
+        public string? Website { get; set; }
+
+        [StringLength(1000)]
+        public string? Description { get; set; }
+    }
+}
+
+
+
+

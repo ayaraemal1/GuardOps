@@ -1,0 +1,618 @@
+@page "/settings/roles-permissions"
+@attribute [Microsoft.AspNetCore.Authorization.Authorize]
+
+@using GuardOps.Web.Data
+@using GuardOps.Web.Models
+@using GuardOps.Web.Security.Authorization
+@using GuardOps.Web.Security.Permissions
+@using Microsoft.AspNetCore.Components.Authorization
+@using Microsoft.AspNetCore.Identity
+@using Microsoft.EntityFrameworkCore
+@using System.Security.Claims
+
+@inject ApplicationDbContext Db
+@inject AuthenticationStateProvider AuthenticationStateProvider
+@inject UserManager<ApplicationUser> UserManager
+@inject ICompanyPermissionService PermissionService
+@inject ICompanyRoleSeeder RoleSeeder
+
+<PageTitle>Roles & Permissions | GuardOps</PageTitle>
+
+<div class="permissions-page">
+    <div class="page-header">
+        <div>
+            <h1>Roles & Permissions</h1>
+            <p>Create company roles and configure their application permissions.</p>
+        </div>
+    </div>
+
+    @if (isLoading)
+    {
+        <p>Loading roles and permissions...</p>
+    }
+    else if (!string.IsNullOrWhiteSpace(errorMessage))
+    {
+        <div class="alert alert-danger">@errorMessage</div>
+    }
+    else if (!string.IsNullOrWhiteSpace(successMessage))
+    {
+        <div class="alert alert-success">@successMessage</div>
+    }
+
+    @if (accessibleCompanies.Count > 0)
+    {
+        <section class="card p-3 mb-4">
+            <label class="form-label fw-semibold">Company</label>
+            <select class="form-select"
+                    value="@selectedCompanyId"
+                    @onchange="CompanyChangedAsync">
+                @foreach (var company in accessibleCompanies)
+                {
+                    <option value="@company.Id">@company.Name</option>
+                }
+            </select>
+        </section>
+    }
+
+    @if (!isLoading && selectedCompanyId.HasValue && canManageRoles)
+    {
+        <section class="summary-grid">
+            <div class="summary-card">
+                <div>
+                    <span>Total Roles</span>
+                    <strong>@roles.Count</strong>
+                    <small>Company roles</small>
+                </div>
+            </div>
+            <div class="summary-card">
+                <div>
+                    <span>Active Roles</span>
+                    <strong>@roles.Count(r => r.IsActive)</strong>
+                    <small>Available for assignment</small>
+                </div>
+            </div>
+            <div class="summary-card">
+                <div>
+                    <span>Available Permissions</span>
+                    <strong>@CompanyPermissions.All.Count</strong>
+                    <small>Permission catalogue</small>
+                </div>
+            </div>
+            <div class="summary-card">
+                <div>
+                    <span>Assigned Users</span>
+                    <strong>@roles.Sum(r => r.Memberships.Count(m => m.IsActive))</strong>
+                    <small>Active role assignments</small>
+                </div>
+            </div>
+        </section>
+
+        <section class="card p-3 mb-4">
+            <h2>Create Company Role</h2>
+            <p>Create a custom role for this company.</p>
+
+            <div class="row g-2">
+                <div class="col-md-5">
+                    <label class="form-label">Role name</label>
+                    <input class="form-control"
+                           @bind="newRoleName"
+                           maxlength="100"
+                           placeholder="e.g. Operations Manager" />
+                </div>
+                <div class="col-md-5">
+                    <label class="form-label">Description</label>
+                    <input class="form-control"
+                           @bind="newRoleDescription"
+                           maxlength="500"
+                           placeholder="Describe this role's responsibilities" />
+                </div>
+                <div class="col-md-2 d-flex align-items-end">
+                    <button class="btn btn-primary w-100"
+                            disabled="@isSaving"
+                            @onclick="CreateRoleAsync">
+                        Create Role
+                    </button>
+                </div>
+            </div>
+        </section>
+
+        <section class="card p-3 mb-4">
+            <h2>Company Roles</h2>
+
+            @if (roles.Count == 0)
+            {
+                <p>No roles have been configured.</p>
+            }
+            else
+            {
+                <div class="table-responsive">
+                    <table class="table align-middle">
+                        <thead>
+                            <tr>
+                                <th>Role</th>
+                                <th>Description</th>
+                                <th>Type</th>
+                                <th>Users</th>
+                                <th>Status</th>
+                                <th>Action</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            @foreach (var role in roles)
+                            {
+                                <tr>
+                                    <td class="fw-semibold">@role.Name</td>
+                                    <td>@role.Description</td>
+                                    <td>@(role.IsSystemRole ? "System" : "Custom")</td>
+                                    <td>@role.Memberships.Count(m => m.IsActive)</td>
+                                    <td>@(role.IsActive ? "Active" : "Inactive")</td>
+                                    <td>
+                                        <button class="btn btn-sm btn-outline-primary"
+                                                @onclick="() => SelectRole(role.Id)">
+                                            View Permissions
+                                        </button>
+                                        @if (!role.IsSystemRole)
+                                        {
+                                            <button class="btn btn-sm btn-outline-secondary ms-1"
+                                                    disabled="@isSaving"
+                                                    @onclick="() => ToggleRoleAsync(role)">
+                                                @(role.IsActive ? "Deactivate" : "Activate")
+                                            </button>
+                                        }
+                                    </td>
+                                </tr>
+                            }
+                        </tbody>
+                    </table>
+                </div>
+            }
+        </section>
+
+        @if (selectedRole != null)
+        {
+            <section class="card p-3 mb-4">
+                <div class="d-flex justify-content-between align-items-center flex-wrap gap-2">
+                    <div>
+                        <h2>@selectedRole.Name Permissions</h2>
+                        <p>@selectedRole.Description</p>
+                    </div>
+                    @if (selectedRole.IsSystemRole)
+                    {
+                        <span class="badge bg-secondary">Protected system role</span>
+                    }
+                    else
+                    {
+                        <button class="btn btn-primary"
+                                disabled="@isSaving"
+                                @onclick="SavePermissionsAsync">
+                            Save Permissions
+                        </button>
+                    }
+                </div>
+
+                @if (selectedRole.Name.Equals("Owner", StringComparison.OrdinalIgnoreCase))
+                {
+                    <div class="alert alert-info">
+                        Owner has full company authority. This system role cannot be modified.
+                    </div>
+                }
+                else if (selectedRole.IsSystemRole)
+                {
+                    <div class="alert alert-info">
+                        System roles are protected from editing here.
+                    </div>
+                }
+                else
+                {
+                    <div class="alert alert-warning">
+                        Users.Manage and Roles.Manage are reserved for the protected
+                        Owner and Admin roles. Custom roles cannot grant these
+                        administrative permissions.
+                    </div>
+
+                    @foreach (var group in PermissionGroups)
+                    {
+                        <div class="mb-4">
+                            <h3 class="h5 border-bottom pb-2">@group.Key</h3>
+                            <div class="table-responsive">
+                                <table class="table table-sm align-middle">
+                                    <thead>
+                                        <tr>
+                                            <th>Permission</th>
+                                            <th class="text-center">Granted</th>
+                                        </tr>
+                                    </thead>
+                                    <tbody>
+                                        @foreach (var permission in group)
+                                        {
+                                            <tr>
+                                                <td>@permission</td>
+                                                <td class="text-center">
+                                                    <input type="checkbox"
+                                                           class="form-check-input"
+                                                           checked="@IsPermissionGranted(permission)"
+                                                           @onchange="e => ChangePermission(permission, e)"
+                                                           disabled="@IsRestrictedPermission(permission)" />
+                                                </td>
+                                            </tr>
+                                        }
+                                    </tbody>
+                                </table>
+                            </div>
+                        </div>
+                    }
+
+                    <button class="btn btn-primary"
+                            disabled="@isSaving"
+                            @onclick="SavePermissionsAsync">
+                        Save Permissions
+                    </button>
+                }
+            </section>
+        }
+    }
+    else if (!isLoading && selectedCompanyId.HasValue && !canManageRoles)
+    {
+        <div class="alert alert-warning">
+            You do not have permission to manage roles for this company.
+            Contact your company Owner or Administrator.
+        </div>
+    }
+    else if (!isLoading && accessibleCompanies.Count == 0)
+    {
+        <div class="alert alert-info">
+            No active company memberships were found.
+        </div>
+    }
+</div>
+
+@code {
+    private bool isLoading = true;
+    private bool isSaving;
+    private bool canManageRoles;
+
+    private string? errorMessage;
+    private string? successMessage;
+
+    private Guid? selectedCompanyId;
+    private Guid? selectedRoleId;
+
+    private string newRoleName = string.Empty;
+    private string newRoleDescription = string.Empty;
+
+    private ApplicationUser? currentUser;
+
+    private List<Company> accessibleCompanies = new();
+    private List<CompanyRole> roles = new();
+
+    private CompanyRole? selectedRole;
+
+    private readonly Dictionary<string, bool> editedPermissions = new();
+
+    private IEnumerable<IGrouping<string, string>> PermissionGroups =>
+        CompanyPermissions.All
+            .OrderBy(p => p)
+            .GroupBy(p => p.Split('.')[0]);
+
+    protected override async Task OnInitializedAsync()
+    {
+        try
+        {
+            var authState = await AuthenticationStateProvider.GetAuthenticationStateAsync();
+            var principal = authState.User;
+
+            if (principal.Identity?.IsAuthenticated != true)
+            {
+                errorMessage = "Please sign in.";
+                return;
+            }
+
+            currentUser = await UserManager.GetUserAsync(principal);
+
+            if (currentUser == null)
+            {
+                errorMessage = "Your user account could not be located.";
+                return;
+            }
+
+            var isPlatformAdmin = await UserManager.IsInRoleAsync(
+                currentUser,
+                GuardOpsRoles.PlatformAdministrator);
+
+            if (isPlatformAdmin)
+            {
+                accessibleCompanies = await Db.Companies
+                    .Where(c => c.IsActive)
+                    .OrderBy(c => c.Name)
+                    .ToListAsync();
+            }
+            else
+            {
+                accessibleCompanies = await Db.CompanyMemberships
+                    .Where(m => m.UserId == currentUser.Id && m.IsActive && m.Company.IsActive)
+                    .Select(m => m.Company)
+                    .Distinct()
+                    .OrderBy(c => c.Name)
+                    .ToListAsync();
+            }
+
+            if (accessibleCompanies.Count > 0)
+            {
+                selectedCompanyId = accessibleCompanies[0].Id;
+                await LoadCompanyAsync();
+            }
+        }
+        catch (Exception ex)
+        {
+            errorMessage = $"Unable to load roles: {ex.Message}";
+        }
+        finally
+        {
+            isLoading = false;
+        }
+    }
+
+    private async Task CompanyChangedAsync(ChangeEventArgs args)
+    {
+        if (!Guid.TryParse(args.Value?.ToString(), out var companyId))
+            return;
+
+        if (!accessibleCompanies.Any(c => c.Id == companyId))
+            return;
+
+        selectedCompanyId = companyId;
+        selectedRoleId = null;
+        await LoadCompanyAsync();
+    }
+
+    private async Task LoadCompanyAsync()
+    {
+        roles.Clear();
+        selectedRole = null;
+        editedPermissions.Clear();
+        canManageRoles = false;
+
+        if (!selectedCompanyId.HasValue || currentUser == null)
+            return;
+
+        var companyId = selectedCompanyId.Value;
+
+        var membership = await Db.CompanyMemberships
+            .FirstOrDefaultAsync(m =>
+                m.CompanyId == companyId &&
+                m.UserId == currentUser.Id &&
+                m.IsActive);
+
+        var isPlatformAdmin = await UserManager.IsInRoleAsync(
+            currentUser,
+            GuardOpsRoles.PlatformAdministrator);
+
+        if (!isPlatformAdmin && membership == null)
+            return;
+
+        await RoleSeeder.SeedAsync(companyId);
+
+        var principal = (await AuthenticationStateProvider
+            .GetAuthenticationStateAsync()).User;
+
+        canManageRoles = await PermissionService.HasPermissionAsync(
+            principal,
+            companyId,
+            CompanyPermissions.RolesManage);
+
+        if (!canManageRoles)
+            return;
+
+        roles = await Db.CompanyRoles
+            .Include(r => r.Permissions)
+            .Include(r => r.Memberships)
+            .Where(r => r.CompanyId == companyId)
+            .OrderBy(r => r.Name)
+            .ToListAsync();
+
+        if (selectedRoleId.HasValue)
+            SelectRole(selectedRoleId.Value);
+    }
+
+    private void SelectRole(Guid roleId)
+    {
+        selectedRole = roles.FirstOrDefault(r => r.Id == roleId);
+        selectedRoleId = selectedRole?.Id;
+        editedPermissions.Clear();
+
+        if (selectedRole == null)
+            return;
+
+        foreach (var permission in CompanyPermissions.All)
+            editedPermissions[permission] = selectedRole.Permissions
+                .Any(p => p.PermissionKey == permission && p.IsGranted);
+    }
+
+    private bool IsPermissionGranted(string permission) =>
+        editedPermissions.TryGetValue(permission, out var granted) && granted;
+
+    private static bool IsRestrictedPermission(string permission) =>
+        permission == CompanyPermissions.UsersManage ||
+        permission == CompanyPermissions.RolesManage;
+
+    private void ChangePermission(string permission, ChangeEventArgs args)
+    {
+        if (selectedRole == null || selectedRole.IsSystemRole ||
+            IsRestrictedPermission(permission))
+            return;
+
+        editedPermissions[permission] =
+            args.Value is bool value && value;
+    }
+
+    private async Task CreateRoleAsync()
+    {
+        errorMessage = null;
+        successMessage = null;
+
+        if (!selectedCompanyId.HasValue || !canManageRoles)
+            return;
+
+        var name = newRoleName.Trim();
+
+        if (string.IsNullOrWhiteSpace(name))
+        {
+            errorMessage = "Enter a role name.";
+            return;
+        }
+
+        if (name.Equals("Owner", StringComparison.OrdinalIgnoreCase) ||
+            name.Equals("Admin", StringComparison.OrdinalIgnoreCase))
+        {
+            errorMessage = "Owner and Admin are reserved system role names.";
+            return;
+        }
+
+        if (await Db.CompanyRoles.AnyAsync(r =>
+            r.CompanyId == selectedCompanyId.Value &&
+            r.Name.ToLower() == name.ToLower()))
+        {
+            errorMessage = "A role with this name already exists.";
+            return;
+        }
+
+        isSaving = true;
+
+        try
+        {
+            var role = new CompanyRole
+            {
+                CompanyId = selectedCompanyId.Value,
+                Name = name,
+                Description = newRoleDescription.Trim(),
+                IsSystemRole = false,
+                IsActive = true,
+                CreatedAtUtc = DateTime.UtcNow
+            };
+
+            Db.CompanyRoles.Add(role);
+            await Db.SaveChangesAsync();
+
+            newRoleName = string.Empty;
+            newRoleDescription = string.Empty;
+
+            await LoadCompanyAsync();
+            SelectRole(role.Id);
+
+            successMessage = "Company role created successfully.";
+        }
+        catch (Exception ex)
+        {
+            errorMessage = $"Could not create role: {ex.Message}";
+        }
+        finally
+        {
+            isSaving = false;
+        }
+    }
+
+    private async Task SavePermissionsAsync()
+    {
+        errorMessage = null;
+        successMessage = null;
+
+        if (selectedRole == null || selectedRole.IsSystemRole ||
+            !selectedCompanyId.HasValue || !canManageRoles)
+            return;
+
+        isSaving = true;
+
+        try
+        {
+            var role = await Db.CompanyRoles
+                .Include(r => r.Permissions)
+                .FirstOrDefaultAsync(r =>
+                    r.Id == selectedRole.Id &&
+                    r.CompanyId == selectedCompanyId.Value);
+
+            if (role == null || role.IsSystemRole)
+            {
+                errorMessage = "This role cannot be modified.";
+                return;
+            }
+
+            foreach (var permission in CompanyPermissions.All)
+            {
+                if (IsRestrictedPermission(permission))
+                    continue;
+
+                var granted = IsPermissionGranted(permission);
+
+                var existing = role.Permissions.FirstOrDefault(
+                    p => p.PermissionKey == permission);
+
+                if (existing == null)
+                {
+                    Db.CompanyRolePermissions.Add(new CompanyRolePermission
+                    {
+                        CompanyRoleId = role.Id,
+                        PermissionKey = permission,
+                        IsGranted = granted,
+                        CreatedAtUtc = DateTime.UtcNow
+                    });
+                }
+                else
+                {
+                    existing.IsGranted = granted;
+                    existing.UpdatedAtUtc = DateTime.UtcNow;
+                }
+            }
+
+            await Db.SaveChangesAsync();
+            await LoadCompanyAsync();
+            SelectRole(role.Id);
+
+            successMessage = "Role permissions saved successfully.";
+        }
+        catch (Exception ex)
+        {
+            errorMessage = $"Could not save permissions: {ex.Message}";
+        }
+        finally
+        {
+            isSaving = false;
+        }
+    }
+
+    private async Task ToggleRoleAsync(CompanyRole role)
+    {
+        if (role.IsSystemRole || !selectedCompanyId.HasValue || !canManageRoles)
+            return;
+
+        errorMessage = null;
+        successMessage = null;
+        isSaving = true;
+
+        try
+        {
+            var dbRole = await Db.CompanyRoles.FirstOrDefaultAsync(r =>
+                r.Id == role.Id &&
+                r.CompanyId == selectedCompanyId.Value &&
+                !r.IsSystemRole);
+
+            if (dbRole == null)
+                return;
+
+            dbRole.IsActive = !dbRole.IsActive;
+            dbRole.UpdatedAtUtc = DateTime.UtcNow;
+
+            await Db.SaveChangesAsync();
+            await LoadCompanyAsync();
+
+            successMessage = "Role status updated.";
+        }
+        catch (Exception ex)
+        {
+            errorMessage = $"Could not update role: {ex.Message}";
+        }
+        finally
+        {
+            isSaving = false;
+        }
+    }
+}

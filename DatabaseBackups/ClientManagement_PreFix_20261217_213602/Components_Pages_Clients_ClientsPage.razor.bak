@@ -1,0 +1,616 @@
+
+@page "/clients"
+@attribute [Microsoft.AspNetCore.Authorization.Authorize]
+
+@using Microsoft.AspNetCore.Components.Authorization
+@using Microsoft.AspNetCore.Identity
+@using Microsoft.EntityFrameworkCore
+@using GuardOps.Web.Data
+@using GuardOps.Web.Models
+@using GuardOps.Web.Security.Authorization
+
+@inject ApplicationDbContext DbContext
+@inject UserManager<ApplicationUser> UserManager
+@inject AuthenticationStateProvider AuthenticationStateProvider
+@inject NavigationManager Navigation
+
+<PageTitle>Clients | GuardOps</PageTitle>
+
+<div class="clients-page">
+
+    <header class="clients-header">
+        <div class="brand">
+            <div class="brand-logo">G</div>
+            <span>GuardOps</span>
+        </div>
+
+        <span class="portal-label">Management Portal</span>
+    </header>
+
+    <main class="clients-content">
+
+        @if (isPlatformAdministrator)
+        {
+            <div class="company-selector">
+                <label for="companySelector">Manage Company</label>
+
+                <select id="companySelector"
+                        value="@selectedCompanyId"
+                        @onchange="OnCompanyChanged">
+                    @foreach (var company in availableCompanies)
+                    {
+                        <option value="@company.Id">@company.Name</option>
+                    }
+                </select>
+            </div>
+        }
+
+        <div class="page-heading">
+            <div>
+                <h1>Clients</h1>
+                <p>
+                    Manage the organizations and customers receiving your
+                    security services.
+                </p>
+            </div>
+
+            @if (canCreate && canView)
+            {
+                <button class="add-client-button"
+                        type="button"
+                        @onclick="AddClient">
+                    <span>+</span>
+                    Add Client
+                </button>
+            }
+        </div>
+
+        @if (isLoading)
+        {
+            <div class="directory-message">
+                Loading client directory...
+            </div>
+        }
+        else if (!string.IsNullOrWhiteSpace(errorMessage))
+        {
+            <div class="directory-message error-message">
+                @errorMessage
+            </div>
+        }
+        else if (!canView)
+        {
+            <div class="directory-message error-message">
+                You do not have permission to view clients for this company.
+            </div>
+        }
+        else
+        {
+            <section class="client-summary">
+
+                <div class="summary-card">
+                    <span class="summary-label">Total Clients</span>
+                    <strong>@totalClients</strong>
+                    <span class="summary-description">All client records</span>
+                </div>
+
+                <div class="summary-card">
+                    <span class="summary-label">Active Clients</span>
+                    <strong>@activeClients</strong>
+                    <span class="summary-description">Currently active</span>
+                </div>
+
+                <div class="summary-card">
+                    <span class="summary-label">Inactive Clients</span>
+                    <strong>@inactiveClients</strong>
+                    <span class="summary-description">Currently inactive</span>
+                </div>
+
+            </section>
+
+            <section class="client-list-card">
+
+                <div class="list-heading">
+                    <div>
+                        <h2>Client Directory</h2>
+                        <p>
+                            Search, filter, and manage your client records.
+                        </p>
+                    </div>
+
+                    <span class="record-count">
+                        @FilteredClients.Count() of @totalClients clients
+                    </span>
+                </div>
+
+                <div class="client-filters">
+
+                    <div class="search-field">
+                        <label for="clientSearch">Search Clients</label>
+
+                        <input id="clientSearch"
+                               type="search"
+                               placeholder="Search name, number, email, or phone..."
+                               @bind="searchText"
+                               @bind:event="oninput" />
+                    </div>
+
+                    <div class="filter-field">
+                        <label for="clientTypeFilter">Client Type</label>
+
+                        <select id="clientTypeFilter"
+                                @bind="selectedClientType">
+                            <option value="">All Types</option>
+                            <option value="Business">Business</option>
+                            <option value="Individual">Individual</option>
+                            <option value="Government">Government</option>
+                            <option value="Nonprofit">Nonprofit</option>
+                            <option value="Other">Other</option>
+                        </select>
+                    </div>
+
+                    <div class="filter-field">
+                        <label for="clientStatusFilter">Status</label>
+
+                        <select id="clientStatusFilter"
+                                @bind="selectedStatus">
+                            <option value="">All Statuses</option>
+                            <option value="Active">Active</option>
+                            <option value="Inactive">Inactive</option>
+                        </select>
+                    </div>
+
+                    <button type="button"
+                            class="clear-filters-button"
+                            @onclick="ClearFilters">
+                        Clear Filters
+                    </button>
+
+                </div>
+
+                <div class="client-table-wrapper">
+                    <table class="client-table">
+
+                        <thead>
+                            <tr>
+                                <th>Client</th>
+                                <th>Contact Person</th>
+                                <th>Email</th>
+                                <th>Phone</th>
+                                <th>Client Type</th>
+                                <th>Status</th>
+                                <th>Actions</th>
+                            </tr>
+                        </thead>
+
+                        <tbody>
+
+                            @if (!FilteredClients.Any())
+                            {
+                                <tr>
+                                    <td colspan="7" class="empty-state">
+                                        <div class="empty-state-icon">🏢</div>
+
+                                        <strong>No matching clients found</strong>
+
+                                        <p>
+                                            Try changing your search or filter
+                                            criteria.
+                                        </p>
+                                    </td>
+                                </tr>
+                            }
+                            else
+                            {
+                                @foreach (var client in FilteredClients)
+                                {
+                                    var primaryContact =
+                                        client.Contacts.FirstOrDefault();
+
+                                    <tr>
+                                        <td>
+                                            <div class="client-name">
+                                                <strong>@client.Name</strong>
+                                                <span>@client.ClientNumber</span>
+                                            </div>
+                                        </td>
+
+                                        <td>
+                                            @if (primaryContact is not null)
+                                            {
+                                                <span>
+                                                    @primaryContact.FirstName
+                                                    @primaryContact.LastName
+                                                </span>
+                                            }
+                                            else
+                                            {
+                                                <span class="muted-value">—</span>
+                                            }
+                                        </td>
+
+                                        <td>
+                                            @(client.Email ?? "—")
+                                        </td>
+
+                                        <td>
+                                            @(client.Phone ?? "—")
+                                        </td>
+
+                                        <td>
+                                            <span class="type-label">
+                                                @client.ClientType
+                                            </span>
+                                        </td>
+
+                                        <td>
+                                            <span class="status-badge @(IsActive(client.Status) ? "active" : "inactive")">
+                                                @client.Status
+                                            </span>
+                                        </td>
+
+                                        <td>
+                                            <button type="button"
+                                                    class="view-button"
+                                                    @onclick="() => ViewClient(client.Id)">
+                                                View Details
+                                            </button>
+                                        </td>
+                                    </tr>
+                                }
+                            }
+
+                        </tbody>
+                    </table>
+                </div>
+
+            </section>
+        }
+
+    </main>
+
+    <footer class="clients-footer">
+        GuardOps &copy; @DateTime.Now.Year
+    </footer>
+
+</div>
+
+@code {
+    private ApplicationUser? currentUser;
+
+    private bool isLoading = true;
+    private bool isPlatformAdministrator;
+    private bool canView;
+    private bool canCreate;
+
+    private Guid? selectedCompanyId;
+
+    private string? errorMessage;
+
+    private string searchText = string.Empty;
+    private string selectedClientType = string.Empty;
+    private string selectedStatus = string.Empty;
+
+    private List<Company> availableCompanies = new();
+    private List<Client> clients = new();
+
+    private int totalClients;
+    private int activeClients;
+    private int inactiveClients;
+
+    private IEnumerable<Client> FilteredClients
+    {
+        get
+        {
+            IEnumerable<Client> result = clients;
+
+            if (!string.IsNullOrWhiteSpace(searchText))
+            {
+                var term = searchText.Trim();
+
+                result = result.Where(client =>
+                    ContainsIgnoreCase(client.Name, term) ||
+                    ContainsIgnoreCase(client.ClientNumber, term) ||
+                    ContainsIgnoreCase(client.LegalName, term) ||
+                    ContainsIgnoreCase(client.TradeName, term) ||
+                    ContainsIgnoreCase(client.Email, term) ||
+                    ContainsIgnoreCase(client.Phone, term) ||
+                    client.Contacts.Any(contact =>
+                        ContainsIgnoreCase(contact.FirstName, term) ||
+                        ContainsIgnoreCase(contact.LastName, term)));
+            }
+
+            if (!string.IsNullOrWhiteSpace(selectedClientType))
+            {
+                result = result.Where(client =>
+                    string.Equals(
+                        client.ClientType,
+                        selectedClientType,
+                        StringComparison.OrdinalIgnoreCase));
+            }
+
+            if (!string.IsNullOrWhiteSpace(selectedStatus))
+            {
+                result = result.Where(client =>
+                    string.Equals(
+                        client.Status,
+                        selectedStatus,
+                        StringComparison.OrdinalIgnoreCase));
+            }
+
+            return result.OrderBy(client => client.Name);
+        }
+    }
+
+    protected override async Task OnInitializedAsync()
+    {
+        try
+        {
+            var authenticationState =
+                await AuthenticationStateProvider.GetAuthenticationStateAsync();
+
+            currentUser =
+                await UserManager.GetUserAsync(authenticationState.User);
+
+            if (currentUser is null || !currentUser.IsActive)
+            {
+                errorMessage =
+                    "Unable to identify an active signed-in user.";
+                return;
+            }
+
+            isPlatformAdministrator =
+                await UserManager.IsInRoleAsync(
+                    currentUser,
+                    GuardOpsRoles.PlatformAdministrator);
+
+            if (isPlatformAdministrator)
+            {
+                availableCompanies = await DbContext.Companies
+                    .AsNoTracking()
+                    .Where(company => company.IsActive)
+                    .OrderBy(company => company.Name)
+                    .ToListAsync();
+
+                if (availableCompanies.Count == 0)
+                {
+                    errorMessage = "No active companies are available.";
+                    return;
+                }
+
+                selectedCompanyId = availableCompanies.First().Id;
+
+                await LoadCompanyClientsAsync();
+            }
+            else
+            {
+                var membership = await DbContext.CompanyMemberships
+                    .AsNoTracking()
+                    .Include(membership => membership.Company)
+                    .FirstOrDefaultAsync(membership =>
+                        membership.UserId == currentUser.Id &&
+                        membership.IsActive &&
+                        membership.Company.IsActive);
+
+                if (membership is null)
+                {
+                    errorMessage =
+                        "Your account does not have an active company membership.";
+                    return;
+                }
+
+                selectedCompanyId = membership.CompanyId;
+
+                canView =
+                    membership.Role == "CompanyAdministrator" ||
+                    await HasPermissionAsync(
+                        membership.CompanyId,
+                        CompanyPermissions.ClientsView);
+
+                canCreate =
+                    membership.Role == "CompanyAdministrator" ||
+                    await HasPermissionAsync(
+                        membership.CompanyId,
+                        CompanyPermissions.ClientsCreate);
+
+                if (canView)
+                {
+                    await LoadCompanyClientsAsync();
+                }
+            }
+        }
+        catch (Exception ex)
+        {
+            errorMessage =
+                $"Unable to load the client directory: {ex.Message}";
+        }
+        finally
+        {
+            isLoading = false;
+        }
+    }
+
+    private async Task OnCompanyChanged(ChangeEventArgs args)
+    {
+        if (!isPlatformAdministrator ||
+            !Guid.TryParse(args.Value?.ToString(), out var companyId) ||
+            !availableCompanies.Any(company => company.Id == companyId))
+        {
+            return;
+        }
+
+        isLoading = true;
+        errorMessage = null;
+
+        ClearFilters();
+
+        selectedCompanyId = companyId;
+
+        try
+        {
+            await LoadCompanyClientsAsync();
+        }
+        catch (Exception ex)
+        {
+            errorMessage =
+                $"Unable to load clients for the selected company: {ex.Message}";
+        }
+        finally
+        {
+            isLoading = false;
+        }
+    }
+
+    private async Task LoadCompanyClientsAsync()
+    {
+        if (!selectedCompanyId.HasValue)
+        {
+            canView = false;
+            return;
+        }
+
+        var companyId = selectedCompanyId.Value;
+
+        var companyIsActive = await DbContext.Companies
+            .AsNoTracking()
+            .AnyAsync(company =>
+                company.Id == companyId &&
+                company.IsActive);
+
+        if (!companyIsActive)
+        {
+            canView = false;
+            canCreate = false;
+            clients.Clear();
+            ResetCounts();
+
+            errorMessage = "The selected company is not available.";
+            return;
+        }
+
+        if (isPlatformAdministrator)
+        {
+            canView = true;
+            canCreate = true;
+        }
+        else
+        {
+            if (currentUser is null)
+            {
+                canView = false;
+                canCreate = false;
+                return;
+            }
+
+            var membership = await DbContext.CompanyMemberships
+                .AsNoTracking()
+                .FirstOrDefaultAsync(m =>
+                    m.UserId == currentUser.Id &&
+                    m.CompanyId == companyId &&
+                    m.IsActive &&
+                    m.Company.IsActive);
+
+            if (membership is null)
+            {
+                canView = false;
+                canCreate = false;
+                clients.Clear();
+                ResetCounts();
+                return;
+            }
+
+            canView =
+                membership.Role == "CompanyAdministrator" ||
+                await HasPermissionAsync(
+                    companyId,
+                    CompanyPermissions.ClientsView);
+
+            canCreate =
+                membership.Role == "CompanyAdministrator" ||
+                await HasPermissionAsync(
+                    companyId,
+                    CompanyPermissions.ClientsCreate);
+        }
+
+        if (!canView)
+        {
+            clients.Clear();
+            ResetCounts();
+            return;
+        }
+
+        clients = await DbContext.Clients
+            .AsNoTracking()
+            .Where(client => client.CompanyId == companyId)
+            .Include(client => client.Contacts.Where(
+                contact => contact.IsPrimary && contact.IsActive))
+            .OrderBy(client => client.Name)
+            .ToListAsync();
+
+        totalClients = clients.Count;
+
+        activeClients = clients.Count(client =>
+            IsActive(client.Status));
+
+        inactiveClients = totalClients - activeClients;
+    }
+
+    private async Task<bool> HasPermissionAsync(
+        Guid companyId,
+        string permissionKey)
+    {
+        if (currentUser is null)
+        {
+            return false;
+        }
+
+        return await DbContext.CompanyUserPermissions
+            .AsNoTracking()
+            .AnyAsync(permission =>
+                permission.CompanyId == companyId &&
+                permission.UserId == currentUser.Id &&
+                permission.PermissionKey == permissionKey &&
+                permission.IsGranted);
+    }
+
+    private static bool ContainsIgnoreCase(
+        string? source,
+        string searchTerm)
+    {
+        return !string.IsNullOrEmpty(source) &&
+            source.Contains(
+                searchTerm,
+                StringComparison.OrdinalIgnoreCase);
+    }
+
+    private static bool IsActive(string? status)
+    {
+        return string.Equals(
+            status,
+            "Active",
+            StringComparison.OrdinalIgnoreCase);
+    }
+
+    private void ClearFilters()
+    {
+        searchText = string.Empty;
+        selectedClientType = string.Empty;
+        selectedStatus = string.Empty;
+    }
+
+    private void ResetCounts()
+    {
+        totalClients = 0;
+        activeClients = 0;
+        inactiveClients = 0;
+    }
+
+    private void AddClient()
+    {
+        Navigation.NavigateTo("/clients/add");
+    }
+
+    private void ViewClient(Guid clientId)
+    {
+        Navigation.NavigateTo($"/clients/details/{clientId}");
+    }
+}

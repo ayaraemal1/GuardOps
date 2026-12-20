@@ -1,0 +1,225 @@
+@attribute [Microsoft.AspNetCore.Authorization.Authorize]
+
+@page "/support/faq"
+
+<PageTitle>Frequently Asked Questions | GuardOps</PageTitle>
+
+<div class="faq-page">
+    <header class="page-header">
+        <div>
+            <div class="breadcrumb">Support <span>/</span> Frequently Asked Questions</div>
+            <h1>Frequently Asked Questions</h1>
+            <p class="page-subtitle">Find answers to common questions about using and managing GuardOps.</p>
+        </div>
+        <a class="back-link" href="/support">← Back to Support</a>
+    </header>
+
+    <section class="faq-hero">
+        <div class="hero-label">GUARDOPS HELP CENTER</div>
+        <h2>How can we help you?</h2>
+        <p>Browse answers to common questions about your account, workforce, operations, and administration.</p>
+        <div class="faq-search">
+            <span>⌕</span>
+            <input type="search" placeholder="Search frequently asked questions..." disabled />
+            <button disabled>Search</button>
+        </div>
+    </section>
+
+    <section class="faq-content">
+        <aside class="faq-sidebar">
+            <h2>Categories</h2>
+            <a class="category active" href="#getting-started">Getting Started <span>4</span></a>
+            <a class="category" href="#company-account">Company & Account <span>4</span></a>
+            <a class="category" href="#employees">Employees & HR <span>4</span></a>
+            <a class="category" href="#operations">Scheduling & Operations <span>4</span></a>
+            <a class="category" href="#incidents">Incidents & Reports <span>3</span></a>
+            <a class="category" href="#payroll">Payroll & Finance <span>4</span></a>
+            <a class="category" href="#security">Security & Administration <span>4</span></a>
+        </aside>
+
+        <div class="faq-main">
+            <section class="faq-group" id="getting-started">
+                <h2>Getting Started</h2>
+                <p class="group-description">Basic information about using GuardOps.</p>
+
+                <details class="faq-item">
+                    <summary>What is GuardOps?</summary>
+                    <p>GuardOps is a security workforce and operations management platform designed to help private security companies organize employees, clients, sites, contracts, schedules, attendance, incidents, patrols, and business administration.</p>
+                </details>
+
+                <details class="faq-item">
+                    <summary>Who can use GuardOps?</summary>
+                    <p>GuardOps is designed for private security companies and their authorized personnel, including company administrators, managers, supervisors, and security guards.</p>
+                </details>
+
+                <details class="faq-item">
+                    <summary>How do I get started with GuardOps?</summary>
+                    <p>Start by configuring your company information. You can then organize employees, clients, security sites, contracts, and operational information as the relevant features become available.</p>
+                </details>
+
+                <details class="faq-item">
+                    <summary>Can I access GuardOps from different devices?</summary>
+                    <p>GuardOps is planned to support browser-based access and a mobile experience for field personnel. Available access depends on the deployed application version.</p>
+                </details>
+            </section>
+
+            <section class="faq-group" id="company-account">
+                <h2>Company & Account</h2>
+                <p class="group-description">Company information and account management.</p>
+
+                <details class="faq-item">
+                    <summary>How do I update my company information?</summary>
+                    <p>Authorized company administrators will be able to manage company profile information through Company Management and the relevant settings.</p>
+                </details>
+
+                <details class="faq-item">
+                    <summary>Can multiple users access the same company account?</summary>
+                    <p>GuardOps is designed to support multiple authorized users within a company, with access controlled by assigned roles and permissions.</p>
+                </details>
+
+                <details class="faq-item">
+                    <summary>Can I assign different roles to users?</summary>
+                    <p>The planned access-control system supports different user roles and permissions so administrators can control access to application features.</p>
+                </details>
+
+                <details class="faq-item">
+                    <summary>Can one company see another company's information?</summary>
+                    <p>No. Company data is intended to be isolated through tenant-level access controls. Users should only access information belonging to their authorized company.</p>
+                </details>
+            </section>
+
+            <section class="faq-group" id="employees">
+                <h2>Employees & HR</h2>
+                <p class="group-description">Employee records, HR, and training.</p>
+
+                <details class="faq-item">
+                    <summary>Can I manage different types of employees?</summary>
+                    <p>GuardOps is intended to support security guards, supervisors, managers, and administrative personnel with appropriate employee records and access arrangements.</p>
+                </details>
+
+                <details class="faq-item">
+                    <summary>Can I track employee licenses and certifications?</summary>
+                    <p>The Training & Certifications module is designed to maintain certification records, license information, expiration dates, and renewal tracking.</p>
+                </details>
+
+                <details class="faq-item">
+                    <summary>Can employees have different payroll arrangements?</summary>
+                    <p>Yes. The planned payroll module supports monthly salary, hourly wages, daily wages, fixed salary plus overtime, and contract-based payments. Different employees can use different arrangements.</p>
+                </details>
+
+                <details class="faq-item">
+                    <summary>Can I manage employee leave and HR documents?</summary>
+                    <p>The HR module is planned to support leave management, employee documents, HR records, and related compliance activities.</p>
+                </details>
+            </section>
+
+            <section class="faq-group" id="operations">
+                <h2>Scheduling & Operations</h2>
+                <p class="group-description">Daily workforce and security operations.</p>
+
+                <details class="faq-item">
+                    <summary>Can I schedule guards at different sites?</summary>
+                    <p>The Scheduling module is designed to organize shifts and assign employees to appropriate security locations and posts.</p>
+                </details>
+
+                <details class="faq-item">
+                    <summary>Can I track employee attendance?</summary>
+                    <p>The Attendance module is planned to maintain attendance records, including arrival times and attendance status.</p>
+                </details>
+
+                <details class="faq-item">
+                    <summary>Can I manage patrol activities?</summary>
+                    <p>The Patrol Management module is intended to record and monitor patrol activities, including completed, ongoing, and missed patrols.</p>
+                </details>
+
+                <details class="faq-item">
+                    <summary>What are Daily Activity Reports?</summary>
+                    <p>Daily Activity Reports (DARs) provide a structured way for security personnel to document their daily activities, observations, and operational events.</p>
+                </details>
+            </section>
+
+            <section class="faq-group" id="incidents">
+                <h2>Incidents & Reports</h2>
+                <p class="group-description">Incident documentation and business reporting.</p>
+
+                <details class="faq-item">
+                    <summary>Can I record security incidents?</summary>
+                    <p>The Incident Management module is designed to document incidents, track their status, support investigations, and maintain follow-up information.</p>
+                </details>
+
+                <details class="faq-item">
+                    <summary>Can managers review submitted reports?</summary>
+                    <p>The planned reporting workflows support review and approval processes for applicable operational reports.</p>
+                </details>
+
+                <details class="faq-item">
+                    <summary>Can I export reports?</summary>
+                    <p>The Reports module is designed to support report generation and export options such as PDF, Excel, and CSV, depending on the report and deployed functionality.</p>
+                </details>
+            </section>
+
+            <section class="faq-group" id="payroll">
+                <h2>Payroll & Finance</h2>
+                <p class="group-description">Payroll preparation, invoicing, and expenses.</p>
+
+                <details class="faq-item">
+                    <summary>Does GuardOps support overtime calculations?</summary>
+                    <p>The planned payroll functionality includes overtime handling for applicable employee pay arrangements. Actual calculations will depend on configured payroll rules and applicable requirements.</p>
+                </details>
+
+                <details class="faq-item">
+                    <summary>Can I create invoices for clients?</summary>
+                    <p>The Invoicing module is intended to support client invoices, payment records, outstanding balances, and overdue invoice tracking.</p>
+                </details>
+
+                <details class="faq-item">
+                    <summary>Can I record company expenses?</summary>
+                    <p>The Expenses module is designed to organize company expenses, categories, amounts, dates, and applicable approval information.</p>
+                </details>
+
+                <details class="faq-item">
+                    <summary>Does GuardOps automatically process employee payments?</summary>
+                    <p>Payroll management is being designed around payroll preparation and records. Actual payment processing depends on any future payment or payroll-provider integrations.</p>
+                </details>
+            </section>
+
+            <section class="faq-group" id="security">
+                <h2>Security & Administration</h2>
+                <p class="group-description">Access control, security, and system management.</p>
+
+                <details class="faq-item">
+                    <summary>How is company information protected?</summary>
+                    <p>GuardOps is designed with company-level data isolation, authenticated access, role-based permissions, and audit logging as core security requirements.</p>
+                </details>
+
+                <details class="faq-item">
+                    <summary>Can I review user activity?</summary>
+                    <p>The Audit Logs module is planned to provide authorized administrators with a record of relevant user and administrative activities.</p>
+                </details>
+
+                <details class="faq-item">
+                    <summary>Will GuardOps support backups?</summary>
+                    <p>Data backup and recovery management are included in the planned administration features. Availability and backup schedules will depend on the deployed environment.</p>
+                </details>
+
+                <details class="faq-item">
+                    <summary>Who should I contact if I need technical assistance?</summary>
+                    <p>Use the Support section to find available help resources and contact information when support services are configured for your account.</p>
+                </details>
+            </section>
+        </div>
+    </section>
+
+    <section class="faq-contact">
+        <div>
+            <h3>Still have questions?</h3>
+            <p>Visit our Knowledge Base or use the support resources available to your company.</p>
+        </div>
+        <a href="/support/knowledge-base">Explore Knowledge Base →</a>
+    </section>
+
+    <footer class="page-footer">
+        <span>GuardOps Frequently Asked Questions</span>
+        <span>Help & Support</span>
+    </footer>
+</div>

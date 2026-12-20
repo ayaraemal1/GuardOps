@@ -1,0 +1,474 @@
+
+using GuardOps.Web.Models;
+using Microsoft.AspNetCore.Identity;
+using Microsoft.AspNetCore.Identity.EntityFrameworkCore;
+using Microsoft.EntityFrameworkCore;
+
+namespace GuardOps.Web.Data;
+
+public class ApplicationDbContext
+    : IdentityDbContext<ApplicationUser, IdentityRole<Guid>, Guid>
+{
+    public ApplicationDbContext(
+        DbContextOptions<ApplicationDbContext> options)
+        : base(options)
+    {
+    }
+
+    // Company Management
+    public DbSet<Company> Companies => Set<Company>();
+
+    public DbSet<CompanyMembership> CompanyMemberships
+        => Set<CompanyMembership>();
+
+    public DbSet<CompanyLegalInformation> CompanyLegalInformation
+        => Set<CompanyLegalInformation>();
+
+    public DbSet<CompanyContactInformation> CompanyContactInformation
+        => Set<CompanyContactInformation>();
+
+    public DbSet<CompanyBusinessInformation> CompanyBusinessInformation
+        => Set<CompanyBusinessInformation>();
+
+    public DbSet<CompanyConfiguration> CompanyConfigurations
+        => Set<CompanyConfiguration>();
+
+    public DbSet<CompanyLegalDocument> CompanyLegalDocuments
+        => Set<CompanyLegalDocument>();
+
+    public DbSet<CompanyUserPermission> CompanyUserPermissions
+        => Set<CompanyUserPermission>();
+
+    // Client Management
+    public DbSet<Client> Clients => Set<Client>();
+
+    public DbSet<ClientContact> ClientContacts
+        => Set<ClientContact>();
+
+    public DbSet<ClientLocation> ClientLocations
+        => Set<ClientLocation>();
+
+    public DbSet<ClientDocument> ClientDocuments
+        => Set<ClientDocument>();
+
+    public DbSet<ClientNote> ClientNotes
+        => Set<ClientNote>();
+
+    public DbSet<CompanyClientSequence> CompanyClientSequences
+        => Set<CompanyClientSequence>();
+
+    public DbSet<CompanyRolePermission> CompanyRolePermissions => Set<CompanyRolePermission>();
+    public DbSet<CompanyRole> CompanyRoles => Set<CompanyRole>();
+
+    // Sites, security posts and contracts
+    public DbSet<Site> Sites => Set<Site>();
+    public DbSet<SecurityPost> SecurityPosts => Set<SecurityPost>();
+    public DbSet<Contract> Contracts => Set<Contract>();
+
+    // Workforce and Scheduling
+    public DbSet<Employee> Employees => Set<Employee>();
+    public DbSet<ShiftAssignment> ShiftAssignments => Set<ShiftAssignment>();
+
+    protected override void OnModelCreating(ModelBuilder modelBuilder)
+    {
+        base.OnModelCreating(modelBuilder);
+
+        // Company
+        modelBuilder.Entity<Company>(entity =>
+        {
+            entity.ToTable("Companies");
+            entity.HasKey(company => company.Id);
+            entity.Property(company => company.Name)
+                .IsRequired().HasMaxLength(200);
+            entity.Property(company => company.LegalName).HasMaxLength(200);
+            entity.Property(company => company.TradeName).HasMaxLength(200);
+            entity.Property(company => company.Description).HasMaxLength(1000);
+            entity.Property(company => company.CompanyType).HasMaxLength(100);
+            entity.Property(company => company.Email).HasMaxLength(256);
+            entity.Property(company => company.Phone).HasMaxLength(30);
+            entity.Property(company => company.Address).HasMaxLength(300);
+            entity.Property(company => company.City).HasMaxLength(100);
+            entity.Property(company => company.State).HasMaxLength(100);
+            entity.Property(company => company.PostalCode).HasMaxLength(20);
+            entity.Property(company => company.Website).HasMaxLength(256);
+            entity.Property(company => company.TimeZoneId)
+                .IsRequired().HasMaxLength(100);
+            entity.Property(company => company.IsActive).IsRequired();
+            entity.Property(company => company.CreatedAtUtc).IsRequired();
+        });
+
+        // Company Role
+        modelBuilder.Entity<CompanyRole>(entity =>
+        {
+            entity.ToTable("CompanyRole");
+            entity.HasKey(role => role.Id);
+            entity.HasIndex(role =>
+                new { role.CompanyId, role.Name }).IsUnique();
+        });
+
+        // Company Role Permissions
+        modelBuilder.Entity<CompanyRolePermission>(entity =>
+        {
+            entity.ToTable("CompanyRolePermission");
+            entity.HasKey(permission => permission.Id);
+            entity.HasIndex(permission =>
+                new { permission.CompanyRoleId, permission.PermissionKey })
+                .IsUnique();
+        });
+        // Company Membership
+        modelBuilder.Entity<CompanyMembership>(entity =>
+        {
+            entity.ToTable("CompanyMemberships");
+            entity.HasKey(membership => membership.Id);
+            entity.Property(membership => membership.Role)
+                .IsRequired().HasMaxLength(50);
+            entity.Property(membership => membership.IsActive).IsRequired();
+            entity.Property(membership => membership.CreatedAtUtc).IsRequired();
+
+            entity.HasIndex(membership =>
+                new { membership.CompanyId, membership.UserId }).IsUnique();
+
+
+
+            entity.HasOne(membership => membership.Company)
+                .WithMany(company => company.Memberships)
+                .HasForeignKey(membership => membership.CompanyId)
+                .OnDelete(DeleteBehavior.Restrict);
+
+            entity.HasOne(membership => membership.User)
+                .WithMany(user => user.CompanyMemberships)
+                .HasForeignKey(membership => membership.UserId)
+                .OnDelete(DeleteBehavior.Cascade);
+        });
+
+        // Company Legal Information
+        modelBuilder.Entity<CompanyLegalInformation>(entity =>
+        {
+            entity.ToTable("CompanyLegalInformation");
+            entity.HasKey(information => information.Id);
+            entity.HasIndex(information => information.CompanyId).IsUnique();
+
+            entity.HasOne(information => information.Company)
+                .WithOne(company => company.LegalInformation)
+                .HasForeignKey<CompanyLegalInformation>(
+                    information => information.CompanyId)
+                .OnDelete(DeleteBehavior.Cascade);
+        });
+
+        // Company Contact Information
+        modelBuilder.Entity<CompanyContactInformation>(entity =>
+        {
+            entity.ToTable("CompanyContactInformation");
+            entity.HasKey(information => information.Id);
+            entity.HasIndex(information => information.CompanyId).IsUnique();
+
+            entity.HasOne(information => information.Company)
+                .WithOne(company => company.ContactInformation)
+                .HasForeignKey<CompanyContactInformation>(
+                    information => information.CompanyId)
+                .OnDelete(DeleteBehavior.Cascade);
+        });
+
+        // Company Business Information
+        modelBuilder.Entity<CompanyBusinessInformation>(entity =>
+        {
+            entity.ToTable("CompanyBusinessInformation");
+            entity.HasKey(information => information.Id);
+            entity.HasIndex(information => information.CompanyId).IsUnique();
+
+            entity.HasOne(information => information.Company)
+                .WithOne(company => company.BusinessInformation)
+                .HasForeignKey<CompanyBusinessInformation>(
+                    information => information.CompanyId)
+                .OnDelete(DeleteBehavior.Cascade);
+        });
+
+        // Company Configuration
+        modelBuilder.Entity<CompanyConfiguration>(entity =>
+        {
+            entity.ToTable("CompanyConfigurations");
+            entity.HasKey(configuration => configuration.Id);
+            entity.HasIndex(configuration => configuration.CompanyId).IsUnique();
+
+            entity.HasOne(configuration => configuration.Company)
+                .WithOne(company => company.Configuration)
+                .HasForeignKey<CompanyConfiguration>(
+                    configuration => configuration.CompanyId)
+                .OnDelete(DeleteBehavior.Cascade);
+        });
+
+        // Company Legal Documents
+        modelBuilder.Entity<CompanyLegalDocument>(entity =>
+        {
+            entity.ToTable("CompanyLegalDocuments");
+            entity.HasKey(document => document.Id);
+            entity.Property(document => document.DocumentType)
+                .IsRequired().HasMaxLength(150);
+            entity.Property(document => document.OriginalFileName)
+                .IsRequired().HasMaxLength(255);
+            entity.Property(document => document.StorageKey)
+                .IsRequired().HasMaxLength(500);
+            entity.Property(document => document.ContentType)
+                .HasMaxLength(150);
+
+            entity.HasIndex(document => document.CompanyId);
+
+            entity.HasOne(document => document.Company)
+                .WithMany(company => company.LegalDocuments)
+                .HasForeignKey(document => document.CompanyId)
+                .OnDelete(DeleteBehavior.Cascade);
+        });
+
+        // Individual Company User Permissions
+        modelBuilder.Entity<CompanyUserPermission>(entity =>
+        {
+            entity.ToTable("CompanyUserPermissions");
+            entity.HasKey(permission => permission.Id);
+            entity.Property(permission => permission.PermissionKey)
+                .IsRequired().HasMaxLength(150);
+
+            entity.HasIndex(permission =>
+                new
+                {
+                    permission.CompanyId,
+                    permission.UserId,
+                    permission.PermissionKey
+                }).IsUnique();
+
+            entity.HasOne(permission => permission.Company)
+                .WithMany(company => company.UserPermissions)
+                .HasForeignKey(permission => permission.CompanyId)
+                .OnDelete(DeleteBehavior.Cascade);
+
+            entity.HasOne(permission => permission.User)
+                .WithMany()
+                .HasForeignKey(permission => permission.UserId)
+                .OnDelete(DeleteBehavior.Cascade);
+        });
+
+        // Client
+        modelBuilder.Entity<Client>(entity =>
+        {
+            entity.ToTable("Clients");
+            entity.HasKey(client => client.Id);
+
+            entity.Property(client => client.ClientNumber)
+                .IsRequired().HasMaxLength(20);
+
+            entity.Property(client => client.Name)
+                .IsRequired().HasMaxLength(200);
+
+            entity.Property(client => client.LegalName).HasMaxLength(200);
+            entity.Property(client => client.TradeName).HasMaxLength(200);
+            entity.Property(client => client.ClientType)
+                .IsRequired().HasMaxLength(50);
+            entity.Property(client => client.Industry).HasMaxLength(100);
+            entity.Property(client => client.Status)
+                .IsRequired().HasMaxLength(30);
+            entity.Property(client => client.TaxIdentificationNumber)
+                .HasMaxLength(50);
+            entity.Property(client => client.Website).HasMaxLength(256);
+            entity.Property(client => client.Email).HasMaxLength(256);
+            entity.Property(client => client.Phone).HasMaxLength(30);
+            entity.Property(client => client.Description).HasMaxLength(1000);
+
+            // A client number must be unique within its company.
+            entity.HasIndex(client =>
+                new { client.CompanyId, client.ClientNumber }).IsUnique();
+
+            entity.HasIndex(client =>
+                new { client.CompanyId, client.Name });
+
+            entity.HasOne(client => client.Company)
+                .WithMany(company => company.Clients)
+                .HasForeignKey(client => client.CompanyId)
+                .OnDelete(DeleteBehavior.Restrict);
+        });
+
+        // Client Contacts
+        modelBuilder.Entity<ClientContact>(entity =>
+        {
+            entity.ToTable("ClientContacts");
+            entity.HasKey(contact => contact.Id);
+
+            entity.Property(contact => contact.FirstName)
+                .IsRequired().HasMaxLength(200);
+            entity.Property(contact => contact.LastName).HasMaxLength(200);
+            entity.Property(contact => contact.JobTitle).HasMaxLength(150);
+            entity.Property(contact => contact.Email).HasMaxLength(256);
+            entity.Property(contact => contact.Phone).HasMaxLength(30);
+            entity.Property(contact => contact.MobilePhone).HasMaxLength(30);
+            entity.Property(contact => contact.Notes).HasMaxLength(1000);
+
+            entity.HasIndex(contact => contact.ClientId);
+
+            entity.HasOne(contact => contact.Client)
+                .WithMany(client => client.Contacts)
+                .HasForeignKey(contact => contact.ClientId)
+                .OnDelete(DeleteBehavior.Cascade);
+        });
+
+        // Client Locations
+        modelBuilder.Entity<ClientLocation>(entity =>
+        {
+            entity.ToTable("ClientLocations");
+            entity.HasKey(location => location.Id);
+
+            entity.Property(location => location.LocationName)
+                .IsRequired().HasMaxLength(200);
+            entity.Property(location => location.LocationCode).HasMaxLength(50);
+            entity.Property(location => location.LocationType).HasMaxLength(100);
+            entity.Property(location => location.Address).HasMaxLength(300);
+            entity.Property(location => location.City).HasMaxLength(100);
+            entity.Property(location => location.State).HasMaxLength(100);
+            entity.Property(location => location.PostalCode).HasMaxLength(20);
+            entity.Property(location => location.Country).HasMaxLength(100);
+            entity.Property(location => location.ContactPerson).HasMaxLength(200);
+            entity.Property(location => location.ContactEmail).HasMaxLength(256);
+            entity.Property(location => location.ContactPhone).HasMaxLength(30);
+            entity.Property(location => location.SpecialInstructions)
+                .HasMaxLength(2000);
+
+            entity.HasIndex(location => location.ClientId);
+
+            entity.HasOne(location => location.Client)
+                .WithMany(client => client.Locations)
+                .HasForeignKey(location => location.ClientId)
+                .OnDelete(DeleteBehavior.Cascade);
+        });
+
+        // Client Documents
+        modelBuilder.Entity<ClientDocument>(entity =>
+        {
+            entity.ToTable("ClientDocuments");
+            entity.HasKey(document => document.Id);
+
+            entity.Property(document => document.DocumentType)
+                .IsRequired().HasMaxLength(150);
+            entity.Property(document => document.OriginalFileName)
+                .IsRequired().HasMaxLength(255);
+            entity.Property(document => document.StorageKey)
+                .IsRequired().HasMaxLength(500);
+            entity.Property(document => document.ContentType)
+                .HasMaxLength(150);
+
+            entity.HasIndex(document => document.ClientId);
+
+            entity.HasOne(document => document.Client)
+                .WithMany(client => client.Documents)
+                .HasForeignKey(document => document.ClientId)
+                .OnDelete(DeleteBehavior.Cascade);
+        });
+
+        // Client Notes
+        modelBuilder.Entity<ClientNote>(entity =>
+        {
+            entity.ToTable("ClientNotes");
+            entity.HasKey(note => note.Id);
+
+            entity.Property(note => note.Content)
+                .IsRequired().HasMaxLength(2000);
+
+            entity.HasIndex(note => note.ClientId);
+
+            entity.HasOne(note => note.Client)
+                .WithMany(client => client.Notes)
+                .HasForeignKey(note => note.ClientId)
+                .OnDelete(DeleteBehavior.Cascade);
+        });
+
+        // Company Client Number Sequence
+        modelBuilder.Entity<CompanyClientSequence>(entity =>
+        {
+            entity.ToTable("CompanyClientSequences");
+            entity.HasKey(sequence => sequence.CompanyId);
+
+            entity.Property(sequence => sequence.Prefix)
+                .IsRequired().HasMaxLength(10);
+
+            entity.Property(sequence => sequence.NextNumber)
+                .IsRequired();
+
+            entity.Property(sequence => sequence.UpdatedAtUtc)
+                .IsRequired();
+
+            entity.HasOne(sequence => sequence.Company)
+                .WithOne(company => company.ClientSequence)
+                .HasForeignKey<CompanyClientSequence>(
+                    sequence => sequence.CompanyId)
+                .OnDelete(DeleteBehavior.Cascade);
+        });
+        // Employees
+        modelBuilder.Entity<Employee>(entity =>
+        {
+            entity.ToTable("Employees");
+            entity.HasKey(x => x.Id);
+
+            entity.Property(x => x.EmployeeNumber)
+                .IsRequired().HasMaxLength(30);
+
+            entity.Property(x => x.FirstName)
+                .IsRequired().HasMaxLength(100);
+
+            entity.Property(x => x.LastName)
+                .IsRequired().HasMaxLength(100);
+
+            entity.Property(x => x.Email).HasMaxLength(256);
+            entity.Property(x => x.Phone).HasMaxLength(30);
+            entity.Property(x => x.Position).HasMaxLength(100);
+            entity.Property(x => x.Status).IsRequired().HasMaxLength(30);
+
+            entity.HasIndex(x => new { x.CompanyId, x.EmployeeNumber })
+                .IsUnique();
+
+            entity.HasIndex(x => new { x.CompanyId, x.LastName, x.FirstName });
+
+            entity.HasOne<Company>()
+                .WithMany()
+                .HasForeignKey(x => x.CompanyId)
+                .OnDelete(DeleteBehavior.Restrict);
+        });
+
+        // Shift Assignments
+        modelBuilder.Entity<ShiftAssignment>(entity =>
+        {
+            entity.ToTable("ShiftAssignments");
+            entity.HasKey(x => x.Id);
+
+            entity.Property(x => x.Status)
+                .IsRequired().HasMaxLength(30);
+
+            entity.Property(x => x.Notes).HasMaxLength(1000);
+
+            entity.HasIndex(x => new { x.CompanyId, x.StartAt });
+            entity.HasIndex(x => new { x.CompanyId, x.EmployeeId, x.StartAt });
+            entity.HasIndex(x => new { x.CompanyId, x.SecurityPostId, x.StartAt });
+
+            entity.HasOne<Company>()
+                .WithMany()
+                .HasForeignKey(x => x.CompanyId)
+                .OnDelete(DeleteBehavior.Restrict);
+
+            entity.HasOne(x => x.Employee)
+                .WithMany(x => x.Shifts)
+                .HasForeignKey(x => x.EmployeeId)
+                .OnDelete(DeleteBehavior.Restrict);
+
+            entity.HasOne(x => x.Site)
+                .WithMany()
+                .HasForeignKey(x => x.SiteId)
+                .OnDelete(DeleteBehavior.Restrict);
+
+            entity.HasOne(x => x.SecurityPost)
+                .WithMany()
+                .HasForeignKey(x => x.SecurityPostId)
+                .OnDelete(DeleteBehavior.Restrict);
+        });
+    }
+}
+
+
+
+
+
+

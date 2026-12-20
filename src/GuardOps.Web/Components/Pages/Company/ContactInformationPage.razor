@@ -1,0 +1,550 @@
+@using Microsoft.AspNetCore.Components.Forms
+@using Microsoft.AspNetCore.Components.Authorization
+@using Microsoft.AspNetCore.Identity
+@using Microsoft.EntityFrameworkCore
+@using GuardOps.Web.Data
+@using GuardOps.Web.Models
+@using GuardOps.Web.Security.Authorization
+
+
+
+@page "/company-setup/contacts"
+@attribute [Microsoft.AspNetCore.Authorization.Authorize]
+
+@using Microsoft.AspNetCore.Components.Forms
+@using Microsoft.AspNetCore.Identity
+@using Microsoft.EntityFrameworkCore
+@using GuardOps.Web.Data
+@using GuardOps.Web.Models
+@using GuardOps.Web.Security.Authorization
+
+@inject ApplicationDbContext DbContext
+@inject UserManager<ApplicationUser> UserManager
+@inject AuthenticationStateProvider AuthenticationStateProvider
+
+<PageTitle>Contact Information | GuardOps</PageTitle>
+
+<div class="contact-page">
+    <div class="page-header">
+        <div>
+            <h1>Contact Information</h1>
+            <p>Manage your company's primary and secondary contact information.</p>
+        </div>
+    </div>
+
+    @if (isLoading)
+    {
+        <div class="alert alert-info">Loading contact information...</div>
+    }
+    else if (!string.IsNullOrWhiteSpace(errorMessage))
+    {
+        <div class="alert alert-danger">@errorMessage</div>
+    }
+    else if (company is not null && !canView)
+    {
+        <div class="alert alert-warning">
+            You do not have permission to view company contact information.
+        </div>
+    }
+    else if (company is not null && contact is not null)
+    {
+        @if (isPlatformAdministrator)
+        {
+            <section class="contact-card company-selector">
+                <label for="companySelect">Select Company</label>
+                <InputSelect id="companySelect"
+                             class="form-select"
+                             TValue="Guid"
+                             @bind-Value="selectedCompanyId"
+                             @bind-Value:after="OnCompanyChanged">
+                    @foreach (var item in companies)
+                    {
+                        <option value="@item.Id">@item.Name</option>
+                    }
+                </InputSelect>
+            </section>
+        }
+
+        <EditForm Model="contact" OnValidSubmit="SaveContactInformation">
+            <DataAnnotationsValidator />
+            <ValidationSummary />
+
+            <section class="contact-card">
+                <div class="section-heading">
+                    <div>
+                        <h3>Primary Contact</h3>
+                        <p>Main person responsible for company communication.</p>
+                    </div>
+                </div>
+
+                <div class="contact-grid">
+                    <div class="form-field">
+                        <label>Contact First Name</label>
+                        <InputText class="form-control"
+                                   @bind-Value="contact.FirstName"
+                                   disabled="@(!canEdit)"
+                                   placeholder="First name" />
+                    </div>
+
+                    <div class="form-field">
+                        <label>Contact Last Name</label>
+                        <InputText class="form-control"
+                                   @bind-Value="contact.LastName"
+                                   disabled="@(!canEdit)"
+                                   placeholder="Last name" />
+                    </div>
+
+                    <div class="form-field">
+                        <label>Contact Title</label>
+                        <InputText class="form-control"
+                                   @bind-Value="contact.Title"
+                                   disabled="@(!canEdit)"
+                                   placeholder="Job title" />
+                    </div>
+
+                    <div class="form-field">
+                        <label>Business Email</label>
+                        <InputText class="form-control"
+                                   type="email"
+                                   @bind-Value="contact.BusinessEmail"
+                                   disabled="@(!canEdit)"
+                                   placeholder="name@company.com" />
+                    </div>
+
+                    <div class="form-field">
+                        <label>Main Phone</label>
+                        <InputText class="form-control"
+                                   type="tel"
+                                   @bind-Value="contact.MainPhone"
+                                   disabled="@(!canEdit)"
+                                   placeholder="Business phone" />
+                    </div>
+
+                    <div class="form-field">
+                        <label>Mobile Phone</label>
+                        <InputText class="form-control"
+                                   type="tel"
+                                   @bind-Value="contact.MobilePhone"
+                                   disabled="@(!canEdit)"
+                                   placeholder="Mobile phone" />
+                    </div>
+
+                    <div class="form-field">
+                        <label>Fax</label>
+                        <InputText class="form-control"
+                                   type="tel"
+                                   @bind-Value="contact.Fax"
+                                   disabled="@(!canEdit)"
+                                   placeholder="Fax number" />
+                    </div>
+
+                    <div class="form-field">
+                        <label>Contact Preference</label>
+                        <InputSelect class="form-select"
+                                     @bind-Value="contact.ContactPreference"
+                                     disabled="@(!canEdit)">
+                            <option value="">Select preference</option>
+                            <option value="Email">Email</option>
+                            <option value="Phone">Phone</option>
+                            <option value="Mobile">Mobile</option>
+                        </InputSelect>
+                    </div>
+                </div>
+            </section>
+
+            <section class="contact-card">
+                <div class="section-heading">
+                    <div>
+                        <h3>Secondary Contact</h3>
+                        <p>Optional alternative contact for your company.</p>
+                    </div>
+                </div>
+
+                <div class="contact-grid">
+                    <div class="form-field">
+                        <label>Secondary Contact Name</label>
+                        <InputText class="form-control"
+                                   @bind-Value="contact.SecondaryContactName"
+                                   disabled="@(!canEdit)"
+                                   placeholder="Full name" />
+                    </div>
+
+                    <div class="form-field">
+                        <label>Secondary Contact Email</label>
+                        <InputText class="form-control"
+                                   type="email"
+                                   @bind-Value="contact.SecondaryContactEmail"
+                                   disabled="@(!canEdit)"
+                                   placeholder="name@company.com" />
+                    </div>
+
+                    <div class="form-field">
+                        <label>Secondary Contact Phone</label>
+                        <InputText class="form-control"
+                                   type="tel"
+                                   @bind-Value="contact.SecondaryContactPhone"
+                                   disabled="@(!canEdit)"
+                                   placeholder="Phone number" />
+                    </div>
+                </div>
+            </section>
+
+            <div class="contact-actions">
+                @if (canEdit)
+                {
+                    <button type="submit" class="btn btn-primary" disabled="@isSaving">
+                        @(isSaving ? "Saving..." : "Save Contact Information")
+                    </button>
+                }
+            </div>
+        </EditForm>
+
+        @if (!string.IsNullOrWhiteSpace(successMessage))
+        {
+            <div class="alert alert-success mt-3">@successMessage</div>
+        }
+    }
+</div>
+
+<style>
+    .contact-page {
+        max-width: 1100px;
+        margin: 0 auto;
+        padding: 30px;
+    }
+
+    .page-header {
+        margin-bottom: 25px;
+    }
+
+    .page-header h1 {
+        margin: 0 0 8px;
+        color: #172b4d;
+        font-size: 28px;
+        font-weight: 700;
+    }
+
+    .page-header p,
+    .section-heading p {
+        margin: 0;
+        color: #64748b;
+    }
+
+    .contact-card {
+        background: #fff;
+        border: 1px solid #e2e8f0;
+        border-radius: 12px;
+        padding: 25px;
+        margin-bottom: 22px;
+    }
+
+    .section-heading {
+        margin-bottom: 22px;
+    }
+
+    .section-heading h3 {
+        margin: 0 0 6px;
+        color: #24364b;
+        font-size: 19px;
+        font-weight: 650;
+    }
+
+    .contact-grid {
+        display: grid;
+        grid-template-columns: repeat(auto-fit, minmax(240px, 1fr));
+        gap: 20px;
+    }
+
+    .form-field label,
+    .company-selector label {
+        display: block;
+        margin-bottom: 7px;
+        color: #334155;
+        font-size: 14px;
+        font-weight: 600;
+    }
+
+    .form-field .form-control,
+    .form-field .form-select,
+    .company-selector .form-select {
+        min-height: 42px;
+        border: 1px solid #cbd5e1;
+        border-radius: 7px;
+    }
+
+    .contact-actions {
+        display: flex;
+        justify-content: flex-end;
+        margin-top: 5px;
+    }
+
+    @@media (max-width: 600px) {
+        .contact-page {
+            padding: 18px;
+        }
+
+        .contact-card {
+            padding: 18px;
+        }
+    }
+</style>
+
+@code {
+    private ApplicationUser? currentUser;
+    private Company? company;
+    private CompanyContactInformation? contact;
+
+    private List<Company> companies = [];
+
+    private Guid selectedCompanyId;
+
+    private bool isLoading = true;
+    private bool isSaving;
+    private bool isPlatformAdministrator;
+    private bool isCompanyAdministrator;
+    private bool canView;
+    private bool canEdit;
+
+    private string? errorMessage;
+    private string? successMessage;
+
+    protected override async Task OnInitializedAsync()
+    {
+        await LoadPageAsync();
+    }
+
+    private async Task LoadPageAsync()
+    {
+        isLoading = true;
+        errorMessage = null;
+        successMessage = null;
+
+        try
+        {
+            var authState = await AuthenticationStateProvider.GetAuthenticationStateAsync();
+            currentUser = await UserManager.GetUserAsync(authState.User);
+
+            if (currentUser is null)
+            {
+                errorMessage = "Unable to identify the signed-in user.";
+                return;
+            }
+
+            isPlatformAdministrator =
+                await UserManager.IsInRoleAsync(currentUser, "PlatformAdministrator");
+
+            if (isPlatformAdministrator)
+            {
+                companies = await DbContext.Companies
+                    .Where(c => c.IsActive)
+                    .OrderBy(c => c.Name)
+                    .ToListAsync();
+
+                if (companies.Count == 0)
+                {
+                    errorMessage = "No active companies were found.";
+                    return;
+                }
+
+                if (selectedCompanyId == Guid.Empty ||
+                    !companies.Any(c => c.Id == selectedCompanyId))
+                {
+                    selectedCompanyId = companies[0].Id;
+                }
+
+                await LoadSelectedCompanyAsync();
+            }
+            else
+            {
+                var membership = await DbContext.CompanyMemberships
+                    .Include(m => m.Company)
+                    .FirstOrDefaultAsync(m =>
+                        m.UserId == currentUser.Id &&
+                        m.IsActive &&
+                        m.Company.IsActive);
+
+                if (membership?.Company is null)
+                {
+                    errorMessage = "Your account is not associated with an active company.";
+                    return;
+                }
+
+                company = membership.Company;
+                selectedCompanyId = company.Id;
+
+                isCompanyAdministrator =
+                    membership.Role == "CompanyAdministrator";
+
+                await LoadContactRecordAsync();
+                await LoadPermissionsAsync();
+            }
+        }
+        catch (Exception ex)
+        {
+            errorMessage = $"Unable to load contact information: {ex.Message}";
+        }
+        finally
+        {
+            isLoading = false;
+        }
+    }
+
+    private async Task OnCompanyChanged()
+    {
+        successMessage = null;
+        errorMessage = null;
+        await LoadSelectedCompanyAsync();
+    }
+
+    private async Task LoadSelectedCompanyAsync()
+    {
+        company = await DbContext.Companies
+            .FirstOrDefaultAsync(c => c.Id == selectedCompanyId && c.IsActive);
+
+        if (company is null)
+        {
+            errorMessage = "The selected company could not be found.";
+            contact = null;
+            return;
+        }
+
+        isCompanyAdministrator = false;
+
+        await LoadContactRecordAsync();
+        await LoadPermissionsAsync();
+    }
+
+    private async Task LoadContactRecordAsync()
+    {
+        if (company is null)
+            return;
+
+        contact = await DbContext.CompanyContactInformation
+            .FirstOrDefaultAsync(c => c.CompanyId == company.Id);
+
+        if (contact is null)
+        {
+            contact = new CompanyContactInformation
+            {
+                CompanyId = company.Id
+            };
+        }
+    }
+
+    private async Task LoadPermissionsAsync()
+    {
+        if (company is null)
+        {
+            canView = false;
+            canEdit = false;
+            return;
+        }
+
+        if (isPlatformAdministrator || isCompanyAdministrator)
+        {
+            canView = true;
+            canEdit = true;
+            return;
+        }
+
+        var permissions = await DbContext.CompanyUserPermissions
+            .Where(p =>
+                p.CompanyId == company.Id &&
+                p.UserId == currentUser!.Id &&
+                p.IsGranted)
+            .Select(p => p.PermissionKey)
+            .ToListAsync();
+
+        canView = permissions.Contains(CompanyPermissions.ContactInformationView);
+        canEdit = permissions.Contains(CompanyPermissions.ContactInformationEdit);
+    }
+
+    private async Task SaveContactInformation()
+    {
+        if (company is null || contact is null || !canEdit || currentUser is null)
+            return;
+
+        isSaving = true;
+        successMessage = null;
+        errorMessage = null;
+
+        try
+        {
+            // Recheck the user's company access before saving.
+            if (!isPlatformAdministrator)
+            {
+                var membership = await DbContext.CompanyMemberships
+                    .FirstOrDefaultAsync(m =>
+                        m.UserId == currentUser.Id &&
+                        m.CompanyId == company.Id &&
+                        m.IsActive);
+
+                if (membership is null)
+                {
+                    errorMessage = "You no longer have access to this company.";
+                    return;
+                }
+
+                var isCompanyAdmin =
+                    membership.Role == "CompanyAdministrator";
+
+                if (!isCompanyAdmin)
+                {
+                    var hasEditPermission = await DbContext.CompanyUserPermissions
+                        .AnyAsync(p =>
+                            p.CompanyId == company.Id &&
+                            p.UserId == currentUser.Id &&
+                            p.PermissionKey == CompanyPermissions.ContactInformationEdit &&
+                            p.IsGranted);
+
+                    if (!hasEditPermission)
+                    {
+                        errorMessage = "You do not have permission to edit contact information.";
+                        return;
+                    }
+                }
+            }
+
+            var existingRecord = await DbContext.CompanyContactInformation
+                .FirstOrDefaultAsync(c => c.CompanyId == company.Id);
+
+            if (existingRecord is null)
+            {
+                contact.Id = Guid.NewGuid();
+                contact.CompanyId = company.Id;
+                contact.CreatedAtUtc = DateTime.UtcNow;
+
+                DbContext.CompanyContactInformation.Add(contact);
+            }
+            else
+            {
+                existingRecord.FirstName = contact.FirstName;
+                existingRecord.LastName = contact.LastName;
+                existingRecord.Title = contact.Title;
+                existingRecord.BusinessEmail = contact.BusinessEmail;
+                existingRecord.MainPhone = contact.MainPhone;
+                existingRecord.MobilePhone = contact.MobilePhone;
+                existingRecord.Fax = contact.Fax;
+                existingRecord.ContactPreference = contact.ContactPreference;
+                existingRecord.SecondaryContactName = contact.SecondaryContactName;
+                existingRecord.SecondaryContactEmail = contact.SecondaryContactEmail;
+                existingRecord.SecondaryContactPhone = contact.SecondaryContactPhone;
+                existingRecord.UpdatedAtUtc = DateTime.UtcNow;
+
+                contact = existingRecord;
+            }
+
+            await DbContext.SaveChangesAsync();
+
+            successMessage = "Company contact information saved successfully.";
+        }
+        catch (Exception ex)
+        {
+            errorMessage = $"Unable to save contact information: {ex.Message}";
+        }
+        finally
+        {
+            isSaving = false;
+        }
+    }
+}

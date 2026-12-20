@@ -1,0 +1,261 @@
+@attribute [Microsoft.AspNetCore.Authorization.Authorize]
+
+@page "/settings/data-backup"
+
+<PageTitle>Data & Backup Management | GuardOps</PageTitle>
+
+<div class="backup-page">
+    <div class="page-header">
+        <div>
+            <div class="breadcrumb">
+                <span>Settings</span>
+                <span>/</span>
+                <span>Data & Backup Management</span>
+            </div>
+            <h1>Data & Backup Management</h1>
+            <p>Review data storage, backup policies, recovery options, and data maintenance.</p>
+        </div>
+        <button class="primary-button" disabled>
+            <span>＋</span> Create Backup
+        </button>
+    </div>
+
+    <div class="notice-panel">
+        <span class="notice-icon">ⓘ</span>
+        <div>
+            <strong>Backup and Recovery Configuration</strong>
+            <p>
+                This page is a design preview. Backup scheduling, data export,
+                restoration, and retention policies are not active yet.
+            </p>
+        </div>
+    </div>
+
+    <div class="summary-grid">
+        <div class="summary-card">
+            <div class="summary-icon blue">▣</div>
+            <div>
+                <span>Last Successful Backup</span>
+                <strong>—</strong>
+                <small>No backup history available</small>
+            </div>
+        </div>
+
+        <div class="summary-card">
+            <div class="summary-icon green">◷</div>
+            <div>
+                <span>Next Scheduled Backup</span>
+                <strong>—</strong>
+                <small>Schedule not configured</small>
+            </div>
+        </div>
+
+        <div class="summary-card">
+            <div class="summary-icon purple">▤</div>
+            <div>
+                <span>Stored Backup Files</span>
+                <strong>—</strong>
+                <small>No backup records available</small>
+            </div>
+        </div>
+
+        <div class="summary-card">
+            <div class="summary-icon orange">◈</div>
+            <div>
+                <span>Storage Used</span>
+                <strong>—</strong>
+                <small>Storage information unavailable</small>
+            </div>
+        </div>
+    </div>
+
+    <section class="content-card">
+        <div class="card-heading">
+            <div>
+                <h2>Backup Configuration</h2>
+                <p>Define how company data should be backed up.</p>
+            </div>
+            <span class="status-label planned">Planned</span>
+        </div>
+
+        <div class="configuration-grid">
+            <div class="configuration-field">
+                <label>Automatic Backups</label>
+                <select disabled>
+                    <option>Enabled</option>
+                </select>
+                <small>Enable or disable automatic backup processing.</small>
+            </div>
+
+            <div class="configuration-field">
+                <label>Backup Frequency</label>
+                <select disabled>
+                    <option>Daily</option>
+                </select>
+                <small>Choose how frequently backups are created.</small>
+            </div>
+
+            <div class="configuration-field">
+                <label>Backup Time</label>
+                <input type="text" value="02:00 AM" disabled />
+                <small>Preferred time for scheduled backups.</small>
+            </div>
+
+            <div class="configuration-field">
+                <label>Retention Period</label>
+                <select disabled>
+                    <option>30 Days</option>
+                </select>
+                <small>How long backup copies should be retained.</small>
+            </div>
+
+            <div class="configuration-field">
+                <label>Backup Destination</label>
+                <select disabled>
+                    <option>Secure Storage</option>
+                </select>
+                <small>Storage destination for backup files.</small>
+            </div>
+
+            <div class="configuration-field">
+                <label>Backup Encryption</label>
+                <select disabled>
+                    <option>Enabled</option>
+                </select>
+                <small>Protect backup files using encryption.</small>
+            </div>
+        </div>
+    </section>
+
+    <section class="content-card">
+        <div class="card-heading">
+            <div>
+                <h2>Backup History</h2>
+                <p>Review previous backup operations and their results.</p>
+            </div>
+            <button class="secondary-button" disabled>View All Backups</button>
+        </div>
+
+        <div class="table-wrapper">
+            <table>
+                <thead>
+                    <tr>
+                        <th>Backup ID</th>
+                        <th>Backup Date</th>
+                        <th>Backup Type</th>
+                        <th>Size</th>
+                        <th>Destination</th>
+                        <th>Status</th>
+                        <th>Actions</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    <tr>
+                        <td colspan="7" class="empty-cell">
+                            <div class="empty-state">
+                                <div class="empty-icon">▤</div>
+                                <strong>No backup records</strong>
+                                <p>Backup history will appear here after backup functionality is implemented.</p>
+                            </div>
+                        </td>
+                    </tr>
+                </tbody>
+            </table>
+        </div>
+    </section>
+
+    <section class="content-card">
+        <div class="card-heading">
+            <div>
+                <h2>Data Recovery</h2>
+                <p>Review available recovery and restoration capabilities.</p>
+            </div>
+            <span class="status-label planned">Planned</span>
+        </div>
+
+        <div class="recovery-grid">
+            <div class="recovery-item">
+                <div class="recovery-icon">↺</div>
+                <div>
+                    <h3>Restore from Backup</h3>
+                    <p>Restore company data from a previously created backup.</p>
+                    <button class="text-button" disabled>Restore Backup →</button>
+                </div>
+            </div>
+
+            <div class="recovery-item">
+                <div class="recovery-icon">▣</div>
+                <div>
+                    <h3>Recovery History</h3>
+                    <p>Review previous restoration operations and their outcomes.</p>
+                    <button class="text-button" disabled>View Recovery History →</button>
+                </div>
+            </div>
+
+            <div class="recovery-item">
+                <div class="recovery-icon">✓</div>
+                <div>
+                    <h3>Backup Verification</h3>
+                    <p>Verify backup integrity before using a backup for recovery.</p>
+                    <button class="text-button" disabled>Verify Backup →</button>
+                </div>
+            </div>
+        </div>
+    </section>
+
+    <section class="content-card">
+        <div class="card-heading">
+            <div>
+                <h2>Data Management</h2>
+                <p>Review planned tools for managing company information.</p>
+            </div>
+        </div>
+
+        <div class="data-management-list">
+            <div class="management-row">
+                <div>
+                    <strong>Data Export</strong>
+                    <p>Export authorized company records for reporting or archival purposes.</p>
+                </div>
+                <button class="secondary-button" disabled>Export Data</button>
+            </div>
+
+            <div class="management-row">
+                <div>
+                    <strong>Data Retention</strong>
+                    <p>Configure retention rules for eligible records and files.</p>
+                </div>
+                <button class="secondary-button" disabled>Retention Settings</button>
+            </div>
+
+            <div class="management-row">
+                <div>
+                    <strong>Storage Overview</strong>
+                    <p>Review database, document, and attachment storage usage.</p>
+                </div>
+                <button class="secondary-button" disabled>View Storage</button>
+            </div>
+
+            <div class="management-row">
+                <div>
+                    <strong>Data Maintenance</strong>
+                    <p>Review database maintenance and optimization operations.</p>
+                </div>
+                <button class="secondary-button" disabled>Maintenance Tools</button>
+            </div>
+        </div>
+    </section>
+
+    <section class="security-notice">
+        <div class="security-icon">⚿</div>
+        <div>
+            <h3>Data Protection & Security</h3>
+            <p>
+                Backup files and company data should be protected through encryption,
+                access controls, tenant isolation, audit logging, and secure storage.
+                Recovery operations should be restricted to authorized administrators
+                and recorded in the audit history.
+            </p>
+        </div>
+    </section>
+</div>

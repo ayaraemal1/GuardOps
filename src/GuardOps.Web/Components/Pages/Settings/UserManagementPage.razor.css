@@ -1,0 +1,436 @@
+
+.users-page {
+    width: 100%;
+    max-width: 1500px;
+    margin: 0 auto;
+    padding: 32px;
+    color: #1e293b;
+}
+
+.page-header {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 20px;
+    margin-bottom: 26px;
+}
+
+.page-header h1 {
+    margin: 0 0 7px;
+    color: #172033;
+    font-size: 27px;
+    font-weight: 700;
+}
+
+.page-header p,
+.section-heading p {
+    margin: 0;
+    color: #718096;
+    font-size: 14px;
+}
+
+button {
+    cursor: not-allowed;
+    font-family: inherit;
+}
+
+.primary-button,
+.secondary-button,
+.filter-button {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 8px;
+    min-height: 40px;
+    padding: 0 16px;
+    border-radius: 8px;
+    font-size: 12px;
+    font-weight: 600;
+}
+
+.primary-button {
+    border: 1px solid #2563eb;
+    background: #2563eb;
+    color: white;
+}
+
+.secondary-button,
+.filter-button {
+    border: 1px solid #dce3eb;
+    background: white;
+    color: #475569;
+}
+
+button:disabled {
+    opacity: .65;
+}
+
+.summary-grid {
+    display: grid;
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+    gap: 16px;
+    margin-bottom: 23px;
+}
+
+.summary-card {
+    display: flex;
+    align-items: center;
+    gap: 14px;
+    min-height: 112px;
+    padding: 19px;
+    border: 1px solid #e8edf3;
+    border-radius: 11px;
+    background: white;
+}
+
+.summary-icon {
+    display: flex;
+    flex-shrink: 0;
+    align-items: center;
+    justify-content: center;
+    width: 43px;
+    height: 43px;
+    border-radius: 10px;
+    font-size: 20px;
+    font-weight: 700;
+}
+
+.summary-icon.blue {
+    background: #eff6ff;
+    color: #2563eb;
+}
+
+.summary-icon.green {
+    background: #dcfce7;
+    color: #16a34a;
+}
+
+.summary-icon.orange {
+    background: #ffedd5;
+    color: #ea580c;
+}
+
+.summary-icon.red {
+    background: #fee2e2;
+    color: #dc2626;
+}
+
+.summary-card span,
+.summary-card strong,
+.summary-card small {
+    display: block;
+}
+
+.summary-card span {
+    margin-bottom: 6px;
+    color: #718096;
+    font-size: 12px;
+}
+
+.summary-card strong {
+    margin-bottom: 4px;
+    color: #1e293b;
+    font-size: 23px;
+    font-weight: 700;
+}
+
+.summary-card small {
+    color: #94a3b8;
+    font-size: 10px;
+}
+
+.access-notice,
+.information-panel {
+    display: flex;
+    align-items: flex-start;
+    gap: 13px;
+    padding: 18px 20px;
+    border: 1px solid #dbeafe;
+    border-radius: 10px;
+    background: #f5f9ff;
+}
+
+.notice-icon,
+.information-icon {
+    display: flex;
+    flex-shrink: 0;
+    align-items: center;
+    justify-content: center;
+    width: 27px;
+    height: 27px;
+    border-radius: 50%;
+    background: #dbeafe;
+    color: #2563eb;
+    font-size: 15px;
+    font-weight: 700;
+}
+
+.access-notice h3,
+.information-panel h3 {
+    margin: 2px 0 7px;
+    color: #1e3a8a;
+    font-size: 13px;
+}
+
+.access-notice p,
+.information-panel p {
+    margin: 0;
+    color: #64748b;
+    font-size: 12px;
+    line-height: 1.7;
+}
+
+.users-section,
+.roles-section {
+    margin-top: 30px;
+}
+
+.section-heading {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 15px;
+    margin-bottom: 17px;
+}
+
+.section-heading h2 {
+    margin: 0 0 6px;
+    color: #1e293b;
+    font-size: 18px;
+    font-weight: 700;
+}
+
+.filter-bar {
+    display: flex;
+    align-items: flex-end;
+    flex-wrap: wrap;
+    gap: 13px;
+    margin-bottom: 17px;
+    padding: 18px;
+    border: 1px solid #e8edf3;
+    border-radius: 10px;
+    background: white;
+}
+
+.search-field,
+.filter-field {
+    display: flex;
+    flex: 1;
+    flex-direction: column;
+    gap: 7px;
+    min-width: 160px;
+}
+
+.search-field {
+    flex: 2;
+    min-width: 220px;
+}
+
+.search-field label,
+.filter-field label {
+    color: #475569;
+    font-size: 11px;
+    font-weight: 600;
+}
+
+.search-field input,
+.filter-field select {
+    width: 100%;
+    height: 39px;
+    padding: 0 11px;
+    border: 1px solid #dce3eb;
+    border-radius: 7px;
+    outline: none;
+    background: white;
+    color: #64748b;
+    font-family: inherit;
+    font-size: 11px;
+}
+
+.search-field input::placeholder {
+    color: #a0aaba;
+}
+
+.table-container {
+    overflow-x: auto;
+    border: 1px solid #e8edf3;
+    border-radius: 11px;
+    background: white;
+}
+
+table {
+    width: 100%;
+    border-collapse: collapse;
+    white-space: nowrap;
+}
+
+thead {
+    background: #f8fafc;
+}
+
+th {
+    padding: 15px 14px;
+    color: #64748b;
+    text-align: left;
+    font-size: 11px;
+    font-weight: 700;
+}
+
+td {
+    padding: 14px;
+    border-top: 1px solid #edf0f4;
+    color: #475569;
+    font-size: 12px;
+}
+
+.empty-state {
+    padding: 39px 15px;
+    text-align: center;
+    white-space: normal;
+}
+
+.empty-icon {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    width: 49px;
+    height: 49px;
+    margin: 0 auto 13px;
+    border-radius: 50%;
+    background: #eff6ff;
+    color: #2563eb;
+    font-size: 23px;
+}
+
+.empty-state h3 {
+    margin: 0 0 7px;
+    color: #334155;
+    font-size: 14px;
+}
+
+.empty-state p {
+    max-width: 450px;
+    margin: 0 auto;
+    color: #94a3b8;
+    font-size: 12px;
+    line-height: 1.6;
+}
+
+.roles-grid {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 15px;
+}
+
+.role-card {
+    display: flex;
+    align-items: flex-start;
+    gap: 13px;
+    min-height: 125px;
+    padding: 19px;
+    border: 1px solid #e8edf3;
+    border-radius: 10px;
+    background: white;
+}
+
+.role-icon {
+    display: flex;
+    flex-shrink: 0;
+    align-items: center;
+    justify-content: center;
+    width: 39px;
+    height: 39px;
+    border-radius: 9px;
+    font-size: 15px;
+    font-weight: 700;
+}
+
+.role-icon.administrator {
+    background: #eff6ff;
+    color: #2563eb;
+}
+
+.role-icon.manager {
+    background: #f3e8ff;
+    color: #9333ea;
+}
+
+.role-icon.supervisor {
+    background: #dcfce7;
+    color: #16a34a;
+}
+
+.role-icon.payroll {
+    background: #ffedd5;
+    color: #ea580c;
+}
+
+.role-icon.hr {
+    background: #fce7f3;
+    color: #db2777;
+}
+
+.role-icon.guard {
+    background: #e0f2fe;
+    color: #0284c7;
+}
+
+.role-card h3 {
+    margin: 1px 0 7px;
+    color: #273449;
+    font-size: 13px;
+    font-weight: 700;
+}
+
+.role-card p {
+    margin: 0;
+    color: #718096;
+    font-size: 11px;
+    line-height: 1.7;
+}
+
+.information-panel {
+    margin-top: 27px;
+}
+
+@media (max-width: 1100px) {
+    .summary-grid {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+    }
+
+    .roles-grid {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+    }
+}
+
+@media (max-width: 650px) {
+    .users-page {
+        padding: 20px 15px;
+    }
+
+    .page-header,
+    .section-heading {
+        align-items: flex-start;
+        flex-direction: column;
+    }
+
+    .summary-grid,
+    .roles-grid {
+        grid-template-columns: 1fr;
+    }
+
+    .filter-bar {
+        align-items: stretch;
+        flex-direction: column;
+    }
+
+    .search-field,
+    .filter-field {
+        min-width: 100%;
+    }
+
+    .filter-button,
+    .secondary-button {
+        width: 100%;
+    }
+}

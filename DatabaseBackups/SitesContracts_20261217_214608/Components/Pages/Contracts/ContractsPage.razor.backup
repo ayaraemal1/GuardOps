@@ -1,0 +1,127 @@
+@attribute [Microsoft.AspNetCore.Authorization.Authorize]
+
+@page "/contracts"
+
+<PageTitle>Contracts | GuardOps</PageTitle>
+
+<div class="contracts-page">
+    <header class="page-header">
+        <div class="brand">
+            <div class="brand-icon">G</div>
+            <div class="brand-text">
+                <span class="brand-name">GuardOps</span>
+                <span class="brand-subtitle">Management Portal</span>
+            </div>
+        </div>
+
+        <div class="header-right">
+            <span class="portal-label">Contracts Management</span>
+        </div>
+    </header>
+
+    <main class="page-content">
+        <section class="page-intro">
+            <div>
+                <span class="eyebrow">BUSINESS OPERATIONS</span>
+                <h1>Contracts</h1>
+                <p>Manage client agreements, contract terms, and service commitments.</p>
+            </div>
+
+            <button class="primary-button" disabled>
+                <span class="button-icon">+</span>
+                Add Contract
+            </button>
+        </section>
+
+        <section class="summary-grid">
+            <div class="summary-card">
+                <div class="summary-icon blue">▤</div>
+                <div>
+                    <span class="summary-label">Total Contracts</span>
+                    <strong>—</strong>
+                    <span class="summary-description">All recorded contracts</span>
+                </div>
+            </div>
+
+            <div class="summary-card">
+                <div class="summary-icon green">✓</div>
+                <div>
+                    <span class="summary-label">Active Contracts</span>
+                    <strong>—</strong>
+                    <span class="summary-description">Currently active agreements</span>
+                </div>
+            </div>
+
+            <div class="summary-card">
+                <div class="summary-icon orange">◷</div>
+                <div>
+                    <span class="summary-label">Expiring Contracts</span>
+                    <strong>—</strong>
+                    <span class="summary-description">Approaching expiration</span>
+                </div>
+            </div>
+        </section>
+
+        <section class="contracts-panel">
+            <div class="panel-header">
+                <div>
+                    <h2>Contract Directory</h2>
+                    <p>View and manage your company's client contracts.</p>
+                </div>
+
+                <div class="panel-actions">
+                    <input type="search"
+                           placeholder="Search contracts..."
+                           disabled
+                           aria-label="Search contracts" />
+
+                    <select disabled aria-label="Filter contracts by status">
+                        <option>All Statuses</option>
+                    </select>
+                </div>
+            </div>
+
+            <div class="table-container">
+                <table>
+                    <thead>
+                        <tr>
+                            <th>Contract</th>
+                            <th>Client</th>
+                            <th>Site</th>
+                            <th>Start Date</th>
+                            <th>End Date</th>
+                            <th>Contract Value</th>
+                            <th>Status</th>
+                            <th>Actions</th>
+                        </tr>
+                    </thead>
+
+                    <tbody>
+                        <tr>
+                            <td colspan="8">
+                                <div class="empty-state">
+                                    <div class="empty-icon">▤</div>
+                                    <h3>No contracts yet</h3>
+                                    <p>
+                                        Your contracts will appear here once
+                                        they have been added.
+                                    </p>
+                                </div>
+                            </td>
+                        </tr>
+                    </tbody>
+                </table>
+            </div>
+
+            <div class="panel-footer">
+                <span>Showing 0 contracts</span>
+                <span>Page 1 of 1</span>
+            </div>
+        </section>
+    </main>
+
+    <footer class="page-footer">
+        <span>© 2026 GuardOps. All rights reserved.</span>
+        <span>Security Workforce &amp; Operations Management</span>
+    </footer>
+</div>

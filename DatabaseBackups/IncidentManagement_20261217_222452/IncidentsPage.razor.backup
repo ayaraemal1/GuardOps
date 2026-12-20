@@ -1,0 +1,163 @@
+@attribute [Microsoft.AspNetCore.Authorization.Authorize]
+
+@page "/incidents"
+
+<PageTitle>Incident Management | GuardOps</PageTitle>
+
+<div class="incidents-page">
+    <header class="page-header">
+        <div class="brand">
+            <div class="brand-icon">G</div>
+            <div class="brand-text">
+                <span class="brand-name">GuardOps</span>
+                <span class="brand-subtitle">Management Portal</span>
+            </div>
+        </div>
+        <span class="portal-label">Incident Management</span>
+    </header>
+
+    <main class="page-content">
+        <section class="page-intro">
+            <div>
+                <span class="eyebrow">SECURITY OPERATIONS</span>
+                <h1>Incident Management</h1>
+                <p>Document, investigate, and track security incidents across client sites.</p>
+            </div>
+
+            <button class="primary-button" disabled>
+                <span>+</span> Report Incident
+            </button>
+        </section>
+
+        <section class="summary-grid">
+            <div class="summary-card">
+                <div class="summary-icon blue">▤</div>
+                <div>
+                    <span class="summary-label">Total Incidents</span>
+                    <strong>—</strong>
+                    <span class="summary-description">All recorded incidents</span>
+                </div>
+            </div>
+
+            <div class="summary-card">
+                <div class="summary-icon red">!</div>
+                <div>
+                    <span class="summary-label">Open Incidents</span>
+                    <strong>—</strong>
+                    <span class="summary-description">Requiring follow-up</span>
+                </div>
+            </div>
+
+            <div class="summary-card">
+                <div class="summary-icon orange">◷</div>
+                <div>
+                    <span class="summary-label">Under Investigation</span>
+                    <strong>—</strong>
+                    <span class="summary-description">Currently being investigated</span>
+                </div>
+            </div>
+
+            <div class="summary-card">
+                <div class="summary-icon green">✓</div>
+                <div>
+                    <span class="summary-label">Closed Incidents</span>
+                    <strong>—</strong>
+                    <span class="summary-description">Resolved and closed</span>
+                </div>
+            </div>
+        </section>
+
+        <section class="incidents-panel">
+            <div class="panel-header">
+                <div>
+                    <h2>Incident Records</h2>
+                    <p>Review and manage reported security incidents.</p>
+                </div>
+
+                <div class="panel-actions">
+                    <input type="search"
+                           placeholder="Search incidents..."
+                           disabled
+                           aria-label="Search incidents" />
+
+                    <input type="date"
+                           disabled
+                           aria-label="Filter incidents by date" />
+                </div>
+            </div>
+
+            <div class="filter-row">
+                <select disabled aria-label="Filter by incident type">
+                    <option>All Incident Types</option>
+                </select>
+
+                <select disabled aria-label="Filter by severity">
+                    <option>All Severity Levels</option>
+                </select>
+
+                <select disabled aria-label="Filter by status">
+                    <option>All Statuses</option>
+                </select>
+
+                <select disabled aria-label="Filter by site">
+                    <option>All Sites</option>
+                </select>
+            </div>
+
+            <div class="table-container">
+                <table>
+                    <thead>
+                        <tr>
+                            <th>Incident Number</th>
+                            <th>Date &amp; Time</th>
+                            <th>Incident Type</th>
+                            <th>Severity</th>
+                            <th>Client</th>
+                            <th>Site / Post</th>
+                            <th>Reported By</th>
+                            <th>Status</th>
+                            <th>Actions</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        <tr>
+                            <td colspan="9">
+                                <div class="empty-state">
+                                    <div class="empty-icon">!</div>
+                                    <h3>No incidents reported</h3>
+                                    <p>
+                                        Security incident reports will appear
+                                        here when employees submit them.
+                                    </p>
+                                </div>
+                            </td>
+                        </tr>
+                    </tbody>
+                </table>
+            </div>
+
+            <div class="panel-footer">
+                <span>Showing 0 incidents</span>
+                <span>Page 1 of 1</span>
+            </div>
+        </section>
+
+        <section class="attention-panel">
+            <div class="attention-heading">
+                <div>
+                    <h2>Incidents Requiring Attention</h2>
+                    <p>Open incidents and cases awaiting follow-up.</p>
+                </div>
+            </div>
+
+            <div class="attention-empty">
+                No incidents currently require attention.
+            </div>
+        </section>
+    </main>
+
+    <footer class="page-footer">
+        <span>© 2026 GuardOps. All rights reserved.</span>
+        <span>Security Workforce &amp; Operations Management</span>
+    </footer>
+</div>

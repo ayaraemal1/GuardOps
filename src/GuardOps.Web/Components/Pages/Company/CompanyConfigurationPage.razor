@@ -1,0 +1,499 @@
+
+@page "/company-setup/configuration"
+@attribute [Microsoft.AspNetCore.Authorization.Authorize]
+
+@using Microsoft.AspNetCore.Components.Forms
+@using Microsoft.AspNetCore.Components.Authorization
+@using Microsoft.AspNetCore.Identity
+@using Microsoft.EntityFrameworkCore
+@using GuardOps.Web.Data
+@using GuardOps.Web.Models
+@using GuardOps.Web.Security.Authorization
+
+@inject ApplicationDbContext DbContext
+@inject UserManager<ApplicationUser> UserManager
+@inject AuthenticationStateProvider AuthenticationStateProvider
+
+<PageTitle>Company Configuration | GuardOps</PageTitle>
+
+<div class="configuration-page">
+    <div class="page-header">
+        <h1>Company Configuration</h1>
+        <p>Configure company-wide defaults and operational preferences.</p>
+    </div>
+
+    @if (isLoading)
+    {
+        <div class="alert alert-info">Loading company configuration...</div>
+    }
+    else if (!string.IsNullOrWhiteSpace(errorMessage))
+    {
+        <div class="alert alert-danger">@errorMessage</div>
+    }
+    else if (company is not null && !canView)
+    {
+        <div class="alert alert-warning">
+            You do not have permission to view company configuration.
+        </div>
+    }
+    else if (company is not null && configuration is not null)
+    {
+        @if (isPlatformAdministrator)
+        {
+            <section class="configuration-card company-selector">
+                <label for="companySelect">Select Company</label>
+                <InputSelect id="companySelect"
+                             class="form-select"
+                             TValue="Guid"
+                             @bind-Value="selectedCompanyId"
+                             @bind-Value:after="OnCompanyChanged">
+                    @foreach (var item in companies)
+                    {
+                        <option value="@item.Id">@item.Name</option>
+                    }
+                </InputSelect>
+            </section>
+        }
+
+        <EditForm Model="configuration" OnValidSubmit="SaveConfiguration">
+            <DataAnnotationsValidator />
+            <ValidationSummary />
+
+            <section class="configuration-card">
+                <div class="section-heading">
+                    <h3>Company Preferences</h3>
+                    <p>These defaults will be used throughout your company's operations.</p>
+                </div>
+
+                <div class="configuration-grid">
+                    <div class="form-field">
+                        <label>Time Zone</label>
+                        <InputSelect class="form-select"
+                                     @bind-Value="configuration.TimeZoneId"
+                                     disabled="@(!canEdit)">
+                            <option value="Eastern Standard Time">Eastern Time</option>
+                            <option value="Central Standard Time">Central Time</option>
+                            <option value="Mountain Standard Time">Mountain Time</option>
+                            <option value="Pacific Standard Time">Pacific Time</option>
+                            <option value="UTC">UTC</option>
+                        </InputSelect>
+                    </div>
+
+                    <div class="form-field">
+                        <label>Currency</label>
+                        <InputSelect class="form-select"
+                                     @bind-Value="configuration.CurrencyCode"
+                                     disabled="@(!canEdit)">
+                            <option value="USD">USD - US Dollar</option>
+                            <option value="CAD">CAD - Canadian Dollar</option>
+                            <option value="EUR">EUR - Euro</option>
+                            <option value="GBP">GBP - British Pound</option>
+                        </InputSelect>
+                    </div>
+
+                    <div class="form-field">
+                        <label>Date Format</label>
+                        <InputSelect class="form-select"
+                                     @bind-Value="configuration.DateFormat"
+                                     disabled="@(!canEdit)">
+                            <option value="MM/dd/yyyy">MM/DD/YYYY</option>
+                            <option value="dd/MM/yyyy">DD/MM/YYYY</option>
+                            <option value="yyyy-MM-dd">YYYY-MM-DD</option>
+                        </InputSelect>
+                    </div>
+
+                    <div class="form-field">
+                        <label>Work Week Start</label>
+                        <InputSelect class="form-select"
+                                     @bind-Value="configuration.WorkWeekStart"
+                                     disabled="@(!canEdit)">
+                            <option value="Sunday">Sunday</option>
+                            <option value="Monday">Monday</option>
+                            <option value="Saturday">Saturday</option>
+                        </InputSelect>
+                    </div>
+
+                    <div class="form-field">
+                        <label>Default Payroll Period</label>
+                        <InputSelect class="form-select"
+                                     @bind-Value="configuration.DefaultPayrollPeriod"
+                                     disabled="@(!canEdit)">
+                            <option value="Weekly">Weekly</option>
+                            <option value="Biweekly">Biweekly</option>
+                            <option value="Semi-monthly">Semi-monthly</option>
+                            <option value="Monthly">Monthly</option>
+                        </InputSelect>
+                    </div>
+
+                    <div class="form-field">
+                        <label>Default Work Hours Per Day</label>
+                        <InputNumber class="form-control"
+                                     @bind-Value="configuration.DefaultWorkHours"
+                                     disabled="@(!canEdit)"
+                                     min="1"
+                                     max="24"
+                                     step="0.5" />
+                        <small>Enter a value between 1 and 24 hours.</small>
+                    </div>
+                </div>
+            </section>
+
+            <div class="configuration-actions">
+                @if (canEdit)
+                {
+                    <button type="submit" class="btn btn-primary" disabled="@isSaving">
+                        @(isSaving ? "Saving..." : "Save Configuration")
+                    </button>
+                }
+            </div>
+        </EditForm>
+
+        @if (!string.IsNullOrWhiteSpace(successMessage))
+        {
+            <div class="alert alert-success mt-3">@successMessage</div>
+        }
+    }
+</div>
+
+<style>
+    .configuration-page {
+        max-width: 1100px;
+        margin: 0 auto;
+        padding: 30px;
+    }
+
+    .page-header {
+        margin-bottom: 25px;
+    }
+
+    .page-header h1 {
+        margin: 0 0 8px;
+        color: #172b4d;
+        font-size: 28px;
+        font-weight: 700;
+    }
+
+    .page-header p,
+    .section-heading p {
+        margin: 0;
+        color: #64748b;
+    }
+
+    .configuration-card {
+        background: white;
+        border: 1px solid #e2e8f0;
+        border-radius: 12px;
+        padding: 25px;
+        margin-bottom: 22px;
+    }
+
+    .section-heading {
+        margin-bottom: 22px;
+    }
+
+    .section-heading h3 {
+        margin: 0 0 6px;
+        color: #24364b;
+        font-size: 19px;
+        font-weight: 650;
+    }
+
+    .configuration-grid {
+        display: grid;
+        grid-template-columns: repeat(auto-fit, minmax(240px, 1fr));
+        gap: 20px;
+    }
+
+    .form-field label,
+    .company-selector label {
+        display: block;
+        margin-bottom: 7px;
+        color: #334155;
+        font-size: 14px;
+        font-weight: 600;
+    }
+
+    .form-field .form-control,
+    .form-field .form-select,
+    .company-selector .form-select {
+        min-height: 42px;
+        border: 1px solid #cbd5e1;
+        border-radius: 7px;
+    }
+
+    .form-field small {
+        display: block;
+        margin-top: 6px;
+        color: #64748b;
+    }
+
+    .configuration-actions {
+        display: flex;
+        justify-content: flex-end;
+    }
+
+    @@media (max-width: 600px) {
+        .configuration-page {
+            padding: 18px;
+        }
+
+        .configuration-card {
+            padding: 18px;
+        }
+    }
+</style>
+
+@code {
+    private ApplicationUser? currentUser;
+    private Company? company;
+    private CompanyConfiguration? configuration;
+
+    private List<Company> companies = [];
+    private Guid selectedCompanyId;
+
+    private bool isLoading = true;
+    private bool isSaving;
+    private bool isPlatformAdministrator;
+    private bool isCompanyAdministrator;
+    private bool canView;
+    private bool canEdit;
+
+    private string? errorMessage;
+    private string? successMessage;
+
+    protected override async Task OnInitializedAsync()
+    {
+        await LoadPageAsync();
+    }
+
+    private async Task LoadPageAsync()
+    {
+        isLoading = true;
+        errorMessage = null;
+
+        try
+        {
+            var authState = await AuthenticationStateProvider.GetAuthenticationStateAsync();
+            currentUser = await UserManager.GetUserAsync(authState.User);
+
+            if (currentUser is null)
+            {
+                errorMessage = "Unable to identify the signed-in user.";
+                return;
+            }
+
+            isPlatformAdministrator =
+                await UserManager.IsInRoleAsync(currentUser, "PlatformAdministrator");
+
+            if (isPlatformAdministrator)
+            {
+                companies = await DbContext.Companies
+                    .Where(c => c.IsActive)
+                    .OrderBy(c => c.Name)
+                    .ToListAsync();
+
+                if (companies.Count == 0)
+                {
+                    errorMessage = "No active companies were found.";
+                    return;
+                }
+
+                if (selectedCompanyId == Guid.Empty ||
+                    !companies.Any(c => c.Id == selectedCompanyId))
+                {
+                    selectedCompanyId = companies[0].Id;
+                }
+
+                await LoadSelectedCompanyAsync();
+            }
+            else
+            {
+                var membership = await DbContext.CompanyMemberships
+                    .Include(m => m.Company)
+                    .FirstOrDefaultAsync(m =>
+                        m.UserId == currentUser.Id &&
+                        m.IsActive &&
+                        m.Company.IsActive);
+
+                if (membership?.Company is null)
+                {
+                    errorMessage = "Your account is not associated with an active company.";
+                    return;
+                }
+
+                company = membership.Company;
+                selectedCompanyId = company.Id;
+
+                isCompanyAdministrator =
+                    membership.Role == "CompanyAdministrator";
+
+                await LoadConfigurationRecordAsync();
+                await LoadPermissionsAsync();
+            }
+        }
+        catch (Exception ex)
+        {
+            errorMessage = $"Unable to load company configuration: {ex.Message}";
+        }
+        finally
+        {
+            isLoading = false;
+        }
+    }
+
+    private async Task OnCompanyChanged()
+    {
+        successMessage = null;
+        errorMessage = null;
+
+        await LoadSelectedCompanyAsync();
+    }
+
+    private async Task LoadSelectedCompanyAsync()
+    {
+        company = await DbContext.Companies
+            .FirstOrDefaultAsync(c => c.Id == selectedCompanyId && c.IsActive);
+
+        if (company is null)
+        {
+            configuration = null;
+            errorMessage = "The selected company could not be found.";
+            return;
+        }
+
+        isCompanyAdministrator = false;
+
+        await LoadConfigurationRecordAsync();
+        await LoadPermissionsAsync();
+    }
+
+    private async Task LoadConfigurationRecordAsync()
+    {
+        if (company is null)
+            return;
+
+        configuration = await DbContext.CompanyConfigurations
+            .FirstOrDefaultAsync(c => c.CompanyId == company.Id);
+
+        if (configuration is null)
+        {
+            configuration = new CompanyConfiguration
+            {
+                CompanyId = company.Id,
+                TimeZoneId = company.TimeZoneId
+            };
+        }
+    }
+
+    private async Task LoadPermissionsAsync()
+    {
+        if (company is null)
+        {
+            canView = false;
+            canEdit = false;
+            return;
+        }
+
+        if (isPlatformAdministrator || isCompanyAdministrator)
+        {
+            canView = true;
+            canEdit = true;
+            return;
+        }
+
+        var permissions = await DbContext.CompanyUserPermissions
+            .Where(p =>
+                p.CompanyId == company.Id &&
+                p.UserId == currentUser!.Id &&
+                p.IsGranted)
+            .Select(p => p.PermissionKey)
+            .ToListAsync();
+
+        canView = permissions.Contains(CompanyPermissions.ConfigurationView);
+        canEdit = permissions.Contains(CompanyPermissions.ConfigurationEdit);
+    }
+
+    private async Task SaveConfiguration()
+    {
+        if (company is null || configuration is null ||
+            !canEdit || currentUser is null)
+        {
+            return;
+        }
+
+        isSaving = true;
+        successMessage = null;
+        errorMessage = null;
+
+        try
+        {
+            if (!isPlatformAdministrator)
+            {
+                var membership = await DbContext.CompanyMemberships
+                    .FirstOrDefaultAsync(m =>
+                        m.UserId == currentUser.Id &&
+                        m.CompanyId == company.Id &&
+                        m.IsActive);
+
+                if (membership is null)
+                {
+                    errorMessage = "You no longer have access to this company.";
+                    return;
+                }
+
+                if (membership.Role != "CompanyAdministrator")
+                {
+                    var hasEditPermission = await DbContext.CompanyUserPermissions
+                        .AnyAsync(p =>
+                            p.CompanyId == company.Id &&
+                            p.UserId == currentUser.Id &&
+                            p.PermissionKey == CompanyPermissions.ConfigurationEdit &&
+                            p.IsGranted);
+
+                    if (!hasEditPermission)
+                    {
+                        errorMessage = "You do not have permission to edit company configuration.";
+                        return;
+                    }
+                }
+            }
+
+            var existingRecord = await DbContext.CompanyConfigurations
+                .FirstOrDefaultAsync(c => c.CompanyId == company.Id);
+
+            company.TimeZoneId = configuration.TimeZoneId;
+            company.UpdatedAtUtc = DateTime.UtcNow;
+
+            if (existingRecord is null)
+            {
+                configuration.Id = Guid.NewGuid();
+                configuration.CompanyId = company.Id;
+                configuration.CreatedAtUtc = DateTime.UtcNow;
+
+                DbContext.CompanyConfigurations.Add(configuration);
+            }
+            else
+            {
+                existingRecord.TimeZoneId = configuration.TimeZoneId;
+                existingRecord.CurrencyCode = configuration.CurrencyCode;
+                existingRecord.DateFormat = configuration.DateFormat;
+                existingRecord.WorkWeekStart = configuration.WorkWeekStart;
+                existingRecord.DefaultPayrollPeriod = configuration.DefaultPayrollPeriod;
+                existingRecord.DefaultWorkHours = configuration.DefaultWorkHours;
+                existingRecord.UpdatedAtUtc = DateTime.UtcNow;
+            }
+
+            await DbContext.SaveChangesAsync();
+
+            successMessage = "Company configuration saved successfully.";
+        }
+        catch (Exception ex)
+        {
+            errorMessage = $"Unable to save company configuration: {ex.Message}";
+        }
+        finally
+        {
+            isSaving = false;
+        }
+    }
+}

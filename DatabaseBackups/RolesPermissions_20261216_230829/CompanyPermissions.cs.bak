@@ -1,0 +1,55 @@
+
+namespace GuardOps.Web.Security.Authorization;
+
+public static class CompanyPermissions
+{
+    public const string ProfileView = "Company.Profile.View";
+    public const string ProfileEdit = "Company.Profile.Edit";
+
+    public const string LegalInformationView = "Company.LegalInformation.View";
+    public const string LegalInformationEdit = "Company.LegalInformation.Edit";
+
+    public const string LegalDocumentsView = "Company.LegalDocuments.View";
+    public const string LegalDocumentsEdit = "Company.LegalDocuments.Edit";
+
+    public const string ContactInformationView = "Company.ContactInformation.View";
+    public const string ContactInformationEdit = "Company.ContactInformation.Edit";
+
+    public const string BusinessInformationView = "Company.BusinessInformation.View";
+    public const string BusinessInformationEdit = "Company.BusinessInformation.Edit";
+
+    public const string ConfigurationView = "Company.Configuration.View";
+    public const string ConfigurationEdit = "Company.Configuration.Edit";
+
+    // User and membership management
+    public const string UsersManage = "Users.Manage";
+
+    // Client Management
+    public const string ClientsView = "Clients.View";
+    public const string ClientsCreate = "Clients.Create";
+    public const string ClientsEdit = "Clients.Edit";
+    public const string ClientsDelete = "Clients.Delete";
+
+    public static readonly IReadOnlyList<string> All =
+    [
+        ProfileView,
+        ProfileEdit,
+        LegalInformationView,
+        LegalInformationEdit,
+        LegalDocumentsView,
+        LegalDocumentsEdit,
+        ContactInformationView,
+        ContactInformationEdit,
+        BusinessInformationView,
+        BusinessInformationEdit,
+        ConfigurationView,
+        ConfigurationEdit,
+
+        ClientsView,
+        ClientsCreate,
+        ClientsEdit,
+        ClientsDelete,
+        UsersManage
+    ];
+}
+

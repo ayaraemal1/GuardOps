@@ -1,0 +1,73 @@
+Bring the following changes in the add apartment page:
+- make the floor, the apartment name, number of rooms and Date required. dont put the * for the required field. but make the fields required. so until they are not provided. the form should not save the record. 
+
+===========
+make the date required. 
+Also dont add the duplicate apartment. use the floorname and apartment and avoid adding the duplicate name
+
+=======================================================ِDone========================
+Bring the following changes in the edit apartment page:
+- make the floor, the apartment name, number of rooms and Date required. dont put the * for the required field. but make the fields required. so until they are not provided. the form should not save the record. 
+
+=======================================================ِDone========================
+bring the following changes in the rent history page:
+- make select apartment required. 
+- make rent required. 
+- start date required. 
+- end date not required. but can not be before the start date. 
+=======================================================ِDone========================
+
+bring the following changes in the add occupant page
+- make occupant name required. 
+- make record date required. 
+=======================================================ِDone========================
+
+bring the following changes in the assign apartment page
+- make select apartment name required
+- make select occupant name required. 
+- make start date required. 
+- do not make the end date required
+- make the record date required. 
+
+bring the following changes in the assign apartment page
+currently the page display the list movedout occupant at the select occupant page. here i dont want the list of the movedout occupant to be displayed. 
+=======================================================ِDone========================
+bring the following changes in the edit occupant page
+- make the occupant name required. 
+- make date required. 
+=======================================================ِDone========================
+bring the folloing changes in the edit assigned apartment page
+- currently the page display the complete list of the apartment for the select an apartment. here only display the list of the apartment assigned to the occupant. 
+
+=======================================================ِDone========================
+
+bring the following changes in the add income page. 
+- make the income category required. 
+- make apartment name required. 
+- make the occupant required.
+- make the received amount required. 
+- make the date required. 
+- if the other income is selected from the select income category. make the apartment and occupant optional. keep the amount and date required. 
+- for the other income type implement the requested changes. 
+
+=======================================================ِDone========================
+
+
+bring the following changes in the add income page. 
+- make the income category required. 
+- make apartment name required. 
+- make the occupant required.
+- make the received amount required. 
+- make the date required. 
+- if the other income is selected from the select income category. make the apartment and occupant optional. keep the amount and date required. 
+- for the other income type implement the requested changes. 
+=======================================================ِDone========================
+bring the following changes in the add advance adjustment page 
+- make the fields required except for the remarks. 
+=======================================================ِDone========================
+bring the following changes in the add expense category page
+make all the fields required. 
+=======================================================ِDone========================
+
+bring the following changes in the add expense page 
+make all the fields required. except the apartment. keep the apartment optional. 

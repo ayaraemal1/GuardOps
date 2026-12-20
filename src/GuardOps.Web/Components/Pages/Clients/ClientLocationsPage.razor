@@ -1,0 +1,655 @@
+
+@page "/clients/details/{ClientId:guid}/locations/manage"
+@attribute [Microsoft.AspNetCore.Authorization.Authorize]
+
+@using System.ComponentModel.DataAnnotations
+@using Microsoft.AspNetCore.Components.Authorization
+@using Microsoft.AspNetCore.Identity
+@using Microsoft.EntityFrameworkCore
+@using GuardOps.Web.Data
+@using GuardOps.Web.Models
+@using GuardOps.Web.Security.Authorization
+@using GuardOps.Web.Security.Permissions
+
+@inject ApplicationDbContext DbContext
+@inject UserManager<ApplicationUser> UserManager
+@inject AuthenticationStateProvider AuthenticationStateProvider
+@inject ICompanyPermissionService CompanyPermissionService
+@inject NavigationManager Navigation
+
+<PageTitle>Location Management | GuardOps</PageTitle>
+
+<div class="location-management-page">
+
+    <header class="location-header">
+        <div class="location-brand">
+            <div class="location-brand-logo">G</div>
+            <span>GuardOps</span>
+        </div>
+        <span class="location-portal-label">Management Portal</span>
+    </header>
+
+    <main class="location-content">
+
+        <button class="back-link" type="button" @onclick="BackToClient">
+            ← Back to Client Details
+        </button>
+
+        @if (isLoading)
+        {
+            <div class="location-message">Loading locations...</div>
+        }
+        else if (!string.IsNullOrWhiteSpace(errorMessage))
+        {
+            <div class="location-message error">@errorMessage</div>
+        }
+        else if (client is not null)
+        {
+            <div class="location-page-heading">
+                <div>
+                    <h1>Location Management</h1>
+                    <p>Manage service locations for <strong>@client.Name</strong>.</p>
+                    <span class="client-reference">@client.ClientNumber</span>
+                </div>
+
+                @if (canEdit && !showForm)
+                {
+                    <button class="primary-button" type="button" @onclick="StartAdd">
+                        + Add Location
+                    </button>
+                }
+            </div>
+
+            @if (!string.IsNullOrWhiteSpace(successMessage))
+            {
+                <div class="success-message">@successMessage</div>
+            }
+
+            @if (showForm)
+            {
+                <section class="location-form-card">
+                    <div class="form-heading">
+                        <div>
+                            <h2>@(editingLocationId.HasValue ? "Edit Location" : "Add Location")</h2>
+                            <p>Enter the service location information.</p>
+                        </div>
+
+                        <button class="close-form-button"
+                                type="button"
+                                @onclick="CancelForm">
+                            ✕
+                        </button>
+                    </div>
+
+                    <EditForm Model="formModel" OnValidSubmit="SaveLocation">
+                        <DataAnnotationsValidator />
+                        <ValidationSummary />
+
+                        <div class="form-grid">
+
+                            <div class="form-field">
+                                <label for="locationName">Location Name *</label>
+                                <InputText id="locationName"
+                                           @bind-Value="formModel.LocationName" />
+                                <ValidationMessage For="@(() => formModel.LocationName)" />
+                            </div>
+
+                            <div class="form-field">
+                                <label for="locationCode">Location Code</label>
+                                <InputText id="locationCode"
+                                           @bind-Value="formModel.LocationCode" />
+                            </div>
+
+                            <div class="form-field">
+                                <label for="locationType">Location Type</label>
+                                <InputText id="locationType"
+                                           @bind-Value="formModel.LocationType"
+                                           placeholder="Office, Warehouse, Residential, Retail..." />
+                            </div>
+
+                            <div class="form-field">
+                                <label for="country">Country</label>
+                                <InputText id="country"
+                                           @bind-Value="formModel.Country" />
+                            </div>
+
+                            <div class="form-field full-width">
+                                <label for="address">Street Address</label>
+                                <InputText id="address"
+                                           @bind-Value="formModel.Address" />
+                            </div>
+
+                            <div class="form-field">
+                                <label for="city">City</label>
+                                <InputText id="city"
+                                           @bind-Value="formModel.City" />
+                            </div>
+
+                            <div class="form-field">
+                                <label for="state">State</label>
+                                <InputText id="state"
+                                           @bind-Value="formModel.State" />
+                            </div>
+
+                            <div class="form-field">
+                                <label for="postalCode">ZIP / Postal Code</label>
+                                <InputText id="postalCode"
+                                           @bind-Value="formModel.PostalCode" />
+                            </div>
+
+                            <div class="form-field">
+                                <label for="contactPerson">On-Site Contact Person</label>
+                                <InputText id="contactPerson"
+                                           @bind-Value="formModel.ContactPerson" />
+                            </div>
+
+                            <div class="form-field">
+                                <label for="contactEmail">Contact Email</label>
+                                <InputText id="contactEmail"
+                                           type="email"
+                                           @bind-Value="formModel.ContactEmail" />
+                                <ValidationMessage For="@(() => formModel.ContactEmail)" />
+                            </div>
+
+                            <div class="form-field">
+                                <label for="contactPhone">Contact Phone</label>
+                                <InputText id="contactPhone"
+                                           @bind-Value="formModel.ContactPhone" />
+                            </div>
+
+                            <div class="form-field full-width">
+                                <label for="specialInstructions">Special Instructions</label>
+                                <InputTextArea id="specialInstructions"
+                                               @bind-Value="formModel.SpecialInstructions" />
+                            </div>
+
+                        </div>
+
+                        <div class="form-actions">
+                            <button type="button"
+                                    class="secondary-button"
+                                    @onclick="CancelForm">
+                                Cancel
+                            </button>
+
+                            <button type="submit"
+                                    class="primary-button"
+                                    disabled="@isSaving">
+                                @(isSaving ? "Saving..." : "Save Location")
+                            </button>
+                        </div>
+                    </EditForm>
+                </section>
+            }
+
+            <section class="location-list-card">
+                <div class="list-heading">
+                    <div>
+                        <h2>Client Locations</h2>
+                        <p>@activeLocations.Count active location(s)</p>
+                    </div>
+                </div>
+
+                @if (!allLocations.Any())
+                {
+                    <div class="location-empty">
+                        <div class="empty-icon">📍</div>
+                        <strong>No locations added</strong>
+                        <p>Add the first service location for this client.</p>
+                    </div>
+                }
+                else
+                {
+                    <div class="location-table-wrapper">
+                        <table class="location-table">
+                            <thead>
+                                <tr>
+                                    <th>Location</th>
+                                    <th>Type</th>
+                                    <th>Address</th>
+                                    <th>On-Site Contact</th>
+                                    <th>Phone</th>
+                                    <th>Status</th>
+                                    @if (canEdit)
+                                    {
+                                        <th>Actions</th>
+                                    }
+                                </tr>
+                            </thead>
+                            <tbody>
+                                @foreach (var location in allLocations)
+                                {
+                                    <tr class="@(!location.IsActive ? "inactive-row" : "")">
+                                        <td>
+                                            <div class="location-name-cell">
+                                                <strong>@location.LocationName</strong>
+                                                <span>@(string.IsNullOrWhiteSpace(location.LocationCode) ? "No location code" : location.LocationCode)</span>
+                                            </div>
+                                        </td>
+                                        <td>@(location.LocationType ?? "—")</td>
+                                        <td>
+                                            <div class="address-cell">
+                                                @if (!string.IsNullOrWhiteSpace(location.Address))
+                                                {
+                                                    <span>@location.Address</span>
+                                                }
+                                                <span>
+                                                    @string.Join(", ",
+                                                        new[] { location.City, location.State, location.PostalCode }
+                                                        .Where(value => !string.IsNullOrWhiteSpace(value)))
+                                                </span>
+                                                @if (!string.IsNullOrWhiteSpace(location.Country))
+                                                {
+                                                    <span>@location.Country</span>
+                                                }
+                                                @if (string.IsNullOrWhiteSpace(location.Address) &&
+                                                     string.IsNullOrWhiteSpace(location.City) &&
+                                                     string.IsNullOrWhiteSpace(location.State) &&
+                                                     string.IsNullOrWhiteSpace(location.PostalCode))
+                                                {
+                                                    <span>—</span>
+                                                }
+                                            </div>
+                                        </td>
+                                        <td>@(location.ContactPerson ?? "—")</td>
+                                        <td>@(location.ContactPhone ?? "—")</td>
+                                        <td>
+                                            <span class="location-status @(location.IsActive ? "active" : "inactive")">
+                                                @(location.IsActive ? "Active" : "Inactive")
+                                            </span>
+                                        </td>
+
+                                        @if (canEdit)
+                                        {
+                                            <td>
+                                                <div class="location-actions">
+                                                    @if (location.IsActive)
+                                                    {
+                                                        <button type="button"
+                                                                class="action-button"
+                                                                @onclick="() => StartEdit(location)">
+                                                            Edit
+                                                        </button>
+
+                                                        <button type="button"
+                                                                class="action-button danger"
+                                                                @onclick="() => ChangeLocationStatus(location.Id, false)">
+                                                            Deactivate
+                                                        </button>
+                                                    }
+                                                    else
+                                                    {
+                                                        <button type="button"
+                                                                class="action-button"
+                                                                @onclick="() => ChangeLocationStatus(location.Id, true)">
+                                                            Reactivate
+                                                        </button>
+                                                    }
+                                                </div>
+                                            </td>
+                                        }
+                                    </tr>
+                                }
+                            </tbody>
+                        </table>
+                    </div>
+                }
+            </section>
+        }
+
+    </main>
+
+    <footer class="location-footer">
+        GuardOps &copy; @DateTime.Now.Year
+    </footer>
+</div>
+
+@code {
+    [Parameter]
+    public Guid ClientId { get; set; }
+
+    private ApplicationUser? currentUser;
+    private Client? client;
+
+    private List<ClientLocation> allLocations = new();
+    private List<ClientLocation> activeLocations = new();
+
+    private bool isLoading = true;
+    private bool isSaving;
+    private bool canEdit;
+    private bool showForm;
+
+    private Guid? editingLocationId;
+
+    private string? errorMessage;
+    private string? successMessage;
+
+    private LocationFormModel formModel = new();
+
+    protected override async Task OnParametersSetAsync()
+    {
+        isLoading = true;
+        errorMessage = null;
+        successMessage = null;
+
+        try
+        {
+            await ResolveAccessAsync();
+
+            if (client is not null && canEdit)
+            {
+                await LoadLocationsAsync();
+            }
+        }
+        catch
+        {
+            errorMessage = "Unable to load location management.";
+        }
+        finally
+        {
+            isLoading = false;
+        }
+    }
+
+    private async Task ResolveAccessAsync()
+    {
+        var authenticationState =
+            await AuthenticationStateProvider.GetAuthenticationStateAsync();
+
+        currentUser =
+            await UserManager.GetUserAsync(authenticationState.User);
+
+        if (currentUser is null || !currentUser.IsActive)
+        {
+            errorMessage = "Your account is not active or could not be identified.";
+            return;
+        }
+
+        var isPlatformAdministrator =
+            await UserManager.IsInRoleAsync(
+                currentUser,
+                GuardOpsRoles.PlatformAdministrator);
+
+        var requestedClient = await DbContext.Clients
+            .AsNoTracking()
+            .FirstOrDefaultAsync(item => item.Id == ClientId);
+
+        if (requestedClient is null)
+        {
+            errorMessage = "The requested client could not be found.";
+            return;
+        }
+
+        var companyIsActive = await DbContext.Companies
+            .AsNoTracking()
+            .AnyAsync(company =>
+                company.Id == requestedClient.CompanyId &&
+                company.IsActive);
+
+        if (!companyIsActive)
+        {
+            errorMessage = "The company associated with this client is not active.";
+            return;
+        }
+
+        if (isPlatformAdministrator)
+        {
+            canEdit = true;
+            client = requestedClient;
+            return;
+        }
+
+        var membership = await DbContext.CompanyMemberships
+            .AsNoTracking()
+            .FirstOrDefaultAsync(item =>
+                item.UserId == currentUser.Id &&
+                item.CompanyId == requestedClient.CompanyId &&
+                item.IsActive &&
+                item.Company.IsActive);
+
+        if (membership is null)
+        {
+            errorMessage = "You do not have access to this client's company.";
+            return;
+        }
+
+        var isCompanyAdministrator =
+            membership.Role == "CompanyAdministrator";
+
+        var canView =
+            await HasPermissionAsync(
+                requestedClient.CompanyId,
+                CompanyPermissions.ClientsView);
+
+        canEdit =
+            await HasPermissionAsync(
+                requestedClient.CompanyId,
+                CompanyPermissions.ClientsEdit);
+
+        if (!canView || !canEdit)
+        {
+            errorMessage = "You do not have permission to manage this client's locations.";
+            canEdit = false;
+            return;
+        }
+
+        client = requestedClient;
+    }
+
+    private async Task<bool> HasPermissionAsync(
+        Guid companyId,
+        string permissionKey)
+    {
+        var state = await AuthenticationStateProvider.GetAuthenticationStateAsync();
+
+        return await CompanyPermissionService.HasPermissionAsync(
+            state.User,
+            companyId,
+            permissionKey);
+    }
+
+    private async Task LoadLocationsAsync()
+    {
+        allLocations = await DbContext.ClientLocations
+            .AsNoTracking()
+            .Where(location => location.ClientId == ClientId)
+            .OrderByDescending(location => location.IsActive)
+            .ThenBy(location => location.LocationName)
+            .ToListAsync();
+
+        activeLocations = allLocations
+            .Where(location => location.IsActive)
+            .ToList();
+    }
+
+    private void StartAdd()
+    {
+        formModel = new LocationFormModel();
+        editingLocationId = null;
+        showForm = true;
+        errorMessage = null;
+        successMessage = null;
+    }
+
+    private void StartEdit(ClientLocation location)
+    {
+        if (!canEdit || !location.IsActive)
+            return;
+
+        formModel = new LocationFormModel
+        {
+            LocationName = location.LocationName,
+            LocationCode = location.LocationCode,
+            LocationType = location.LocationType,
+            Address = location.Address,
+            City = location.City,
+            State = location.State,
+            PostalCode = location.PostalCode,
+            Country = location.Country,
+            ContactPerson = location.ContactPerson,
+            ContactEmail = location.ContactEmail,
+            ContactPhone = location.ContactPhone,
+            SpecialInstructions = location.SpecialInstructions
+        };
+
+        editingLocationId = location.Id;
+        showForm = true;
+        errorMessage = null;
+        successMessage = null;
+    }
+
+    private void CancelForm()
+    {
+        showForm = false;
+        editingLocationId = null;
+        formModel = new LocationFormModel();
+    }
+
+    private async Task SaveLocation()
+    {
+        if (!canEdit || client is null || isSaving)
+            return;
+
+        isSaving = true;
+        errorMessage = null;
+        successMessage = null;
+
+        try
+        {
+            await ResolveAccessAsync();
+
+            if (!canEdit || client is null)
+                return;
+
+            ClientLocation location;
+
+            if (editingLocationId.HasValue)
+            {
+                location = await DbContext.ClientLocations
+                    .FirstOrDefaultAsync(item =>
+                        item.Id == editingLocationId.Value &&
+                        item.ClientId == ClientId &&
+                        item.IsActive)
+                    ?? throw new InvalidOperationException(
+                        "The location could not be found.");
+
+                location.UpdatedAtUtc = DateTime.UtcNow;
+            }
+            else
+            {
+                location = new ClientLocation
+                {
+                    Id = Guid.NewGuid(),
+                    ClientId = ClientId,
+                    CreatedAtUtc = DateTime.UtcNow,
+                    IsActive = true
+                };
+
+                DbContext.ClientLocations.Add(location);
+            }
+
+            location.LocationName = formModel.LocationName.Trim();
+            location.LocationCode = Clean(formModel.LocationCode);
+            location.LocationType = Clean(formModel.LocationType);
+            location.Address = Clean(formModel.Address);
+            location.City = Clean(formModel.City);
+            location.State = Clean(formModel.State);
+            location.PostalCode = Clean(formModel.PostalCode);
+            location.Country = Clean(formModel.Country);
+            location.ContactPerson = Clean(formModel.ContactPerson);
+            location.ContactEmail = Clean(formModel.ContactEmail);
+            location.ContactPhone = Clean(formModel.ContactPhone);
+            location.SpecialInstructions = Clean(formModel.SpecialInstructions);
+
+            await DbContext.SaveChangesAsync();
+
+            showForm = false;
+            editingLocationId = null;
+
+            successMessage = "Location saved successfully.";
+
+            await LoadLocationsAsync();
+        }
+        catch (Exception ex)
+        {
+            errorMessage = $"Unable to save location: {ex.Message}";
+        }
+        finally
+        {
+            isSaving = false;
+        }
+    }
+
+    private async Task ChangeLocationStatus(Guid locationId, bool activate)
+    {
+        if (!canEdit || client is null)
+            return;
+
+        errorMessage = null;
+        successMessage = null;
+
+        try
+        {
+            await ResolveAccessAsync();
+
+            if (!canEdit || client is null)
+                return;
+
+            var location = await DbContext.ClientLocations
+                .FirstOrDefaultAsync(item =>
+                    item.Id == locationId &&
+                    item.ClientId == ClientId);
+
+            if (location is null)
+                throw new InvalidOperationException("The location could not be found.");
+
+            location.IsActive = activate;
+            location.UpdatedAtUtc = DateTime.UtcNow;
+
+            await DbContext.SaveChangesAsync();
+            await LoadLocationsAsync();
+
+            successMessage = activate
+                ? "Location reactivated successfully."
+                : "Location deactivated successfully.";
+        }
+        catch (Exception ex)
+        {
+            errorMessage = $"Unable to update location: {ex.Message}";
+        }
+    }
+
+    private void BackToClient()
+    {
+        Navigation.NavigateTo($"/clients/details/{ClientId}");
+    }
+
+    private static string? Clean(string? value)
+    {
+        return string.IsNullOrWhiteSpace(value) ? null : value.Trim();
+    }
+
+    private sealed class LocationFormModel
+    {
+        [Required]
+        public string LocationName { get; set; } = string.Empty;
+
+        public string? LocationCode { get; set; }
+        public string? LocationType { get; set; }
+        public string? Address { get; set; }
+        public string? City { get; set; }
+        public string? State { get; set; }
+        public string? PostalCode { get; set; }
+        public string? Country { get; set; }
+        public string? ContactPerson { get; set; }
+
+        [EmailAddress]
+        public string? ContactEmail { get; set; }
+
+        public string? ContactPhone { get; set; }
+        public string? SpecialInstructions { get; set; }
+    }
+}
+
+
+

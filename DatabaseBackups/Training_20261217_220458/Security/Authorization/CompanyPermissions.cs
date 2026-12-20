@@ -1,0 +1,112 @@
+
+namespace GuardOps.Web.Security.Authorization;
+
+public static class CompanyPermissions
+{
+    public const string ProfileView = "Company.Profile.View";
+    public const string ProfileEdit = "Company.Profile.Edit";
+
+    public const string LegalInformationView = "Company.LegalInformation.View";
+    public const string LegalInformationEdit = "Company.LegalInformation.Edit";
+
+    public const string LegalDocumentsView = "Company.LegalDocuments.View";
+    public const string LegalDocumentsEdit = "Company.LegalDocuments.Edit";
+
+    public const string ContactInformationView = "Company.ContactInformation.View";
+    public const string ContactInformationEdit = "Company.ContactInformation.Edit";
+
+    public const string BusinessInformationView = "Company.BusinessInformation.View";
+    public const string BusinessInformationEdit = "Company.BusinessInformation.Edit";
+
+    public const string ConfigurationView = "Company.Configuration.View";
+    public const string ConfigurationEdit = "Company.Configuration.Edit";
+
+    // User and membership management
+    public const string UsersManage = "Users.Manage";
+    public const string RolesManage = "Roles.Manage";
+
+    // Client Management
+    public const string ClientsView = "Clients.View";
+    public const string ClientsCreate = "Clients.Create";
+    public const string ClientsEdit = "Clients.Edit";
+    public const string ClientsDelete = "Clients.Delete";
+
+    // Sites and Security Posts
+    public const string SitesView = "Sites.View";
+    public const string SitesCreate = "Sites.Create";
+    public const string SitesEdit = "Sites.Edit";
+    public const string SitesDelete = "Sites.Delete";
+
+    // Attendance Management
+    public const string AttendanceView = "Attendance.View";
+    public const string AttendanceCreate = "Attendance.Create";
+    public const string AttendanceEdit = "Attendance.Edit";
+    public const string AttendanceDelete = "Attendance.Delete";
+    // Contracts
+    public const string ContractsView = "Contracts.View";
+    public const string ContractsCreate = "Contracts.Create";
+    public const string ContractsEdit = "Contracts.Edit";
+    public const string ContractsDelete = "Contracts.Delete";
+
+    // Workforce
+    public const string EmployeesView = "Employees.View";
+    public const string EmployeesCreate = "Employees.Create";
+    public const string EmployeesEdit = "Employees.Edit";
+    public const string EmployeesDelete = "Employees.Delete";
+
+    // Scheduling
+    public const string SchedulingView = "Scheduling.View";
+    public const string SchedulingCreate = "Scheduling.Create";
+    public const string SchedulingEdit = "Scheduling.Edit";
+    public const string SchedulingDelete = "Scheduling.Delete";
+
+    public static readonly IReadOnlyList<string> All =
+    [
+        ProfileView,
+        ProfileEdit,
+        LegalInformationView,
+        LegalInformationEdit,
+        LegalDocumentsView,
+        LegalDocumentsEdit,
+        ContactInformationView,
+        ContactInformationEdit,
+        BusinessInformationView,
+        BusinessInformationEdit,
+        ConfigurationView,
+        ConfigurationEdit,
+
+        ClientsView,
+        ClientsCreate,
+        ClientsEdit,
+        ClientsDelete,
+        SitesView,
+        SitesCreate,
+        SitesEdit,
+        SitesDelete,
+        AttendanceView,
+        AttendanceCreate,
+        AttendanceEdit,
+        AttendanceDelete,
+        ContractsView,
+        ContractsCreate,
+        ContractsEdit,
+        ContractsDelete,
+        EmployeesView,
+        EmployeesCreate,
+        EmployeesEdit,
+        EmployeesDelete,
+        SchedulingView,
+        SchedulingCreate,
+        SchedulingEdit,
+        SchedulingDelete,
+        UsersManage,
+        RolesManage
+    ];
+}
+
+
+
+
+
+
+

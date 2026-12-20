@@ -1,0 +1,159 @@
+@attribute [Microsoft.AspNetCore.Authorization.Authorize]
+
+@page "/attendance"
+
+<PageTitle>Attendance | GuardOps</PageTitle>
+
+<div class="attendance-page">
+    <header class="page-header">
+        <div class="brand">
+            <div class="brand-icon">G</div>
+            <div class="brand-text">
+                <span class="brand-name">GuardOps</span>
+                <span class="brand-subtitle">Management Portal</span>
+            </div>
+        </div>
+        <span class="portal-label">Attendance Management</span>
+    </header>
+
+    <main class="page-content">
+        <section class="page-intro">
+            <div>
+                <span class="eyebrow">WORKFORCE OPERATIONS</span>
+                <h1>Attendance</h1>
+                <p>Monitor guard attendance, check-in activity, and shift completion.</p>
+            </div>
+
+            <button class="primary-button" disabled>
+                <span>+</span> Record Attendance
+            </button>
+        </section>
+
+        <section class="summary-grid">
+            <div class="summary-card">
+                <div class="summary-icon blue">◎</div>
+                <div>
+                    <span class="summary-label">Present Today</span>
+                    <strong>—</strong>
+                    <span class="summary-description">Employees checked in</span>
+                </div>
+            </div>
+
+            <div class="summary-card">
+                <div class="summary-icon green">✓</div>
+                <div>
+                    <span class="summary-label">On Time</span>
+                    <strong>—</strong>
+                    <span class="summary-description">Arrived as scheduled</span>
+                </div>
+            </div>
+
+            <div class="summary-card">
+                <div class="summary-icon orange">◷</div>
+                <div>
+                    <span class="summary-label">Late Arrivals</span>
+                    <strong>—</strong>
+                    <span class="summary-description">Checked in after shift start</span>
+                </div>
+            </div>
+
+            <div class="summary-card">
+                <div class="summary-icon red">!</div>
+                <div>
+                    <span class="summary-label">Absent</span>
+                    <strong>—</strong>
+                    <span class="summary-description">Scheduled but not present</span>
+                </div>
+            </div>
+        </section>
+
+        <section class="attendance-panel">
+            <div class="panel-header">
+                <div>
+                    <h2>Attendance Records</h2>
+                    <p>Review employee attendance and working hours.</p>
+                </div>
+
+                <div class="panel-actions">
+                    <input type="search"
+                           placeholder="Search employee..."
+                           disabled
+                           aria-label="Search employee" />
+
+                    <input type="date"
+                           disabled
+                           aria-label="Filter attendance by date" />
+                </div>
+            </div>
+
+            <div class="filter-row">
+                <select disabled aria-label="Filter by site">
+                    <option>All Sites</option>
+                </select>
+
+                <select disabled aria-label="Filter by attendance status">
+                    <option>All Attendance Statuses</option>
+                </select>
+
+                <select disabled aria-label="Filter by employee">
+                    <option>All Employees</option>
+                </select>
+            </div>
+
+            <div class="table-container">
+                <table>
+                    <thead>
+                        <tr>
+                            <th>Employee</th>
+                            <th>Site / Post</th>
+                            <th>Shift</th>
+                            <th>Scheduled Start</th>
+                            <th>Check-In</th>
+                            <th>Check-Out</th>
+                            <th>Hours Worked</th>
+                            <th>Status</th>
+                            <th>Actions</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        <tr>
+                            <td colspan="9">
+                                <div class="empty-state">
+                                    <div class="empty-icon">◷</div>
+                                    <h3>No attendance records</h3>
+                                    <p>
+                                        Employee attendance records will appear
+                                        here when check-ins and check-outs are recorded.
+                                    </p>
+                                </div>
+                            </td>
+                        </tr>
+                    </tbody>
+                </table>
+            </div>
+
+            <div class="panel-footer">
+                <span>Showing 0 attendance records</span>
+                <span>Page 1 of 1</span>
+            </div>
+        </section>
+
+        <section class="activity-panel">
+            <div class="activity-heading">
+                <div>
+                    <h2>Recent Attendance Activity</h2>
+                    <p>Latest employee check-in and check-out events.</p>
+                </div>
+            </div>
+
+            <div class="activity-empty">
+                No recent attendance activity available.
+            </div>
+        </section>
+    </main>
+
+    <footer class="page-footer">
+        <span>© 2026 GuardOps. All rights reserved.</span>
+        <span>Security Workforce &amp; Operations Management</span>
+    </footer>
+</div>

@@ -1,0 +1,619 @@
+
+@page "/company-setup/business"
+@attribute [Microsoft.AspNetCore.Authorization.Authorize]
+
+@using Microsoft.AspNetCore.Components.Forms
+@using Microsoft.AspNetCore.Components.Authorization
+@using Microsoft.AspNetCore.Identity
+@using Microsoft.EntityFrameworkCore
+@using GuardOps.Web.Data
+@using GuardOps.Web.Models
+@using GuardOps.Web.Security.Authorization
+
+@inject ApplicationDbContext DbContext
+@inject UserManager<ApplicationUser> UserManager
+@inject AuthenticationStateProvider AuthenticationStateProvider
+
+<PageTitle>Business Information | GuardOps</PageTitle>
+
+<div class="business-page">
+    <div class="page-header">
+        <h1>Business Information</h1>
+        <p>Manage your operating business identity and security business details.</p>
+    </div>
+
+    @if (isLoading)
+    {
+        <div class="alert alert-info">Loading business information...</div>
+    }
+    else if (!string.IsNullOrWhiteSpace(errorMessage))
+    {
+        <div class="alert alert-danger">@errorMessage</div>
+    }
+    else if (company is not null && !canView)
+    {
+        <div class="alert alert-warning">
+            You do not have permission to view business information.
+        </div>
+    }
+    else if (company is not null && business is not null)
+    {
+        @if (isPlatformAdministrator)
+        {
+            <section class="business-card company-selector">
+                <label for="companySelect">Select Company</label>
+                <InputSelect id="companySelect"
+                             class="form-select"
+                             TValue="Guid"
+                             @bind-Value="selectedCompanyId"
+                             @bind-Value:after="OnCompanyChanged">
+                    @foreach (var item in companies)
+                    {
+                        <option value="@item.Id">@item.Name</option>
+                    }
+                </InputSelect>
+            </section>
+        }
+
+        <EditForm Model="business" OnValidSubmit="SaveBusinessInformation">
+            <DataAnnotationsValidator />
+            <ValidationSummary />
+
+            <section class="business-card">
+                <div class="section-heading">
+                    <h3>Business Details</h3>
+                    <p>Basic operating identity and business classification.</p>
+                </div>
+
+                <div class="business-grid">
+                    <div class="form-field">
+                        <label>Business Name</label>
+                        <InputText class="form-control"
+                                   @bind-Value="company.Name"
+                                   disabled="@(!canEdit)" />
+                    </div>
+
+                    <div class="form-field">
+                        <label>DBA / Trade Name</label>
+                        <InputText class="form-control"
+                                   @bind-Value="company.TradeName"
+                                   disabled="@(!canEdit)"
+                                   placeholder="Doing business as / trade name" />
+                    </div>
+
+                    <div class="form-field">
+                        <label>Industry</label>
+                        <InputSelect class="form-select"
+                                     @bind-Value="business.Industry"
+                                     disabled="@(!canEdit)">
+                            <option value="">Select industry</option>
+                            <option value="Security Services">Security Services</option>
+                            <option value="Private Security">Private Security</option>
+                            <option value="Security Consulting">Security Consulting</option>
+                            <option value="Other">Other</option>
+                        </InputSelect>
+                    </div>
+
+                    <div class="form-field">
+                        <label>Business License Number</label>
+                        <InputText class="form-control"
+                                   @bind-Value="business.BusinessLicenseNumber"
+                                   disabled="@(!canEdit)"
+                                   placeholder="Business license number" />
+                    </div>
+
+                    <div class="form-field">
+                        <label>Security License Number</label>
+                        <InputText class="form-control"
+                                   @bind-Value="business.SecurityLicenseNumber"
+                                   disabled="@(!canEdit)"
+                                   placeholder="Security license number" />
+                    </div>
+
+                    <div class="form-field">
+                        <label>Security License State</label>
+                        <InputText class="form-control"
+                                   @bind-Value="business.SecurityLicenseState"
+                                   disabled="@(!canEdit)"
+                                   placeholder="State" />
+                    </div>
+
+                    <div class="form-field">
+                        <label>Number of Employees</label>
+                        <InputSelect class="form-select"
+                                     @bind-Value="business.EmployeeCountRange"
+                                     disabled="@(!canEdit)">
+                            <option value="">Select employee range</option>
+                            <option value="1-10">1–10</option>
+                            <option value="11-25">11–25</option>
+                            <option value="26-50">26–50</option>
+                            <option value="51-100">51–100</option>
+                            <option value="101-250">101–250</option>
+                            <option value="251-500">251–500</option>
+                            <option value="501-1000">501–1,000</option>
+                            <option value="1000+">1,000+</option>
+                        </InputSelect>
+                    </div>
+
+                    <div class="form-field">
+                        <label>Business Status</label>
+                        <InputSelect class="form-select"
+                                     @bind-Value="business.BusinessStatus"
+                                     disabled="@(!canEdit)">
+                            <option value="Active">Active</option>
+                            <option value="Inactive">Inactive</option>
+                            <option value="Suspended">Suspended</option>
+                        </InputSelect>
+                    </div>
+                </div>
+            </section>
+
+            <section class="business-card">
+                <div class="section-heading">
+                    <h3>Security Services</h3>
+                    <p>Select or describe the security services provided by your company.</p>
+                </div>
+
+                <div class="services-grid">
+                    @foreach (var service in availableServices)
+                    {
+                        <label class="service-option">
+                            <input type="checkbox"
+                                   checked="@selectedServices.Contains(service)"
+                                   disabled="@(!canEdit)"
+                                   @onchange="e => ToggleService(service, e)" />
+                            <span>@service</span>
+                        </label>
+                    }
+                </div>
+
+                <div class="form-field custom-services">
+                    <label>Additional Services / Details</label>
+                    <InputTextArea class="form-control"
+                                   rows="4"
+                                   @bind-Value="additionalServices"
+                                   disabled="@(!canEdit)"
+                                   placeholder="Describe any additional specialized security services..." />
+                </div>
+            </section>
+
+            <div class="business-actions">
+                @if (canEdit)
+                {
+                    <button type="submit" class="btn btn-primary" disabled="@isSaving">
+                        @(isSaving ? "Saving..." : "Save Business Information")
+                    </button>
+                }
+            </div>
+        </EditForm>
+
+        @if (!string.IsNullOrWhiteSpace(successMessage))
+        {
+            <div class="alert alert-success mt-3">@successMessage</div>
+        }
+    }
+</div>
+
+<style>
+    .business-page {
+        max-width: 1100px;
+        margin: 0 auto;
+        padding: 30px;
+    }
+
+    .page-header {
+        margin-bottom: 25px;
+    }
+
+    .page-header h1 {
+        margin: 0 0 8px;
+        color: #172b4d;
+        font-size: 28px;
+        font-weight: 700;
+    }
+
+    .page-header p,
+    .section-heading p {
+        margin: 0;
+        color: #64748b;
+    }
+
+    .business-card {
+        background: white;
+        border: 1px solid #e2e8f0;
+        border-radius: 12px;
+        padding: 25px;
+        margin-bottom: 22px;
+    }
+
+    .section-heading {
+        margin-bottom: 22px;
+    }
+
+    .section-heading h3 {
+        margin: 0 0 6px;
+        color: #24364b;
+        font-size: 19px;
+        font-weight: 650;
+    }
+
+    .business-grid {
+        display: grid;
+        grid-template-columns: repeat(auto-fit, minmax(240px, 1fr));
+        gap: 20px;
+    }
+
+    .form-field label,
+    .company-selector label {
+        display: block;
+        margin-bottom: 7px;
+        color: #334155;
+        font-size: 14px;
+        font-weight: 600;
+    }
+
+    .form-field .form-control,
+    .form-field .form-select,
+    .company-selector .form-select {
+        min-height: 42px;
+        border: 1px solid #cbd5e1;
+        border-radius: 7px;
+    }
+
+    .services-grid {
+        display: grid;
+        grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+        gap: 12px;
+    }
+
+    .service-option {
+        display: flex;
+        align-items: center;
+        gap: 10px;
+        padding: 12px;
+        border: 1px solid #e2e8f0;
+        border-radius: 8px;
+        color: #334155;
+        cursor: pointer;
+    }
+
+    .service-option input {
+        width: 16px;
+        height: 16px;
+        accent-color: #2563eb;
+    }
+
+    .custom-services {
+        margin-top: 22px;
+    }
+
+    .business-actions {
+        display: flex;
+        justify-content: flex-end;
+    }
+
+    @@media (max-width: 600px) {
+        .business-page {
+            padding: 18px;
+        }
+
+        .business-card {
+            padding: 18px;
+        }
+    }
+</style>
+
+@code {
+    private ApplicationUser? currentUser;
+    private Company? company;
+    private CompanyBusinessInformation? business;
+
+    private List<Company> companies = [];
+    private Guid selectedCompanyId;
+
+    private readonly List<string> availableServices =
+    [
+        "Unarmed Security Guards",
+        "Armed Security Guards",
+        "Mobile Patrol",
+        "Corporate / Commercial Security",
+        "Residential Security",
+        "Event Security",
+        "Executive Protection",
+        "Security Consulting",
+        "Monitoring / Surveillance",
+        "Loss Prevention",
+        "Other Specialized Services"
+    ];
+
+    private HashSet<string> selectedServices = [];
+    private string additionalServices = "";
+
+    private bool isLoading = true;
+    private bool isSaving;
+    private bool isPlatformAdministrator;
+    private bool isCompanyAdministrator;
+    private bool canView;
+    private bool canEdit;
+
+    private string? errorMessage;
+    private string? successMessage;
+
+    protected override async Task OnInitializedAsync()
+    {
+        await LoadPageAsync();
+    }
+
+    private async Task LoadPageAsync()
+    {
+        isLoading = true;
+        errorMessage = null;
+
+        try
+        {
+            var authState = await AuthenticationStateProvider.GetAuthenticationStateAsync();
+            currentUser = await UserManager.GetUserAsync(authState.User);
+
+            if (currentUser is null)
+            {
+                errorMessage = "Unable to identify the signed-in user.";
+                return;
+            }
+
+            isPlatformAdministrator =
+                await UserManager.IsInRoleAsync(currentUser, "PlatformAdministrator");
+
+            if (isPlatformAdministrator)
+            {
+                companies = await DbContext.Companies
+                    .Where(c => c.IsActive)
+                    .OrderBy(c => c.Name)
+                    .ToListAsync();
+
+                if (companies.Count == 0)
+                {
+                    errorMessage = "No active companies were found.";
+                    return;
+                }
+
+                if (selectedCompanyId == Guid.Empty ||
+                    !companies.Any(c => c.Id == selectedCompanyId))
+                {
+                    selectedCompanyId = companies[0].Id;
+                }
+
+                await LoadSelectedCompanyAsync();
+            }
+            else
+            {
+                var membership = await DbContext.CompanyMemberships
+                    .Include(m => m.Company)
+                    .FirstOrDefaultAsync(m =>
+                        m.UserId == currentUser.Id &&
+                        m.IsActive &&
+                        m.Company.IsActive);
+
+                if (membership?.Company is null)
+                {
+                    errorMessage = "Your account is not associated with an active company.";
+                    return;
+                }
+
+                company = membership.Company;
+                selectedCompanyId = company.Id;
+                isCompanyAdministrator =
+                    membership.Role == "CompanyAdministrator";
+
+                await LoadBusinessRecordAsync();
+                await LoadPermissionsAsync();
+            }
+        }
+        catch (Exception ex)
+        {
+            errorMessage = $"Unable to load business information: {ex.Message}";
+        }
+        finally
+        {
+            isLoading = false;
+        }
+    }
+
+    private async Task OnCompanyChanged()
+    {
+        successMessage = null;
+        errorMessage = null;
+        await LoadSelectedCompanyAsync();
+    }
+
+    private async Task LoadSelectedCompanyAsync()
+    {
+        company = await DbContext.Companies
+            .FirstOrDefaultAsync(c => c.Id == selectedCompanyId && c.IsActive);
+
+        if (company is null)
+        {
+            business = null;
+            errorMessage = "The selected company could not be found.";
+            return;
+        }
+
+        isCompanyAdministrator = false;
+
+        await LoadBusinessRecordAsync();
+        await LoadPermissionsAsync();
+    }
+
+    private async Task LoadBusinessRecordAsync()
+    {
+        if (company is null)
+            return;
+
+        business = await DbContext.CompanyBusinessInformation
+            .FirstOrDefaultAsync(b => b.CompanyId == company.Id);
+
+        if (business is null)
+        {
+            business = new CompanyBusinessInformation
+            {
+                CompanyId = company.Id
+            };
+        }
+
+        selectedServices.Clear();
+        additionalServices = "";
+
+        if (!string.IsNullOrWhiteSpace(business.SecurityServices))
+        {
+            var savedServices = business.SecurityServices
+                .Split('\n', StringSplitOptions.RemoveEmptyEntries)
+                .Select(s => s.Trim())
+                .Where(s => s.Length > 0)
+                .ToList();
+
+            foreach (var service in availableServices)
+            {
+                if (savedServices.Contains(service))
+                    selectedServices.Add(service);
+            }
+
+            additionalServices = string.Join(
+                Environment.NewLine,
+                savedServices.Where(s => !availableServices.Contains(s)));
+        }
+    }
+
+    private async Task LoadPermissionsAsync()
+    {
+        if (company is null)
+        {
+            canView = false;
+            canEdit = false;
+            return;
+        }
+
+        if (isPlatformAdministrator || isCompanyAdministrator)
+        {
+            canView = true;
+            canEdit = true;
+            return;
+        }
+
+        var permissions = await DbContext.CompanyUserPermissions
+            .Where(p =>
+                p.CompanyId == company.Id &&
+                p.UserId == currentUser!.Id &&
+                p.IsGranted)
+            .Select(p => p.PermissionKey)
+            .ToListAsync();
+
+        canView = permissions.Contains(CompanyPermissions.BusinessInformationView);
+        canEdit = permissions.Contains(CompanyPermissions.BusinessInformationEdit);
+    }
+
+    private void ToggleService(string service, ChangeEventArgs args)
+    {
+        if (args.Value is bool isChecked && isChecked)
+            selectedServices.Add(service);
+        else
+            selectedServices.Remove(service);
+    }
+
+    private async Task SaveBusinessInformation()
+    {
+        if (company is null || business is null || !canEdit || currentUser is null)
+            return;
+
+        isSaving = true;
+        successMessage = null;
+        errorMessage = null;
+
+        try
+        {
+            if (!isPlatformAdministrator)
+            {
+                var membership = await DbContext.CompanyMemberships
+                    .FirstOrDefaultAsync(m =>
+                        m.UserId == currentUser.Id &&
+                        m.CompanyId == company.Id &&
+                        m.IsActive);
+
+                if (membership is null)
+                {
+                    errorMessage = "You no longer have access to this company.";
+                    return;
+                }
+
+                if (membership.Role != "CompanyAdministrator")
+                {
+                    var hasEditPermission = await DbContext.CompanyUserPermissions
+                        .AnyAsync(p =>
+                            p.CompanyId == company.Id &&
+                            p.UserId == currentUser.Id &&
+                            p.PermissionKey == CompanyPermissions.BusinessInformationEdit &&
+                            p.IsGranted);
+
+                    if (!hasEditPermission)
+                    {
+                        errorMessage = "You do not have permission to edit business information.";
+                        return;
+                    }
+                }
+            }
+
+            var existingRecord = await DbContext.CompanyBusinessInformation
+                .FirstOrDefaultAsync(b => b.CompanyId == company.Id);
+
+            var services = selectedServices
+                .OrderBy(s => availableServices.IndexOf(s))
+                .ToList();
+
+            if (!string.IsNullOrWhiteSpace(additionalServices))
+            {
+                services.AddRange(
+                    additionalServices.Split(
+                        '\n',
+                        StringSplitOptions.RemoveEmptyEntries)
+                    .Select(s => s.Trim())
+                    .Where(s => !string.IsNullOrWhiteSpace(s)));
+            }
+
+            business.SecurityServices = string.Join(
+                Environment.NewLine,
+                services.Distinct());
+
+            company.UpdatedAtUtc = DateTime.UtcNow;
+
+            if (existingRecord is null)
+            {
+                business.Id = Guid.NewGuid();
+                business.CompanyId = company.Id;
+                business.CreatedAtUtc = DateTime.UtcNow;
+
+                DbContext.CompanyBusinessInformation.Add(business);
+            }
+            else
+            {
+                existingRecord.Industry = business.Industry;
+                existingRecord.SecurityServices = business.SecurityServices;
+                existingRecord.EmployeeCountRange = business.EmployeeCountRange;
+                existingRecord.BusinessStatus = business.BusinessStatus;
+                existingRecord.BusinessLicenseNumber = business.BusinessLicenseNumber;
+                existingRecord.SecurityLicenseNumber = business.SecurityLicenseNumber;
+                existingRecord.SecurityLicenseState = business.SecurityLicenseState;
+                existingRecord.UpdatedAtUtc = DateTime.UtcNow;
+            }
+
+            await DbContext.SaveChangesAsync();
+
+            successMessage = "Company business information saved successfully.";
+        }
+        catch (Exception ex)
+        {
+            errorMessage = $"Unable to save business information: {ex.Message}";
+        }
+        finally
+        {
+            isSaving = false;
+        }
+    }
+}

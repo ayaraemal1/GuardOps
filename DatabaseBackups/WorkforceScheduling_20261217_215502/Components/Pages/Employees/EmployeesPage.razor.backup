@@ -1,0 +1,97 @@
+@attribute [Microsoft.AspNetCore.Authorization.Authorize]
+
+@page "/employees"
+
+<PageTitle>Employees | GuardOps</PageTitle>
+
+<div class="employees-page">
+
+    <header class="employees-header">
+        <div class="brand">
+            <div class="brand-logo">G</div>
+            <span>GuardOps</span>
+        </div>
+
+        <span class="portal-label">Management Portal</span>
+    </header>
+
+    <main class="employees-content">
+
+        <div class="page-heading">
+            <div>
+                <h1>Employees</h1>
+                <p>Manage your security personnel and employee records.</p>
+            </div>
+
+            <button class="add-employee-button" type="button" disabled>
+                <span>+</span>
+                Add Employee
+            </button>
+        </div>
+
+        <section class="employee-summary">
+            <div class="summary-card">
+                <span class="summary-label">Total Employees</span>
+                <strong>—</strong>
+                <span class="summary-description">Employee records</span>
+            </div>
+
+            <div class="summary-card">
+                <span class="summary-label">Active Employees</span>
+                <strong>—</strong>
+                <span class="summary-description">Currently active</span>
+            </div>
+
+            <div class="summary-card">
+                <span class="summary-label">Inactive Employees</span>
+                <strong>—</strong>
+                <span class="summary-description">Currently inactive</span>
+            </div>
+        </section>
+
+        <section class="employee-list-card">
+
+            <div class="list-heading">
+                <div>
+                    <h2>Employee Directory</h2>
+                    <p>View and manage your company's employees.</p>
+                </div>
+            </div>
+
+            <div class="employee-table-wrapper">
+                <table class="employee-table">
+                    <thead>
+                        <tr>
+                            <th>Employee</th>
+                            <th>Employee ID</th>
+                            <th>Position</th>
+                            <th>Phone</th>
+                            <th>Status</th>
+                            <th>Actions</th>
+                        </tr>
+                    </thead>
+
+                    <tbody>
+                        <tr>
+                            <td colspan="6" class="empty-state">
+                                <div class="empty-state-icon">👥</div>
+                                <strong>No employees yet</strong>
+                                <p>
+                                    Employee records will appear here
+                                    after they are added.
+                                </p>
+                            </td>
+                        </tr>
+                    </tbody>
+                </table>
+            </div>
+
+        </section>
+
+    </main>
+
+    <footer class="employees-footer">
+        GuardOps &copy; @DateTime.Now.Year
+    </footer>
+
+</div>

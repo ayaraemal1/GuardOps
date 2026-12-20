@@ -1,0 +1,284 @@
+is_global = true
+build_property.TargetFramework = net10.0
+build_property.TargetFramework = net10.0
+build_property.TargetPlatformMinVersion = 
+build_property.TargetPlatformMinVersion = 
+build_property.UsingMicrosoftNETSdkWeb = true
+build_property.UsingMicrosoftNETSdkWeb = true
+build_property.ProjectTypeGuids = 
+build_property.ProjectTypeGuids = 
+build_property.InvariantGlobalization = 
+build_property.InvariantGlobalization = 
+build_property.PlatformNeutralAssembly = 
+build_property.PlatformNeutralAssembly = 
+build_property.EnforceExtendedAnalyzerRules = 
+build_property.EnforceExtendedAnalyzerRules = 
+build_property._SupportedPlatformList = Linux,macOS,Windows
+build_property._SupportedPlatformList = Linux,macOS,Windows
+build_property.TargetFrameworkIdentifier = .NETCoreApp
+build_property.TargetFrameworkVersion = v10.0
+build_property.EntryPointFilePath = 
+build_property.RootNamespace = GuardOps.Web
+build_property.RootNamespace = GuardOps.Web
+build_property.ProjectDir = D:\GuardOps\src\GuardOps.Web\
+build_property.EnableComHosting = 
+build_property.EnableGeneratedComInterfaceComImportInterop = 
+build_property.RazorLangVersion = 10.0
+build_property.SupportLocalizedComponentNames = 
+build_property.GenerateRazorMetadataSourceChecksumAttributes = 
+build_property.MSBuildProjectDirectory = D:\GuardOps\src\GuardOps.Web
+build_property._RazorSourceGeneratorDebug = 
+build_property.EffectiveAnalysisLevelStyle = 10.0
+build_property.EnableCodeStyleSeverity = 
+
+[D:/GuardOps/src/GuardOps.Web/Components/App.razor]
+build_metadata.AdditionalFiles.TargetPath = Q29tcG9uZW50c1xBcHAucmF6b3I=
+build_metadata.AdditionalFiles.CssScope = 
+
+[D:/GuardOps/src/GuardOps.Web/Components/Layout/AuthLayout.razor]
+build_metadata.AdditionalFiles.TargetPath = Q29tcG9uZW50c1xMYXlvdXRcQXV0aExheW91dC5yYXpvcg==
+build_metadata.AdditionalFiles.CssScope = 
+
+[D:/GuardOps/src/GuardOps.Web/Components/Pages/Billing/BillingPage.razor]
+build_metadata.AdditionalFiles.TargetPath = Q29tcG9uZW50c1xQYWdlc1xCaWxsaW5nXEJpbGxpbmdQYWdlLnJhem9y
+build_metadata.AdditionalFiles.CssScope = 
+
+[D:/GuardOps/src/GuardOps.Web/Components/Pages/ClientPortalAccess/ClientPortalAccessPage.razor]
+build_metadata.AdditionalFiles.TargetPath = Q29tcG9uZW50c1xQYWdlc1xDbGllbnRQb3J0YWxBY2Nlc3NcQ2xpZW50UG9ydGFsQWNjZXNzUGFnZS5yYXpvcg==
+build_metadata.AdditionalFiles.CssScope = 
+
+[D:/GuardOps/src/GuardOps.Web/Components/Pages/ClientPortal/ClientPortalPage.razor]
+build_metadata.AdditionalFiles.TargetPath = Q29tcG9uZW50c1xQYWdlc1xDbGllbnRQb3J0YWxcQ2xpZW50UG9ydGFsUGFnZS5yYXpvcg==
+build_metadata.AdditionalFiles.CssScope = 
+
+[D:/GuardOps/src/GuardOps.Web/Components/Pages/Compliance/CompliancePage.razor]
+build_metadata.AdditionalFiles.TargetPath = Q29tcG9uZW50c1xQYWdlc1xDb21wbGlhbmNlXENvbXBsaWFuY2VQYWdlLnJhem9y
+build_metadata.AdditionalFiles.CssScope = 
+
+[D:/GuardOps/src/GuardOps.Web/Components/Pages/Error.razor]
+build_metadata.AdditionalFiles.TargetPath = Q29tcG9uZW50c1xQYWdlc1xFcnJvci5yYXpvcg==
+build_metadata.AdditionalFiles.CssScope = 
+
+[D:/GuardOps/src/GuardOps.Web/Components/Pages/Evidence/EvidencePage.razor]
+build_metadata.AdditionalFiles.TargetPath = Q29tcG9uZW50c1xQYWdlc1xFdmlkZW5jZVxFdmlkZW5jZVBhZ2UucmF6b3I=
+build_metadata.AdditionalFiles.CssScope = 
+
+[D:/GuardOps/src/GuardOps.Web/Components/Pages/NotFound.razor]
+build_metadata.AdditionalFiles.TargetPath = Q29tcG9uZW50c1xQYWdlc1xOb3RGb3VuZC5yYXpvcg==
+build_metadata.AdditionalFiles.CssScope = 
+
+[D:/GuardOps/src/GuardOps.Web/Components/RedirectToLogin.razor]
+build_metadata.AdditionalFiles.TargetPath = Q29tcG9uZW50c1xSZWRpcmVjdFRvTG9naW4ucmF6b3I=
+build_metadata.AdditionalFiles.CssScope = 
+
+[D:/GuardOps/src/GuardOps.Web/Components/Routes.razor]
+build_metadata.AdditionalFiles.TargetPath = Q29tcG9uZW50c1xSb3V0ZXMucmF6b3I=
+build_metadata.AdditionalFiles.CssScope = 
+
+[D:/GuardOps/src/GuardOps.Web/Components/_Imports.razor]
+build_metadata.AdditionalFiles.TargetPath = Q29tcG9uZW50c1xfSW1wb3J0cy5yYXpvcg==
+build_metadata.AdditionalFiles.CssScope = 
+
+[D:/GuardOps/src/GuardOps.Web/Components/Layout/DashboardLayout.razor]
+build_metadata.AdditionalFiles.TargetPath = Q29tcG9uZW50c1xMYXlvdXRcRGFzaGJvYXJkTGF5b3V0LnJhem9y
+build_metadata.AdditionalFiles.CssScope = b-s149gdrwlj
+
+[D:/GuardOps/src/GuardOps.Web/Components/Layout/MainLayout.razor]
+build_metadata.AdditionalFiles.TargetPath = Q29tcG9uZW50c1xMYXlvdXRcTWFpbkxheW91dC5yYXpvcg==
+build_metadata.AdditionalFiles.CssScope = b-l9sclx3nv0
+
+[D:/GuardOps/src/GuardOps.Web/Components/Layout/NavMenu.razor]
+build_metadata.AdditionalFiles.TargetPath = Q29tcG9uZW50c1xMYXlvdXRcTmF2TWVudS5yYXpvcg==
+build_metadata.AdditionalFiles.CssScope = b-8zm7crgtyu
+
+[D:/GuardOps/src/GuardOps.Web/Components/Layout/ReconnectModal.razor]
+build_metadata.AdditionalFiles.TargetPath = Q29tcG9uZW50c1xMYXlvdXRcUmVjb25uZWN0TW9kYWwucmF6b3I=
+build_metadata.AdditionalFiles.CssScope = b-hn8o33d4ts
+
+[D:/GuardOps/src/GuardOps.Web/Components/Pages/Attendance/AttendancePage.razor]
+build_metadata.AdditionalFiles.TargetPath = Q29tcG9uZW50c1xQYWdlc1xBdHRlbmRhbmNlXEF0dGVuZGFuY2VQYWdlLnJhem9y
+build_metadata.AdditionalFiles.CssScope = b-p5guk5oh0y
+
+[D:/GuardOps/src/GuardOps.Web/Components/Pages/Authentication/LoginPage.razor]
+build_metadata.AdditionalFiles.TargetPath = Q29tcG9uZW50c1xQYWdlc1xBdXRoZW50aWNhdGlvblxMb2dpblBhZ2UucmF6b3I=
+build_metadata.AdditionalFiles.CssScope = b-xqdolgmh52
+
+[D:/GuardOps/src/GuardOps.Web/Components/Pages/Clients/AddClientPage.razor]
+build_metadata.AdditionalFiles.TargetPath = Q29tcG9uZW50c1xQYWdlc1xDbGllbnRzXEFkZENsaWVudFBhZ2UucmF6b3I=
+build_metadata.AdditionalFiles.CssScope = b-5k59hj7h7e
+
+[D:/GuardOps/src/GuardOps.Web/Components/Pages/Clients/ClientContactsPage.razor]
+build_metadata.AdditionalFiles.TargetPath = Q29tcG9uZW50c1xQYWdlc1xDbGllbnRzXENsaWVudENvbnRhY3RzUGFnZS5yYXpvcg==
+build_metadata.AdditionalFiles.CssScope = b-6e7tnsgsru
+
+[D:/GuardOps/src/GuardOps.Web/Components/Pages/Clients/ClientDetailsPage.razor]
+build_metadata.AdditionalFiles.TargetPath = Q29tcG9uZW50c1xQYWdlc1xDbGllbnRzXENsaWVudERldGFpbHNQYWdlLnJhem9y
+build_metadata.AdditionalFiles.CssScope = b-qo7bty6wqr
+
+[D:/GuardOps/src/GuardOps.Web/Components/Pages/Clients/ClientDocumentsPage.razor]
+build_metadata.AdditionalFiles.TargetPath = Q29tcG9uZW50c1xQYWdlc1xDbGllbnRzXENsaWVudERvY3VtZW50c1BhZ2UucmF6b3I=
+build_metadata.AdditionalFiles.CssScope = b-rbggamkin0
+
+[D:/GuardOps/src/GuardOps.Web/Components/Pages/Clients/ClientLocationsPage.razor]
+build_metadata.AdditionalFiles.TargetPath = Q29tcG9uZW50c1xQYWdlc1xDbGllbnRzXENsaWVudExvY2F0aW9uc1BhZ2UucmF6b3I=
+build_metadata.AdditionalFiles.CssScope = b-ajadx7bea0
+
+[D:/GuardOps/src/GuardOps.Web/Components/Pages/Clients/ClientNotesPage.razor]
+build_metadata.AdditionalFiles.TargetPath = Q29tcG9uZW50c1xQYWdlc1xDbGllbnRzXENsaWVudE5vdGVzUGFnZS5yYXpvcg==
+build_metadata.AdditionalFiles.CssScope = b-5zdnovz68f
+
+[D:/GuardOps/src/GuardOps.Web/Components/Pages/Clients/ClientsPage.razor]
+build_metadata.AdditionalFiles.TargetPath = Q29tcG9uZW50c1xQYWdlc1xDbGllbnRzXENsaWVudHNQYWdlLnJhem9y
+build_metadata.AdditionalFiles.CssScope = b-vr4wcuec5h
+
+[D:/GuardOps/src/GuardOps.Web/Components/Pages/Company/AddCompanyPage.razor]
+build_metadata.AdditionalFiles.TargetPath = Q29tcG9uZW50c1xQYWdlc1xDb21wYW55XEFkZENvbXBhbnlQYWdlLnJhem9y
+build_metadata.AdditionalFiles.CssScope = b-g7o245ilpk
+
+[D:/GuardOps/src/GuardOps.Web/Components/Pages/Company/BusinessInformationPage.razor]
+build_metadata.AdditionalFiles.TargetPath = Q29tcG9uZW50c1xQYWdlc1xDb21wYW55XEJ1c2luZXNzSW5mb3JtYXRpb25QYWdlLnJhem9y
+build_metadata.AdditionalFiles.CssScope = b-fksz3gmvl6
+
+[D:/GuardOps/src/GuardOps.Web/Components/Pages/Company/CompanyConfigurationPage.razor]
+build_metadata.AdditionalFiles.TargetPath = Q29tcG9uZW50c1xQYWdlc1xDb21wYW55XENvbXBhbnlDb25maWd1cmF0aW9uUGFnZS5yYXpvcg==
+build_metadata.AdditionalFiles.CssScope = b-8s6z6yfh0a
+
+[D:/GuardOps/src/GuardOps.Web/Components/Pages/Company/CompanyListPage.razor]
+build_metadata.AdditionalFiles.TargetPath = Q29tcG9uZW50c1xQYWdlc1xDb21wYW55XENvbXBhbnlMaXN0UGFnZS5yYXpvcg==
+build_metadata.AdditionalFiles.CssScope = b-ruh76tj5qx
+
+[D:/GuardOps/src/GuardOps.Web/Components/Pages/Company/CompanyProfilePage.razor]
+build_metadata.AdditionalFiles.TargetPath = Q29tcG9uZW50c1xQYWdlc1xDb21wYW55XENvbXBhbnlQcm9maWxlUGFnZS5yYXpvcg==
+build_metadata.AdditionalFiles.CssScope = b-qmtxk4phkd
+
+[D:/GuardOps/src/GuardOps.Web/Components/Pages/Company/CompanySetup.razor]
+build_metadata.AdditionalFiles.TargetPath = Q29tcG9uZW50c1xQYWdlc1xDb21wYW55XENvbXBhbnlTZXR1cC5yYXpvcg==
+build_metadata.AdditionalFiles.CssScope = b-uvbdmcb0v4
+
+[D:/GuardOps/src/GuardOps.Web/Components/Pages/Company/ContactInformationPage.razor]
+build_metadata.AdditionalFiles.TargetPath = Q29tcG9uZW50c1xQYWdlc1xDb21wYW55XENvbnRhY3RJbmZvcm1hdGlvblBhZ2UucmF6b3I=
+build_metadata.AdditionalFiles.CssScope = b-ihtd2or1gv
+
+[D:/GuardOps/src/GuardOps.Web/Components/Pages/Company/LegalInformationPage.razor]
+build_metadata.AdditionalFiles.TargetPath = Q29tcG9uZW50c1xQYWdlc1xDb21wYW55XExlZ2FsSW5mb3JtYXRpb25QYWdlLnJhem9y
+build_metadata.AdditionalFiles.CssScope = b-rc7kbqpsk4
+
+[D:/GuardOps/src/GuardOps.Web/Components/Pages/Contracts/ContractsPage.razor]
+build_metadata.AdditionalFiles.TargetPath = Q29tcG9uZW50c1xQYWdlc1xDb250cmFjdHNcQ29udHJhY3RzUGFnZS5yYXpvcg==
+build_metadata.AdditionalFiles.CssScope = b-ao0mnzao1e
+
+[D:/GuardOps/src/GuardOps.Web/Components/Pages/DailyReports/DailyReportsPage.razor]
+build_metadata.AdditionalFiles.TargetPath = Q29tcG9uZW50c1xQYWdlc1xEYWlseVJlcG9ydHNcRGFpbHlSZXBvcnRzUGFnZS5yYXpvcg==
+build_metadata.AdditionalFiles.CssScope = b-xwum51h5be
+
+[D:/GuardOps/src/GuardOps.Web/Components/Pages/Dashboard/DashboardPage.razor]
+build_metadata.AdditionalFiles.TargetPath = Q29tcG9uZW50c1xQYWdlc1xEYXNoYm9hcmRcRGFzaGJvYXJkUGFnZS5yYXpvcg==
+build_metadata.AdditionalFiles.CssScope = b-o2htkkrswe
+
+[D:/GuardOps/src/GuardOps.Web/Components/Pages/Employees/EmployeesPage.razor]
+build_metadata.AdditionalFiles.TargetPath = Q29tcG9uZW50c1xQYWdlc1xFbXBsb3llZXNcRW1wbG95ZWVzUGFnZS5yYXpvcg==
+build_metadata.AdditionalFiles.CssScope = b-t7fi5wd640
+
+[D:/GuardOps/src/GuardOps.Web/Components/Pages/Expenses/ExpensesPage.razor]
+build_metadata.AdditionalFiles.TargetPath = Q29tcG9uZW50c1xQYWdlc1xFeHBlbnNlc1xFeHBlbnNlc1BhZ2UucmF6b3I=
+build_metadata.AdditionalFiles.CssScope = b-son3gccmav
+
+[D:/GuardOps/src/GuardOps.Web/Components/Pages/HR/HRPage.razor]
+build_metadata.AdditionalFiles.TargetPath = Q29tcG9uZW50c1xQYWdlc1xIUlxIUlBhZ2UucmF6b3I=
+build_metadata.AdditionalFiles.CssScope = b-sx86kdrfsy
+
+[D:/GuardOps/src/GuardOps.Web/Components/Pages/Incidents/IncidentsPage.razor]
+build_metadata.AdditionalFiles.TargetPath = Q29tcG9uZW50c1xQYWdlc1xJbmNpZGVudHNcSW5jaWRlbnRzUGFnZS5yYXpvcg==
+build_metadata.AdditionalFiles.CssScope = b-qpousn18la
+
+[D:/GuardOps/src/GuardOps.Web/Components/Pages/Invoicing/InvoicingPage.razor]
+build_metadata.AdditionalFiles.TargetPath = Q29tcG9uZW50c1xQYWdlc1xJbnZvaWNpbmdcSW52b2ljaW5nUGFnZS5yYXpvcg==
+build_metadata.AdditionalFiles.CssScope = b-k22mk1op99
+
+[D:/GuardOps/src/GuardOps.Web/Components/Pages/Notifications/NotificationsPage.razor]
+build_metadata.AdditionalFiles.TargetPath = Q29tcG9uZW50c1xQYWdlc1xOb3RpZmljYXRpb25zXE5vdGlmaWNhdGlvbnNQYWdlLnJhem9y
+build_metadata.AdditionalFiles.CssScope = b-175vwn4786
+
+[D:/GuardOps/src/GuardOps.Web/Components/Pages/Patrols/PatrolsPage.razor]
+build_metadata.AdditionalFiles.TargetPath = Q29tcG9uZW50c1xQYWdlc1xQYXRyb2xzXFBhdHJvbHNQYWdlLnJhem9y
+build_metadata.AdditionalFiles.CssScope = b-fb03qpte7a
+
+[D:/GuardOps/src/GuardOps.Web/Components/Pages/Payroll/PayrollPage.razor]
+build_metadata.AdditionalFiles.TargetPath = Q29tcG9uZW50c1xQYWdlc1xQYXlyb2xsXFBheXJvbGxQYWdlLnJhem9y
+build_metadata.AdditionalFiles.CssScope = b-xx6rz6n4pi
+
+[D:/GuardOps/src/GuardOps.Web/Components/Pages/Reports/ReportsPage.razor]
+build_metadata.AdditionalFiles.TargetPath = Q29tcG9uZW50c1xQYWdlc1xSZXBvcnRzXFJlcG9ydHNQYWdlLnJhem9y
+build_metadata.AdditionalFiles.CssScope = b-a6fa318lnb
+
+[D:/GuardOps/src/GuardOps.Web/Components/Pages/Scheduling/SchedulingPage.razor]
+build_metadata.AdditionalFiles.TargetPath = Q29tcG9uZW50c1xQYWdlc1xTY2hlZHVsaW5nXFNjaGVkdWxpbmdQYWdlLnJhem9y
+build_metadata.AdditionalFiles.CssScope = b-quz9h0p0x2
+
+[D:/GuardOps/src/GuardOps.Web/Components/Pages/Settings/ApplicationPreferencesPage.razor]
+build_metadata.AdditionalFiles.TargetPath = Q29tcG9uZW50c1xQYWdlc1xTZXR0aW5nc1xBcHBsaWNhdGlvblByZWZlcmVuY2VzUGFnZS5yYXpvcg==
+build_metadata.AdditionalFiles.CssScope = b-nxkpjzh4rg
+
+[D:/GuardOps/src/GuardOps.Web/Components/Pages/Settings/AuditLogsPage.razor]
+build_metadata.AdditionalFiles.TargetPath = Q29tcG9uZW50c1xQYWdlc1xTZXR0aW5nc1xBdWRpdExvZ3NQYWdlLnJhem9y
+build_metadata.AdditionalFiles.CssScope = b-yc85hzj0yz
+
+[D:/GuardOps/src/GuardOps.Web/Components/Pages/Settings/DataBackupManagementPage.razor]
+build_metadata.AdditionalFiles.TargetPath = Q29tcG9uZW50c1xQYWdlc1xTZXR0aW5nc1xEYXRhQmFja3VwTWFuYWdlbWVudFBhZ2UucmF6b3I=
+build_metadata.AdditionalFiles.CssScope = b-dv78ovw8oc
+
+[D:/GuardOps/src/GuardOps.Web/Components/Pages/Settings/RolesPermissionsPage.razor]
+build_metadata.AdditionalFiles.TargetPath = Q29tcG9uZW50c1xQYWdlc1xTZXR0aW5nc1xSb2xlc1Blcm1pc3Npb25zUGFnZS5yYXpvcg==
+build_metadata.AdditionalFiles.CssScope = b-neco2fn35n
+
+[D:/GuardOps/src/GuardOps.Web/Components/Pages/Settings/SecuritySettingsPage.razor]
+build_metadata.AdditionalFiles.TargetPath = Q29tcG9uZW50c1xQYWdlc1xTZXR0aW5nc1xTZWN1cml0eVNldHRpbmdzUGFnZS5yYXpvcg==
+build_metadata.AdditionalFiles.CssScope = b-gga0cypwhk
+
+[D:/GuardOps/src/GuardOps.Web/Components/Pages/Settings/SettingsPage.razor]
+build_metadata.AdditionalFiles.TargetPath = Q29tcG9uZW50c1xQYWdlc1xTZXR0aW5nc1xTZXR0aW5nc1BhZ2UucmF6b3I=
+build_metadata.AdditionalFiles.CssScope = b-y0nhaa0e9n
+
+[D:/GuardOps/src/GuardOps.Web/Components/Pages/Settings/SystemInformationPage.razor]
+build_metadata.AdditionalFiles.TargetPath = Q29tcG9uZW50c1xQYWdlc1xTZXR0aW5nc1xTeXN0ZW1JbmZvcm1hdGlvblBhZ2UucmF6b3I=
+build_metadata.AdditionalFiles.CssScope = b-zdq0sm3vgm
+
+[D:/GuardOps/src/GuardOps.Web/Components/Pages/Settings/UserManagementPage.razor]
+build_metadata.AdditionalFiles.TargetPath = Q29tcG9uZW50c1xQYWdlc1xTZXR0aW5nc1xVc2VyTWFuYWdlbWVudFBhZ2UucmF6b3I=
+build_metadata.AdditionalFiles.CssScope = b-ippqf4voy8
+
+[D:/GuardOps/src/GuardOps.Web/Components/Pages/Sites/SitesPage.razor]
+build_metadata.AdditionalFiles.TargetPath = Q29tcG9uZW50c1xQYWdlc1xTaXRlc1xTaXRlc1BhZ2UucmF6b3I=
+build_metadata.AdditionalFiles.CssScope = b-22awweks86
+
+[D:/GuardOps/src/GuardOps.Web/Components/Pages/Support/ContactSupportPage.razor]
+build_metadata.AdditionalFiles.TargetPath = Q29tcG9uZW50c1xQYWdlc1xTdXBwb3J0XENvbnRhY3RTdXBwb3J0UGFnZS5yYXpvcg==
+build_metadata.AdditionalFiles.CssScope = b-3avquyyzlu
+
+[D:/GuardOps/src/GuardOps.Web/Components/Pages/Support/FAQPage.razor]
+build_metadata.AdditionalFiles.TargetPath = Q29tcG9uZW50c1xQYWdlc1xTdXBwb3J0XEZBUVBhZ2UucmF6b3I=
+build_metadata.AdditionalFiles.CssScope = b-y31u5of2st
+
+[D:/GuardOps/src/GuardOps.Web/Components/Pages/Support/KnowledgeBasePage.razor]
+build_metadata.AdditionalFiles.TargetPath = Q29tcG9uZW50c1xQYWdlc1xTdXBwb3J0XEtub3dsZWRnZUJhc2VQYWdlLnJhem9y
+build_metadata.AdditionalFiles.CssScope = b-n57d59bu1q
+
+[D:/GuardOps/src/GuardOps.Web/Components/Pages/Support/SupportFeedbackPage.razor]
+build_metadata.AdditionalFiles.TargetPath = Q29tcG9uZW50c1xQYWdlc1xTdXBwb3J0XFN1cHBvcnRGZWVkYmFja1BhZ2UucmF6b3I=
+build_metadata.AdditionalFiles.CssScope = b-w4rrb9lgm2
+
+[D:/GuardOps/src/GuardOps.Web/Components/Pages/Support/SupportPage.razor]
+build_metadata.AdditionalFiles.TargetPath = Q29tcG9uZW50c1xQYWdlc1xTdXBwb3J0XFN1cHBvcnRQYWdlLnJhem9y
+build_metadata.AdditionalFiles.CssScope = b-svxhf68a34
+
+[D:/GuardOps/src/GuardOps.Web/Components/Pages/Support/SupportTicketsPage.razor]
+build_metadata.AdditionalFiles.TargetPath = Q29tcG9uZW50c1xQYWdlc1xTdXBwb3J0XFN1cHBvcnRUaWNrZXRzUGFnZS5yYXpvcg==
+build_metadata.AdditionalFiles.CssScope = b-bs5vt6x6id
+
+[D:/GuardOps/src/GuardOps.Web/Components/Pages/Support/UserGuidesPage.razor]
+build_metadata.AdditionalFiles.TargetPath = Q29tcG9uZW50c1xQYWdlc1xTdXBwb3J0XFVzZXJHdWlkZXNQYWdlLnJhem9y
+build_metadata.AdditionalFiles.CssScope = b-qiljhw0e6x
+
+[D:/GuardOps/src/GuardOps.Web/Components/Pages/Training/TrainingPage.razor]
+build_metadata.AdditionalFiles.TargetPath = Q29tcG9uZW50c1xQYWdlc1xUcmFpbmluZ1xUcmFpbmluZ1BhZ2UucmF6b3I=
+build_metadata.AdditionalFiles.CssScope = b-rntrh6j1ho

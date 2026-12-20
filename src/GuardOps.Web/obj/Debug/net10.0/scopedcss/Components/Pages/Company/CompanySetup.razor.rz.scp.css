@@ -1,0 +1,216 @@
+
+.company-page[b-uvbdmcb0v4] {
+    min-height: 100vh;
+    display: flex;
+    flex-direction: column;
+    background: #f5f7fa;
+    color: #172033;
+    font-family: Arial, Helvetica, sans-serif;
+}
+
+.company-header[b-uvbdmcb0v4] {
+    height: 72px;
+    padding: 0 40px;
+    background: #ffffff;
+    border-bottom: 1px solid #e6eaf0;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+}
+
+.brand[b-uvbdmcb0v4] {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    font-size: 21px;
+    font-weight: 700;
+    color: #172b4d;
+}
+
+.brand-logo[b-uvbdmcb0v4] {
+    width: 38px;
+    height: 38px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    background: #173b68;
+    color: #ffffff;
+    border-radius: 9px;
+    font-size: 23px;
+}
+
+.portal-label[b-uvbdmcb0v4] {
+    color: #68758a;
+    font-size: 13px;
+    font-weight: 600;
+}
+
+.company-content[b-uvbdmcb0v4] {
+    width: 100%;
+    max-width: 1100px;
+    margin: 0 auto;
+    padding: 36px 40px;
+    flex: 1;
+}
+
+.page-heading[b-uvbdmcb0v4] {
+    margin-bottom: 28px;
+}
+
+.page-heading h1[b-uvbdmcb0v4] {
+    margin: 0 0 8px;
+    font-size: 28px;
+    color: #172b4d;
+}
+
+.page-heading p[b-uvbdmcb0v4],
+.section-heading p[b-uvbdmcb0v4] {
+    margin: 0;
+    color: #758197;
+    font-size: 14px;
+}
+
+.company-card[b-uvbdmcb0v4] {
+    background: #ffffff;
+    border: 1px solid #e6eaf0;
+    border-radius: 12px;
+    padding: 30px;
+}
+
+.section-heading[b-uvbdmcb0v4] {
+    margin-bottom: 28px;
+}
+
+.section-heading h2[b-uvbdmcb0v4] {
+    margin: 0 0 8px;
+    font-size: 19px;
+    color: #243750;
+}
+
+.form-grid[b-uvbdmcb0v4] {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 22px;
+}
+
+.form-field[b-uvbdmcb0v4] {
+    display: flex;
+    flex-direction: column;
+    gap: 9px;
+}
+
+.form-field.full-width[b-uvbdmcb0v4] {
+    grid-column: 1 / -1;
+}
+
+.form-field label[b-uvbdmcb0v4] {
+    font-size: 13px;
+    font-weight: 600;
+    color: #34445b;
+}
+
+.form-field input[b-uvbdmcb0v4] {
+    width: 100%;
+    height: 44px;
+    padding: 0 13px;
+    border: 1px solid #dce2eb;
+    border-radius: 7px;
+    background: #ffffff;
+    font-size: 14px;
+    color: #243750;
+    outline: none;
+    box-sizing: border-box;
+}
+
+.form-field input:focus[b-uvbdmcb0v4] {
+    border-color: #326ba6;
+    box-shadow: 0 0 0 3px rgba(50, 107, 166, 0.10);
+}
+
+.form-field input[b-uvbdmcb0v4]::placeholder {
+    color: #a0aaba;
+}
+
+.form-actions[b-uvbdmcb0v4] {
+    display: flex;
+    justify-content: flex-end;
+    margin-top: 30px;
+}
+
+.form-actions button[b-uvbdmcb0v4] {
+    min-height: 44px;
+    padding: 0 22px;
+    border: 0;
+    border-radius: 7px;
+    background: #173b68;
+    color: #ffffff;
+    font-size: 14px;
+    font-weight: 600;
+    cursor: not-allowed;
+    opacity: 0.55;
+}
+
+.setup-note[b-uvbdmcb0v4] {
+    margin: 18px 0 0;
+    color: #8792a4;
+    font-size: 12px;
+    line-height: 1.6;
+}
+
+.company-footer[b-uvbdmcb0v4] {
+    padding: 20px 40px;
+    border-top: 1px solid #e6eaf0;
+    background: #ffffff;
+    color: #8792a4;
+    font-size: 12px;
+    text-align: center;
+}
+
+@media (max-width: 650px) {
+    .company-header[b-uvbdmcb0v4] {
+        padding: 0 18px;
+    }
+
+    .company-content[b-uvbdmcb0v4] {
+        padding: 25px 18px;
+    }
+
+    .company-card[b-uvbdmcb0v4] {
+        padding: 20px;
+    }
+
+    .form-grid[b-uvbdmcb0v4] {
+        grid-template-columns: 1fr;
+    }
+
+    .form-field.full-width[b-uvbdmcb0v4] {
+        grid-column: auto;
+    }
+
+    .form-actions button[b-uvbdmcb0v4] {
+        width: 100%;
+    }
+}
+
+.company-nav-link[b-uvbdmcb0v4] {
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+    padding: 18px;
+    border: 1px solid #e2e8f0;
+    border-radius: 10px;
+    text-decoration: none;
+    color: #0f172a;
+    background: #ffffff;
+    transition: border-color 0.2s, transform 0.2s;
+}
+
+.company-nav-link:hover[b-uvbdmcb0v4] {
+    border-color: #2563eb;
+    transform: translateY(-2px);
+}
+
+.company-nav-link span[b-uvbdmcb0v4] {
+    font-size: 13px;
+    color: #64748b;
+}

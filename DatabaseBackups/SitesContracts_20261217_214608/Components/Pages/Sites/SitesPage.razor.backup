@@ -1,0 +1,100 @@
+@attribute [Microsoft.AspNetCore.Authorization.Authorize]
+
+@page "/sites"
+
+<PageTitle>Sites & Posts | GuardOps</PageTitle>
+
+<div class="sites-page">
+
+    <header class="sites-header">
+        <div class="brand">
+            <div class="brand-logo">G</div>
+            <span>GuardOps</span>
+        </div>
+
+        <span class="portal-label">Management Portal</span>
+    </header>
+
+    <main class="sites-content">
+
+        <div class="page-heading">
+            <div>
+                <h1>Sites & Posts</h1>
+                <p>Manage client locations and security posts.</p>
+            </div>
+
+            <button class="add-site-button" type="button" disabled>
+                <span>+</span>
+                Add Site
+            </button>
+        </div>
+
+        <section class="site-summary">
+
+            <div class="summary-card">
+                <span class="summary-label">Total Sites</span>
+                <strong>—</strong>
+                <span class="summary-description">All registered locations</span>
+            </div>
+
+            <div class="summary-card">
+                <span class="summary-label">Active Sites</span>
+                <strong>—</strong>
+                <span class="summary-description">Currently operational</span>
+            </div>
+
+            <div class="summary-card">
+                <span class="summary-label">Total Security Posts</span>
+                <strong>—</strong>
+                <span class="summary-description">Across all locations</span>
+            </div>
+
+        </section>
+
+        <section class="site-list-card">
+
+            <div class="list-heading">
+                <div>
+                    <h2>Site Directory</h2>
+                    <p>View and manage your security service locations.</p>
+                </div>
+            </div>
+
+            <div class="site-table-wrapper">
+                <table class="site-table">
+                    <thead>
+                        <tr>
+                            <th>Site Name</th>
+                            <th>Client</th>
+                            <th>Address</th>
+                            <th>City</th>
+                            <th>Security Posts</th>
+                            <th>Status</th>
+                            <th>Actions</th>
+                        </tr>
+                    </thead>
+
+                    <tbody>
+                        <tr>
+                            <td colspan="7" class="empty-state">
+                                <div class="empty-state-icon">📍</div>
+                                <strong>No sites yet</strong>
+                                <p>
+                                    Security locations will appear here
+                                    after they are added.
+                                </p>
+                            </td>
+                        </tr>
+                    </tbody>
+                </table>
+            </div>
+
+        </section>
+
+    </main>
+
+    <footer class="sites-footer">
+        GuardOps &copy; @DateTime.Now.Year
+    </footer>
+
+</div>

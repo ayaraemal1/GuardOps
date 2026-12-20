@@ -1,0 +1,510 @@
+@page "/training"
+@attribute [Microsoft.AspNetCore.Authorization.Authorize]
+@using GuardOps.Web.Data
+@using GuardOps.Web.Models
+@using GuardOps.Web.Security.Authorization
+@using GuardOps.Web.Security.Permissions
+@using Microsoft.AspNetCore.Components.Authorization
+@using Microsoft.EntityFrameworkCore
+@inject ApplicationDbContext Db
+@inject AuthenticationStateProvider AuthenticationStateProvider
+@inject ICompanyPermissionService PermissionService
+
+<PageTitle>Training & Certifications | GuardOps</PageTitle>
+
+<div class="container-fluid py-4">
+    <div class="d-flex justify-content-between align-items-center flex-wrap gap-3 mb-4">
+        <div>
+            <div class="text-uppercase text-secondary small fw-semibold">Workforce Management</div>
+            <h1 class="h3 mb-1">Training & Certifications</h1>
+            <p class="text-secondary mb-0">Manage employee training, certificates, and renewal deadlines.</p>
+        </div>
+        <button class="btn btn-primary" @onclick="RefreshAsync">Refresh records</button>
+    </div>
+
+    @if (!string.IsNullOrWhiteSpace(Message))
+    {
+        <div class="alert @(IsError ? "alert-danger" : "alert-success")" role="alert">@Message</div>
+    }
+
+    @if (Loading)
+    {
+        <div class="text-secondary py-4">Loading training information...</div>
+    }
+    else if (!CanView)
+    {
+        <div class="alert alert-warning">You do not have permission to view training records for this company.</div>
+    }
+    else
+    {
+        <div class="row g-3 mb-4">
+            <div class="col-6 col-xl-3">
+                <div class="card h-100"><div class="card-body">
+                    <div class="text-secondary small">Training courses</div>
+                    <div class="fs-3 fw-bold">@Courses.Count</div>
+                </div></div>
+            </div>
+            <div class="col-6 col-xl-3">
+                <div class="card h-100"><div class="card-body">
+                    <div class="text-secondary small">Completed records</div>
+                    <div class="fs-3 fw-bold text-success">@Records.Count(x => x.Status == "Completed" && (!x.ExpirationDate.HasValue || x.ExpirationDate.Value.Date >= DateTime.Today))</div>
+                </div></div>
+            </div>
+            <div class="col-6 col-xl-3">
+                <div class="card h-100"><div class="card-body">
+                    <div class="text-secondary small">Expiring within 30 days</div>
+                    <div class="fs-3 fw-bold text-warning">@Records.Count(IsExpiringSoon)</div>
+                </div></div>
+            </div>
+            <div class="col-6 col-xl-3">
+                <div class="card h-100"><div class="card-body">
+                    <div class="text-secondary small">Expired certifications</div>
+                    <div class="fs-3 fw-bold text-danger">@Records.Count(IsExpired)</div>
+                </div></div>
+            </div>
+        </div>
+
+        <div class="row g-4 mb-4">
+            @if (CanCreate)
+            {
+                <div class="col-12 col-xl-5">
+                    <div class="card h-100">
+                        <div class="card-header fw-semibold">Add training course</div>
+                        <div class="card-body">
+                            <div class="mb-3">
+                                <label class="form-label">Course code *</label>
+                                <input class="form-control" @bind="CourseCode" maxlength="30" placeholder="e.g. CPR-01" />
+                            </div>
+                            <div class="mb-3">
+                                <label class="form-label">Course name *</label>
+                                <input class="form-control" @bind="CourseName" maxlength="200" placeholder="CPR / First Aid" />
+                            </div>
+                            <div class="mb-3">
+                                <label class="form-label">Category</label>
+                                <input class="form-control" @bind="CourseCategory" maxlength="100" />
+                            </div>
+                            <div class="mb-3">
+                                <label class="form-label">Certificate validity (months)</label>
+                                <input type="number" min="1" max="600" class="form-control" @bind="ValidityMonths" />
+                                <div class="form-text">Leave blank if the course does not expire.</div>
+                            </div>
+                            <div class="form-check mb-3">
+                                <input class="form-check-input" type="checkbox" @bind="IsMandatory" id="mandatoryCourse" />
+                                <label class="form-check-label" for="mandatoryCourse">Mandatory training</label>
+                            </div>
+                            <button class="btn btn-primary" @onclick="CreateCourseAsync" disabled="@Saving">Save course</button>
+                        </div>
+                    </div>
+                </div>
+            }
+
+            @if (CanCreate)
+            {
+                <div class="col-12 col-xl-7">
+                    <div class="card h-100">
+                        <div class="card-header fw-semibold">Record employee training</div>
+                        <div class="card-body">
+                            @if (Employees.Count == 0 || Courses.Count == 0)
+                            {
+                                <div class="alert alert-info mb-0">Add at least one employee and one training course before recording completion.</div>
+                            }
+                            else
+                            {
+                                <div class="row g-3">
+                                    <div class="col-md-6">
+                                        <label class="form-label">Employee *</label>
+                                        <select class="form-select" @bind="SelectedEmployeeId">
+                                            <option value="">Select employee</option>
+                                            @foreach (var employee in Employees)
+                                            {
+                                                <option value="@employee.Id">@employee.EmployeeNumber — @employee.FirstName @employee.LastName</option>
+                                            }
+                                        </select>
+                                    </div>
+                                    <div class="col-md-6">
+                                        <label class="form-label">Training course *</label>
+                                        <select class="form-select" @bind="SelectedCourseId">
+                                            <option value="">Select course</option>
+                                            @foreach (var course in Courses.Where(x => x.IsActive))
+                                            {
+                                                <option value="@course.Id">@course.Name (@course.Code)</option>
+                                            }
+                                        </select>
+                                    </div>
+                                    <div class="col-md-6">
+                                        <label class="form-label">Completion date *</label>
+                                        <input type="date" class="form-control" value="@CompletionDateText" @onchange="e => CompletionDateText = e.Value?.ToString() ?? string.Empty" />
+                                    </div>
+                                    <div class="col-md-6">
+                                        <label class="form-label">Expiration date</label>
+                                        <input type="date" class="form-control" value="@ExpirationDateText" @onchange="e => ExpirationDateText = e.Value?.ToString() ?? string.Empty" />
+                                    </div>
+                                    <div class="col-md-6">
+                                        <label class="form-label">Certificate number</label>
+                                        <input class="form-control" @bind="CertificateNumber" maxlength="150" />
+                                    </div>
+                                    <div class="col-12">
+                                        <label class="form-label">Notes</label>
+                                        <textarea class="form-control" rows="2" @bind="RecordNotes" maxlength="1000"></textarea>
+                                    </div>
+                                </div>
+                                <button class="btn btn-primary mt-3" @onclick="CreateRecordAsync" disabled="@Saving">Save training record</button>
+                            }
+                        </div>
+                    </div>
+                </div>
+            }
+        </div>
+
+        <div class="card mb-4">
+            <div class="card-header d-flex justify-content-between align-items-center flex-wrap gap-2">
+                <strong>Employee training records</strong>
+                <input class="form-control" style="max-width:280px" placeholder="Search employee or course..." @bind="SearchText" @bind:event="oninput" />
+            </div>
+            <div class="table-responsive">
+                <table class="table table-hover align-middle mb-0">
+                    <thead class="table-light">
+                        <tr>
+                            <th>Employee</th><th>Course</th><th>Certificate</th>
+                            <th>Completed</th><th>Expires</th><th>Status</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        @foreach (var item in FilteredRecords)
+                        {
+                            <tr>
+                                <td>@item.EmployeeName <div class="small text-secondary">@item.EmployeeNumber</div></td>
+                                <td>@item.CourseName <div class="small text-secondary">@item.CourseCode</div></td>
+                                <td>@(string.IsNullOrWhiteSpace(item.CertificateNumber) ? "—" : item.CertificateNumber)</td>
+                                <td>@item.CompletionDate.ToString("MMM dd, yyyy")</td>
+                                <td>@(item.ExpirationDate?.ToString("MMM dd, yyyy") ?? "No expiry")</td>
+                                <td>
+                                    @if (item.Status == "Completed" && item.ExpirationDate.HasValue && item.ExpirationDate.Value.Date < DateTime.Today)
+                                    {
+                                        <span class="badge bg-danger">Expired</span>
+                                    }
+                                    else if (item.Status == "Completed" && IsExpiringSoon(item.ExpirationDate))
+                                    {
+                                        <span class="badge bg-warning text-dark">Expiring soon</span>
+                                    }
+                                    else
+                                    {
+                                        <span class="badge @(item.Status == "Completed" ? "bg-success" : "bg-secondary")">@item.Status</span>
+                                    }
+                                </td>
+                            </tr>
+                        }
+                        @if (FilteredRecords.Count == 0)
+                        {
+                            <tr><td colspan="6" class="text-center text-secondary py-5">No training records found.</td></tr>
+                        }
+                    </tbody>
+                </table>
+            </div>
+        </div>
+
+        <div class="card">
+            <div class="card-header fw-semibold">Training course catalog</div>
+            <div class="table-responsive">
+                <table class="table table-hover align-middle mb-0">
+                    <thead class="table-light"><tr><th>Code</th><th>Course</th><th>Category</th><th>Validity</th><th>Mandatory</th><th>Active</th></tr></thead>
+                    <tbody>
+                        @foreach (var course in Courses)
+                        {
+                            <tr>
+                                <td>@course.Code</td><td>@course.Name</td><td>@course.Category</td>
+                                <td>@(course.ValidityMonths.HasValue ? $"{course.ValidityMonths} months" : "No expiry")</td>
+                                <td>@(course.IsMandatory ? "Yes" : "No")</td>
+                                <td>@(course.IsActive ? "Active" : "Inactive")</td>
+                            </tr>
+                        }
+                        @if (Courses.Count == 0)
+                        {
+                            <tr><td colspan="6" class="text-center text-secondary py-4">No training courses created yet.</td></tr>
+                        }
+                    </tbody>
+                </table>
+            </div>
+        </div>
+    }
+</div>
+
+@code {
+    private Guid CompanyId;
+    private bool Loading = true;
+    private bool Saving;
+    private bool CanView;
+    private bool CanCreate;
+    private string? Message;
+    private bool IsError;
+
+    private List<TrainingCourse> Courses = new();
+    private List<Employee> Employees = new();
+    private List<RecordRow> Records = new();
+
+    private string CourseCode = "";
+    private string CourseName = "";
+    private string CourseCategory = "General";
+    private int? ValidityMonths;
+    private bool IsMandatory;
+
+    private Guid? SelectedEmployeeId;
+    private Guid? SelectedCourseId;
+    private string CompletionDateText = DateTime.Today.ToString("yyyy-MM-dd");
+    private string ExpirationDateText = "";
+    private string CertificateNumber = "";
+    private string RecordNotes = "";
+    private string SearchText = "";
+
+    private List<RecordRow> FilteredRecords => Records
+        .Where(x => string.IsNullOrWhiteSpace(SearchText) ||
+            x.EmployeeName.Contains(SearchText, StringComparison.OrdinalIgnoreCase) ||
+            x.EmployeeNumber.Contains(SearchText, StringComparison.OrdinalIgnoreCase) ||
+            x.CourseName.Contains(SearchText, StringComparison.OrdinalIgnoreCase) ||
+            (x.CertificateNumber ?? "").Contains(SearchText, StringComparison.OrdinalIgnoreCase))
+        .ToList();
+
+    protected override async Task OnInitializedAsync()
+    {
+        try
+        {
+            var state = await AuthenticationStateProvider.GetAuthenticationStateAsync();
+            var user = state.User;
+
+            if (user.IsInRole("PlatformAdministrator"))
+            {
+                CompanyId = await Db.Companies
+                    .OrderBy(x => x.Name)
+                    .Select(x => x.Id)
+                    .FirstOrDefaultAsync();
+            }
+            else
+            {
+                var userIdText = user.FindFirst(System.Security.Claims.ClaimTypes.NameIdentifier)?.Value;
+                if (Guid.TryParse(userIdText, out var userId))
+                {
+                    CompanyId = await Db.CompanyMemberships
+                        .Where(x => x.UserId == userId && x.IsActive)
+                        .OrderBy(x => x.CreatedAtUtc)
+                        .Select(x => x.CompanyId)
+                        .FirstOrDefaultAsync();
+                }
+            }
+
+            if (CompanyId == Guid.Empty)
+            {
+                Message = "No active company membership was found.";
+                IsError = true;
+                return;
+            }
+
+            CanView = await PermissionService.HasPermissionAsync(user, CompanyId, CompanyPermissions.TrainingView);
+            CanCreate = await PermissionService.HasPermissionAsync(user, CompanyId, CompanyPermissions.TrainingCreate);
+
+            if (CanView)
+                await LoadDataAsync();
+        }
+        catch (Exception ex)
+        {
+            Message = "Unable to load training information: " + ex.Message;
+            IsError = true;
+        }
+        finally
+        {
+            Loading = false;
+        }
+    }
+
+    private async Task LoadDataAsync()
+    {
+        Courses = await Db.TrainingCourses.AsNoTracking()
+            .Where(x => x.CompanyId == CompanyId)
+            .OrderBy(x => x.Name).ToListAsync();
+
+        Employees = await Db.Set<Employee>().AsNoTracking()
+            .Where(x => x.CompanyId == CompanyId)
+            .OrderBy(x => x.EmployeeNumber).ToListAsync();
+
+        Records = await (
+            from record in Db.EmployeeTrainingRecords.AsNoTracking()
+            join employee in Db.Set<Employee>().AsNoTracking()
+                on record.EmployeeId equals employee.Id
+            join course in Db.TrainingCourses.AsNoTracking()
+                on record.TrainingCourseId equals course.Id
+            where record.CompanyId == CompanyId
+                && employee.CompanyId == CompanyId
+                && course.CompanyId == CompanyId
+            orderby record.CompletionDate descending
+            select new RecordRow
+            {
+                EmployeeName = employee.FirstName + " " + employee.LastName,
+                EmployeeNumber = employee.EmployeeNumber,
+                CourseName = course.Name,
+                CourseCode = course.Code,
+                CertificateNumber = record.CertificateNumber,
+                CompletionDate = record.CompletionDate,
+                ExpirationDate = record.ExpirationDate,
+                Status = record.Status
+            }).ToListAsync();
+    }
+
+    private async Task CreateCourseAsync()
+    {
+        if (!CanCreate || Saving) return;
+
+        if (string.IsNullOrWhiteSpace(CourseCode) || string.IsNullOrWhiteSpace(CourseName))
+        {
+            SetMessage("Course code and course name are required.", true);
+            return;
+        }
+
+        if (ValidityMonths is <= 0 or > 600)
+        {
+            SetMessage("Validity must be between 1 and 600 months, or left blank.", true);
+            return;
+        }
+
+        Saving = true;
+        try
+        {
+            var code = CourseCode.Trim().ToUpperInvariant();
+            if (await Db.TrainingCourses.AnyAsync(x => x.CompanyId == CompanyId && x.Code == code))
+            {
+                SetMessage("That course code already exists in this company.", true);
+                return;
+            }
+
+            Db.TrainingCourses.Add(new TrainingCourse
+            {
+                CompanyId = CompanyId,
+                Code = code,
+                Name = CourseName.Trim(),
+                Category = string.IsNullOrWhiteSpace(CourseCategory) ? "General" : CourseCategory.Trim(),
+                ValidityMonths = ValidityMonths,
+                IsMandatory = IsMandatory
+            });
+
+            await Db.SaveChangesAsync();
+            CourseCode = "";
+            CourseName = "";
+            ValidityMonths = null;
+            IsMandatory = false;
+            await LoadDataAsync();
+            SetMessage("Training course created successfully.", false);
+        }
+        catch (Exception ex) { SetMessage("Could not create course: " + ex.Message, true); }
+        finally { Saving = false; }
+    }
+
+    private async Task CreateRecordAsync()
+    {
+        if (!CanCreate || Saving) return;
+
+        if (!SelectedEmployeeId.HasValue || !SelectedCourseId.HasValue)
+        {
+            SetMessage("Select an employee and a training course.", true);
+            return;
+        }
+
+        if (!DateTime.TryParse(CompletionDateText, out var completed))
+        {
+            SetMessage("Enter a valid completion date.", true);
+            return;
+        }
+
+        DateTime? expires = null;
+        if (!string.IsNullOrWhiteSpace(ExpirationDateText))
+        {
+            if (!DateTime.TryParse(ExpirationDateText, out var expiry))
+            {
+                SetMessage("Enter a valid expiration date.", true);
+                return;
+            }
+            expires = expiry.Date;
+            if (expires.Value < completed.Date)
+            {
+                SetMessage("Expiration date cannot be before completion date.", true);
+                return;
+            }
+        }
+        else
+        {
+            var course = Courses.FirstOrDefault(x => x.Id == SelectedCourseId.Value);
+            if (course?.ValidityMonths is int months)
+                expires = completed.Date.AddMonths(months);
+        }
+
+        Saving = true;
+        try
+        {
+            var employeeExists = await Db.Set<Employee>().AnyAsync(
+                x => x.Id == SelectedEmployeeId.Value && x.CompanyId == CompanyId);
+            var courseExists = await Db.TrainingCourses.AnyAsync(
+                x => x.Id == SelectedCourseId.Value && x.CompanyId == CompanyId && x.IsActive);
+
+            if (!employeeExists || !courseExists)
+            {
+                SetMessage("The selected employee or course is not available in this company.", true);
+                return;
+            }
+
+            Db.EmployeeTrainingRecords.Add(new EmployeeTrainingRecord
+            {
+                CompanyId = CompanyId,
+                EmployeeId = SelectedEmployeeId.Value,
+                TrainingCourseId = SelectedCourseId.Value,
+                CompletionDate = completed.Date,
+                ExpirationDate = expires,
+                CertificateNumber = string.IsNullOrWhiteSpace(CertificateNumber) ? null : CertificateNumber.Trim(),
+                Notes = string.IsNullOrWhiteSpace(RecordNotes) ? null : RecordNotes.Trim(),
+                Status = "Completed"
+            });
+
+            await Db.SaveChangesAsync();
+            SelectedEmployeeId = null;
+            SelectedCourseId = null;
+            CertificateNumber = "";
+            RecordNotes = "";
+            ExpirationDateText = "";
+            CompletionDateText = DateTime.Today.ToString("yyyy-MM-dd");
+            await LoadDataAsync();
+            SetMessage("Employee training record saved successfully.", false);
+        }
+        catch (Exception ex) { SetMessage("Could not save training record: " + ex.Message, true); }
+        finally { Saving = false; }
+    }
+
+    private async Task RefreshAsync()
+    {
+        if (CanView) await LoadDataAsync();
+    }
+
+    private bool IsExpired(RecordRow x) =>
+        x.Status == "Completed" && x.ExpirationDate.HasValue &&
+        x.ExpirationDate.Value.Date < DateTime.Today;
+
+    private bool IsExpiringSoon(RecordRow x) => IsExpiringSoon(x.ExpirationDate);
+
+    private bool IsExpiringSoon(DateTime? date) =>
+        date.HasValue && date.Value.Date >= DateTime.Today &&
+        date.Value.Date <= DateTime.Today.AddDays(30);
+
+    private void SetMessage(string message, bool error)
+    {
+        Message = message;
+        IsError = error;
+    }
+
+    private sealed class RecordRow
+    {
+        public string EmployeeName { get; set; } = "";
+        public string EmployeeNumber { get; set; } = "";
+        public string CourseName { get; set; } = "";
+        public string CourseCode { get; set; } = "";
+        public string? CertificateNumber { get; set; }
+        public DateTime CompletionDate { get; set; }
+        public DateTime? ExpirationDate { get; set; }
+        public string Status { get; set; } = "";
+    }
+}
+

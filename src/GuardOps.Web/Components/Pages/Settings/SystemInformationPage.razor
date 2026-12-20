@@ -1,0 +1,277 @@
+@attribute [Microsoft.AspNetCore.Authorization.Authorize]
+
+@page "/settings/system-information"
+
+<PageTitle>System Information | GuardOps</PageTitle>
+
+<div class="system-info-page">
+    <div class="page-header">
+        <div>
+            <div class="breadcrumb">
+                <span>Settings</span>
+                <span>/</span>
+                <span>System Information</span>
+            </div>
+            <h1>System Information</h1>
+            <p>View application details, platform information, system health, and service status.</p>
+        </div>
+
+        <button class="refresh-button" disabled>
+            ↻ Refresh Information
+        </button>
+    </div>
+
+    <div class="notice-panel">
+        <span class="notice-icon">ⓘ</span>
+        <div>
+            <strong>System Information Preview</strong>
+            <p>
+                System monitoring and diagnostic information will be available
+                when the GuardOps infrastructure is implemented.
+            </p>
+        </div>
+    </div>
+
+    <section class="system-overview">
+        <div class="overview-header">
+            <div>
+                <span class="product-label">APPLICATION OVERVIEW</span>
+                <h2>GuardOps</h2>
+                <p>Security Workforce & Operations Management Platform</p>
+            </div>
+            <div class="environment-status">
+                <span class="status-dot"></span>
+                Information unavailable
+            </div>
+        </div>
+
+        <div class="overview-details">
+            <div>
+                <span>Application Version</span>
+                <strong>—</strong>
+            </div>
+            <div>
+                <span>Environment</span>
+                <strong>—</strong>
+            </div>
+            <div>
+                <span>Deployment Date</span>
+                <strong>—</strong>
+            </div>
+            <div>
+                <span>Last Updated</span>
+                <strong>—</strong>
+            </div>
+        </div>
+    </section>
+
+    <div class="information-grid">
+        <section class="info-card">
+            <div class="card-heading">
+                <div class="heading-icon blue">▣</div>
+                <div>
+                    <h2>Application Details</h2>
+                    <p>General application information.</p>
+                </div>
+            </div>
+
+            <div class="detail-list">
+                <div><span>Application Name</span><strong>GuardOps</strong></div>
+                <div><span>Product Type</span><strong>SaaS Platform</strong></div>
+                <div><span>Application Framework</span><strong>ASP.NET Core / Blazor</strong></div>
+                <div><span>Runtime Version</span><strong>—</strong></div>
+                <div><span>Application Build</span><strong>—</strong></div>
+                <div><span>License Type</span><strong>—</strong></div>
+            </div>
+        </section>
+
+        <section class="info-card">
+            <div class="card-heading">
+                <div class="heading-icon purple">▤</div>
+                <div>
+                    <h2>Database Information</h2>
+                    <p>Database platform and connection status.</p>
+                </div>
+            </div>
+
+            <div class="detail-list">
+                <div><span>Database Provider</span><strong>—</strong></div>
+                <div><span>Database Version</span><strong>—</strong></div>
+                <div><span>Connection Status</span><strong>—</strong></div>
+                <div><span>Database Size</span><strong>—</strong></div>
+                <div><span>Last Migration</span><strong>—</strong></div>
+                <div><span>Last Backup</span><strong>—</strong></div>
+            </div>
+        </section>
+
+        <section class="info-card">
+            <div class="card-heading">
+                <div class="heading-icon green">◇</div>
+                <div>
+                    <h2>Infrastructure</h2>
+                    <p>Hosting and server environment.</p>
+                </div>
+            </div>
+
+            <div class="detail-list">
+                <div><span>Hosting Provider</span><strong>—</strong></div>
+                <div><span>Operating System</span><strong>—</strong></div>
+                <div><span>Server Runtime</span><strong>—</strong></div>
+                <div><span>Server Region</span><strong>—</strong></div>
+                <div><span>Storage Provider</span><strong>—</strong></div>
+                <div><span>Deployment Model</span><strong>—</strong></div>
+            </div>
+        </section>
+
+        <section class="info-card">
+            <div class="card-heading">
+                <div class="heading-icon orange">⚿</div>
+                <div>
+                    <h2>Security Information</h2>
+                    <p>Application security configuration overview.</p>
+                </div>
+            </div>
+
+            <div class="detail-list">
+                <div><span>Authentication Provider</span><strong>—</strong></div>
+                <div><span>HTTPS Status</span><strong>—</strong></div>
+                <div><span>Encryption Status</span><strong>—</strong></div>
+                <div><span>Multi-Factor Authentication</span><strong>—</strong></div>
+                <div><span>Audit Logging</span><strong>—</strong></div>
+                <div><span>Last Security Review</span><strong>—</strong></div>
+            </div>
+        </section>
+    </div>
+
+    <section class="content-card">
+        <div class="card-heading">
+            <div>
+                <h2>System Services</h2>
+                <p>Overview of major application services and their availability.</p>
+            </div>
+            <span class="planned-label">Monitoring Planned</span>
+        </div>
+
+        <div class="service-grid">
+            <div class="service-item">
+                <div class="service-indicator"></div>
+                <div>
+                    <strong>Web Application</strong>
+                    <span>—</span>
+                </div>
+            </div>
+
+            <div class="service-item">
+                <div class="service-indicator"></div>
+                <div>
+                    <strong>Database Service</strong>
+                    <span>—</span>
+                </div>
+            </div>
+
+            <div class="service-item">
+                <div class="service-indicator"></div>
+                <div>
+                    <strong>Authentication Service</strong>
+                    <span>—</span>
+                </div>
+            </div>
+
+            <div class="service-item">
+                <div class="service-indicator"></div>
+                <div>
+                    <strong>File Storage Service</strong>
+                    <span>—</span>
+                </div>
+            </div>
+
+            <div class="service-item">
+                <div class="service-indicator"></div>
+                <div>
+                    <strong>Notification Service</strong>
+                    <span>—</span>
+                </div>
+            </div>
+
+            <div class="service-item">
+                <div class="service-indicator"></div>
+                <div>
+                    <strong>Background Processing</strong>
+                    <span>—</span>
+                </div>
+            </div>
+        </div>
+    </section>
+
+    <section class="content-card">
+        <div class="card-heading">
+            <div>
+                <h2>System Diagnostics</h2>
+                <p>Technical metrics for application monitoring and troubleshooting.</p>
+            </div>
+            <button class="secondary-button" disabled>Run Diagnostics</button>
+        </div>
+
+        <div class="diagnostics-grid">
+            <div class="diagnostic-item">
+                <span>CPU Usage</span>
+                <strong>—</strong>
+                <small>Not available</small>
+            </div>
+
+            <div class="diagnostic-item">
+                <span>Memory Usage</span>
+                <strong>—</strong>
+                <small>Not available</small>
+            </div>
+
+            <div class="diagnostic-item">
+                <span>Disk Usage</span>
+                <strong>—</strong>
+                <small>Not available</small>
+            </div>
+
+            <div class="diagnostic-item">
+                <span>Application Uptime</span>
+                <strong>—</strong>
+                <small>Not available</small>
+            </div>
+
+            <div class="diagnostic-item">
+                <span>Active Sessions</span>
+                <strong>—</strong>
+                <small>Not available</small>
+            </div>
+
+            <div class="diagnostic-item">
+                <span>API Response Time</span>
+                <strong>—</strong>
+                <small>Not available</small>
+            </div>
+        </div>
+    </section>
+
+    <section class="content-card">
+        <div class="card-heading">
+            <div>
+                <h2>System Activity</h2>
+                <p>Recent system-level events and maintenance activities.</p>
+            </div>
+        </div>
+
+        <div class="empty-state">
+            <div class="empty-icon">◷</div>
+            <strong>No system activity available</strong>
+            <p>System events and maintenance records will appear here.</p>
+        </div>
+    </section>
+
+    <div class="footer-note">
+        <span>ⓘ</span>
+        <p>
+            Sensitive infrastructure information should only be visible to authorized
+            system administrators. Access to diagnostic information should be controlled
+            and recorded in the audit log.
+        </p>
+    </div>
+</div>

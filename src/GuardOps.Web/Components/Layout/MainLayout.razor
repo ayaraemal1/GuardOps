@@ -1,0 +1,126 @@
+﻿
+@using Microsoft.AspNetCore.Components
+@using Microsoft.AspNetCore.Components.Web
+@using Microsoft.AspNetCore.Components.Routing
+
+@inherits LayoutComponentBase
+
+<div class="app-shell">
+
+    @if (_isMobileMenuOpen)
+    {
+        <div class="sidebar-overlay"
+             @onclick="CloseMobileMenu"
+             aria-label="Close navigation"></div>
+    }
+
+    <NavMenu IsSidebarCollapsed="@_isSidebarCollapsed"
+             IsMobileMenuOpen="@_isMobileMenuOpen"
+             OnCloseMobileMenu="CloseMobileMenu"
+             OnToggleSidebar="ToggleSidebar" />
+
+    <div class="main-area @(_isSidebarCollapsed ? "sidebar-collapsed" : "")">
+
+        <header class="topbar">
+
+            <div class="topbar-left">
+
+                <button type="button"
+                        class="menu-toggle"
+                        @onclick="ToggleMobileMenu"
+                        aria-label="Open navigation">
+
+                    <svg viewBox="0 0 24 24" aria-hidden="true">
+                        <path d="M4 6h16M4 12h16M4 18h16" />
+                    </svg>
+                </button>
+
+                <button type="button"
+                        class="collapse-toggle"
+                        @onclick="ToggleSidebar"
+                        aria-label="Toggle sidebar">
+
+                    <svg viewBox="0 0 24 24" aria-hidden="true">
+                        <path d="M4 5h16v14H4zM9 5v14m5-9 3 2-3 2" />
+                    </svg>
+                </button>
+
+                <div class="topbar-divider"></div>
+
+                <div class="breadcrumb">
+                    <span class="breadcrumb-home">GuardOps</span>
+                    <span class="breadcrumb-separator">/</span>
+                    <span class="breadcrumb-current">Workspace</span>
+                </div>
+
+            </div>
+
+            <div class="topbar-right">
+
+                <NavLink href="/notifications"
+                         class="topbar-icon-button"
+                         aria-label="Notifications">
+
+                    <svg viewBox="0 0 24 24" aria-hidden="true">
+                        <path d="M18 8a6 6 0 0 0-12 0c0 7-3 7-3 9h18c0-2-3-2-3-9" />
+                        <path d="M10 21h4" />
+                    </svg>
+                </NavLink>
+
+                <div class="topbar-divider"></div>
+
+                <div class="account-profile">
+                    <div class="account-avatar">G</div>
+
+                    <div class="account-info">
+                        <span class="account-name">Workspace</span>
+                        <small>Account</small>
+                    </div>
+                </div>
+
+                <form method="post"
+                      action="/account/logout"
+                      class="logout-form">
+
+                    <AntiforgeryToken />
+
+                    <button type="submit" class="logout-button">
+                        <svg viewBox="0 0 24 24" aria-hidden="true">
+                            <path d="M10 17l5-5-5-5M15 12H3" />
+                            <path d="M12 3h6a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2h-6" />
+                        </svg>
+                        <span>Sign Out</span>
+                    </button>
+                </form>
+
+            </div>
+
+        </header>
+
+        <main class="page-content">
+            @Body
+        </main>
+
+    </div>
+
+</div>
+
+@code {
+    private bool _isSidebarCollapsed;
+    private bool _isMobileMenuOpen;
+
+    private void ToggleSidebar()
+    {
+        _isSidebarCollapsed = !_isSidebarCollapsed;
+    }
+
+    private void ToggleMobileMenu()
+    {
+        _isMobileMenuOpen = !_isMobileMenuOpen;
+    }
+
+    private void CloseMobileMenu()
+    {
+        _isMobileMenuOpen = false;
+    }
+}

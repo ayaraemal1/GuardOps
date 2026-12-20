@@ -1,0 +1,478 @@
+
+@using Microsoft.AspNetCore.Components
+@using Microsoft.AspNetCore.Components.Routing
+@inject NavigationManager Navigation
+
+<aside class="app-sidebar @(IsSidebarCollapsed ? "collapsed" : "") @(IsMobileMenuOpen ? "mobile-open" : "")">
+
+    <div class="sidebar-brand">
+        <a href="/" class="brand-link" aria-label="GuardOps Dashboard">
+            <div class="brand-logo">
+                <svg viewBox="0 0 48 48" aria-hidden="true">
+                    <path d="M24 3 42 10v12c0 11-7.5 19-18 23C13.5 41 6 33 6 22V10L24 3Z" />
+                    <path d="m15 24 6 6 13-14" />
+                </svg>
+            </div>
+
+            <div class="brand-text">
+                <span class="brand-name">GuardOps</span>
+                <span class="brand-subtitle">WORKFORCE MANAGEMENT</span>
+            </div>
+        </a>
+
+        <button type="button"
+                class="sidebar-collapse-button"
+                @onclick="OnToggleSidebar"
+                aria-label="Collapse or expand sidebar"
+                title="Collapse or expand sidebar">
+            <svg viewBox="0 0 24 24" aria-hidden="true">
+                <path d="m15 18-6-6 6-6" />
+            </svg>
+        </button>
+
+        <button type="button"
+                class="mobile-close-button"
+                @onclick="OnCloseMobileMenu"
+                aria-label="Close navigation">
+            <svg viewBox="0 0 24 24" aria-hidden="true">
+                <path d="m18 6-12 12M6 6l12 12" />
+            </svg>
+        </button>
+    </div>
+
+    <div class="sidebar-content">
+
+        @* DASHBOARD *@
+        <div class="navigation-group dashboard-group">
+            <NavLink href="/"
+                     Match="NavLinkMatch.All"
+                     class="navigation-link dashboard-link"
+                     @onclick="OnCloseMobileMenu">
+
+                <span class="nav-icon">
+                    <svg viewBox="0 0 24 24">
+                        <rect x="3" y="3" width="8" height="8" rx="1.5" />
+                        <rect x="13" y="3" width="8" height="5" rx="1.5" />
+                        <rect x="13" y="10" width="8" height="11" rx="1.5" />
+                        <rect x="3" y="13" width="8" height="8" rx="1.5" />
+                    </svg>
+                </span>
+
+                <span class="nav-label">Dashboard</span>
+            </NavLink>
+        </div>
+
+        @* COMPANY *@
+        <div class="navigation-group @(IsExpanded("Company") ? "expanded" : "")">
+
+            <button type="button"
+                    class="navigation-link navigation-parent"
+                    @onclick='() => HandleGroupClick("Company", "/company")'
+                    aria-expanded="@IsExpanded("Company")">
+
+                <span class="nav-icon">
+                    <svg viewBox="0 0 24 24">
+                        <rect x="3" y="7" width="12" height="14" rx="1.5" />
+                        <path d="M7 7V3h10v4M7 11h2m-2 4h2m-2 4h2m4-8h2m-2 4h2m-2 4h2m1-8h4v10h-4" />
+                    </svg>
+                </span>
+
+                <span class="nav-label">Company</span>
+
+                <span class="nav-chevron">
+                    <svg viewBox="0 0 24 24">
+                        <path d="m6 9 6 6 6-6" />
+                    </svg>
+                </span>
+            </button>
+
+            <div class="submenu">
+                <NavLink href="/company-setup"
+                         class="submenu-link"
+                         @onclick="OnCloseMobileMenu">
+                    Company Registration
+                </NavLink>
+
+                <NavLink href="/company-setup/contacts"
+                         class="submenu-link"
+                         @onclick="OnCloseMobileMenu">
+                    Company Contact
+                </NavLink>
+
+                <NavLink href="/company-setup/legal"
+                         class="submenu-link"
+                         @onclick="OnCloseMobileMenu">
+                    Legal Information
+                </NavLink>
+
+                <NavLink href="/company-setup/profile"
+                         class="submenu-link"
+                         @onclick="OnCloseMobileMenu">
+                    Company Profile
+                </NavLink>
+
+                <NavLink href="/company-setup/business"
+                         class="submenu-link"
+                         @onclick="OnCloseMobileMenu">
+                    Business Information
+                </NavLink>
+
+                <NavLink href="/company-setup/configuration"
+                         class="submenu-link"
+                         @onclick="OnCloseMobileMenu">
+                    Company Configuration
+                </NavLink>
+            </div>
+        </div>
+
+        @* CLIENTS *@
+        <div class="navigation-group @(IsExpanded("Clients") ? "expanded" : "")">
+
+            <button type="button"
+                    class="navigation-link navigation-parent"
+                    @onclick='() => HandleGroupClick("Clients", "/clients")'
+                    aria-expanded="@IsExpanded("Clients")">
+
+                <span class="nav-icon">
+                    <svg viewBox="0 0 24 24">
+                        <path d="M16 21v-2a4 4 0 0 0-4-4H7a4 4 0 0 0-4 4v2" />
+                        <circle cx="9.5" cy="7" r="4" />
+                        <path d="M20 21v-2a4 4 0 0 0-3-3.87M16 3.13a4 4 0 0 1 0 7.75" />
+                    </svg>
+                </span>
+
+                <span class="nav-label">Clients</span>
+
+                <span class="nav-chevron">
+                    <svg viewBox="0 0 24 24">
+                        <path d="m6 9 6 6 6-6" />
+                    </svg>
+                </span>
+            </button>
+
+            <div class="submenu">
+                <NavLink href="/clients"
+                         class="submenu-link"
+                         @onclick="OnCloseMobileMenu">
+                    Client List
+                </NavLink>
+            </div>
+        </div>
+
+        @* SITES *@
+        <div class="navigation-group @(IsExpanded("Sites") ? "expanded" : "")">
+
+            <button type="button"
+                    class="navigation-link navigation-parent"
+                    @onclick='() => HandleGroupClick("Sites", "/sites")'
+                    aria-expanded="@IsExpanded("Sites")">
+
+                <span class="nav-icon">
+                    <svg viewBox="0 0 24 24">
+                        <path d="M20 10c0 5-8 12-8 12S4 15 4 10a8 8 0 1 1 16 0Z" />
+                        <circle cx="12" cy="10" r="2.5" />
+                    </svg>
+                </span>
+
+                <span class="nav-label">Sites &amp; Posts</span>
+
+                <span class="nav-chevron">
+                    <svg viewBox="0 0 24 24">
+                        <path d="m6 9 6 6 6-6" />
+                    </svg>
+                </span>
+            </button>
+
+            <div class="submenu">
+                <NavLink href="/sites"
+                         class="submenu-link"
+                         @onclick="OnCloseMobileMenu">
+                    Site List
+                </NavLink>
+            </div>
+        </div>
+
+        @* CONTRACTS *@
+        <div class="navigation-group @(IsExpanded("Contracts") ? "expanded" : "")">
+
+            <button type="button"
+                    class="navigation-link navigation-parent"
+                    @onclick='() => HandleGroupClick("Contracts", "/contracts")'
+                    aria-expanded="@IsExpanded("Contracts")">
+
+                <span class="nav-icon">
+                    <svg viewBox="0 0 24 24">
+                        <path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8Z" />
+                        <path d="M14 2v6h6M8 13h8M8 17h8" />
+                    </svg>
+                </span>
+
+                <span class="nav-label">Contracts</span>
+
+                <span class="nav-chevron">
+                    <svg viewBox="0 0 24 24">
+                        <path d="m6 9 6 6 6-6" />
+                    </svg>
+                </span>
+            </button>
+
+            <div class="submenu">
+                <NavLink href="/contracts"
+                         class="submenu-link"
+                         @onclick="OnCloseMobileMenu">
+                    Contract List
+                </NavLink>
+            </div>
+        </div>
+
+        @* OPERATIONS *@
+        <div class="navigation-group @(IsExpanded("Operations") ? "expanded" : "")">
+
+            <button type="button"
+                    class="navigation-link navigation-parent"
+                    @onclick='() => HandleGroupClick("Operations", "/scheduling")'
+                    aria-expanded="@IsExpanded("Operations")">
+
+                <span class="nav-icon">
+                    <svg viewBox="0 0 24 24">
+                        <rect x="3" y="4" width="18" height="17" rx="2" />
+                        <path d="M8 2v4m8-4v4M3 10h18M8 14h3m-3 3h7" />
+                    </svg>
+                </span>
+
+                <span class="nav-label">Operations</span>
+
+                <span class="nav-chevron">
+                    <svg viewBox="0 0 24 24">
+                        <path d="m6 9 6 6 6-6" />
+                    </svg>
+                </span>
+            </button>
+
+            <div class="submenu">
+                <NavLink href="/scheduling" class="submenu-link" @onclick="OnCloseMobileMenu">Scheduling</NavLink>
+                <NavLink href="/attendance" class="submenu-link" @onclick="OnCloseMobileMenu">Attendance</NavLink>
+                <NavLink href="/daily-reports" class="submenu-link" @onclick="OnCloseMobileMenu">Daily Reports</NavLink>
+                <NavLink href="/incidents" class="submenu-link" @onclick="OnCloseMobileMenu">Incident Management</NavLink>
+                <NavLink href="/patrols" class="submenu-link" @onclick="OnCloseMobileMenu">Patrol Management</NavLink>
+            </div>
+        </div>
+
+        @* WORKFORCE *@
+        <div class="navigation-group @(IsExpanded("Workforce") ? "expanded" : "")">
+
+            <button type="button"
+                    class="navigation-link navigation-parent"
+                    @onclick='() => HandleGroupClick("Workforce", "/employees")'
+                    aria-expanded="@IsExpanded("Workforce")">
+
+                <span class="nav-icon">
+                    <svg viewBox="0 0 24 24">
+                        <path d="M16 21v-2a4 4 0 0 0-4-4H7a4 4 0 0 0-4 4v2" />
+                        <circle cx="9.5" cy="7" r="4" />
+                        <path d="M20 21v-2a4 4 0 0 0-3-3.87M16 3.13a4 4 0 0 1 0 7.75" />
+                    </svg>
+                </span>
+
+                <span class="nav-label">Workforce</span>
+
+                <span class="nav-chevron">
+                    <svg viewBox="0 0 24 24">
+                        <path d="m6 9 6 6 6-6" />
+                    </svg>
+                </span>
+            </button>
+
+            <div class="submenu">
+                <NavLink href="/employees" class="submenu-link" @onclick="OnCloseMobileMenu">Employees</NavLink>
+                <NavLink href="/hr" class="submenu-link" @onclick="OnCloseMobileMenu">HR Management</NavLink>
+                <NavLink href="/training" class="submenu-link" @onclick="OnCloseMobileMenu">Training &amp; Certifications</NavLink>
+            </div>
+        </div>
+
+        @* FINANCE *@
+        <div class="navigation-group @(IsExpanded("Finance") ? "expanded" : "")">
+
+            <button type="button"
+                    class="navigation-link navigation-parent"
+                    @onclick='() => HandleGroupClick("Finance", "/payroll")'
+                    aria-expanded="@IsExpanded("Finance")">
+
+                <span class="nav-icon">
+                    <svg viewBox="0 0 24 24">
+                        <rect x="3" y="5" width="18" height="15" rx="2" />
+                        <path d="M3 10h18M7 15h4" />
+                    </svg>
+                </span>
+
+                <span class="nav-label">Finance</span>
+
+                <span class="nav-chevron">
+                    <svg viewBox="0 0 24 24">
+                        <path d="m6 9 6 6 6-6" />
+                    </svg>
+                </span>
+            </button>
+
+            <div class="submenu">
+                <NavLink href="/payroll" class="submenu-link" @onclick="OnCloseMobileMenu">Payroll</NavLink>
+                <NavLink href="/invoicing" class="submenu-link" @onclick="OnCloseMobileMenu">Invoicing</NavLink>
+                <NavLink href="/expenses" class="submenu-link" @onclick="OnCloseMobileMenu">Expenses</NavLink>
+            </div>
+        </div>
+
+        @* REPORTS *@
+        <div class="navigation-group @(IsExpanded("Reports") ? "expanded" : "")">
+
+            <button type="button"
+                    class="navigation-link navigation-parent"
+                    @onclick='() => HandleGroupClick("Reports", "/reports")'
+                    aria-expanded="@IsExpanded("Reports")">
+
+                <span class="nav-icon">
+                    <svg viewBox="0 0 24 24">
+                        <path d="M4 19V5m0 14h17" />
+                        <rect x="7" y="11" width="3" height="5" rx="1" />
+                        <rect x="13" y="7" width="3" height="9" rx="1" />
+                        <rect x="19" y="3" width="3" height="13" rx="1" />
+                    </svg>
+                </span>
+
+                <span class="nav-label">Reports</span>
+
+                <span class="nav-chevron">
+                    <svg viewBox="0 0 24 24">
+                        <path d="m6 9 6 6 6-6" />
+                    </svg>
+                </span>
+            </button>
+
+            <div class="submenu">
+                <NavLink href="/reports"
+                         class="submenu-link"
+                         @onclick="OnCloseMobileMenu">
+                    Reports &amp; Analytics
+                </NavLink>
+            </div>
+        </div>
+
+        <div class="sidebar-divider"></div>
+
+        @* NOTIFICATIONS *@
+        <NavLink href="/notifications"
+                 class="navigation-link standalone-link"
+                 @onclick="OnCloseMobileMenu">
+
+            <span class="nav-icon">
+                <svg viewBox="0 0 24 24">
+                    <path d="M18 8a6 6 0 0 0-12 0c0 7-3 7-3 9h18c0-2-3-2-3-9" />
+                    <path d="M10 21h4" />
+                </svg>
+            </span>
+
+            <span class="nav-label">Notifications</span>
+        </NavLink>
+
+        @* SETTINGS *@
+        <NavLink href="/settings"
+                 class="navigation-link standalone-link"
+                 @onclick="OnCloseMobileMenu">
+
+            <span class="nav-icon">
+                <svg viewBox="0 0 24 24">
+                    <circle cx="12" cy="12" r="3" />
+                    <path d="m19.4 15 .1.1 1.4 1.1-1.4 2.4-1.7-.7a8 8 0 0 1-1.6.9l-.3 1.8h-2.8l-.3-1.8a8 8 0 0 1-1.6-.9l-1.7.7-1.4-2.4 1.4-1.1a8 8 0 0 1 0-1.9l-1.4-1.1 1.4-2.4 1.7.7a8 8 0 0 1 1.6-.9l.3-1.8h2.8l.3 1.8a8 8 0 0 1 1.6.9l1.7-.7 1.4 2.4-1.4 1.1a8 8 0 0 1-.1 1.8Z" />
+                </svg>
+            </span>
+
+            <span class="nav-label">Settings</span>
+        </NavLink>
+
+        @* SUPPORT *@
+        <NavLink href="/support"
+                 class="navigation-link standalone-link"
+                 @onclick="OnCloseMobileMenu">
+
+            <span class="nav-icon">
+                <svg viewBox="0 0 24 24">
+                    <circle cx="12" cy="12" r="9" />
+                    <path d="M9.6 9a2.5 2.5 0 1 1 4.2 1.8c-1.2 1-1.8 1.3-1.8 2.7M12 17h.01" />
+                </svg>
+            </span>
+
+            <span class="nav-label">Help &amp; Support</span>
+        </NavLink>
+
+    </div>
+
+    @* ADMINISTRATOR FOOTER *@
+    <div class="sidebar-footer">
+        <div class="profile-avatar">A</div>
+
+        <div class="profile-information">
+            <span class="profile-name">Administrator</span>
+            <span class="profile-role">Platform Administrator</span>
+        </div>
+
+        <button type="button"
+                class="profile-options"
+                aria-label="Administrator options">
+            <svg viewBox="0 0 24 24">
+                <circle cx="12" cy="5" r="1" />
+                <circle cx="12" cy="12" r="1" />
+                <circle cx="12" cy="19" r="1" />
+            </svg>
+        </button>
+    </div>
+
+</aside>
+
+@code {
+    [Parameter]
+    public bool IsSidebarCollapsed { get; set; }
+
+    [Parameter]
+    public bool IsMobileMenuOpen { get; set; }
+
+    [Parameter]
+    public EventCallback OnCloseMobileMenu { get; set; }
+
+    [Parameter]
+    public EventCallback OnToggleSidebar { get; set; }
+
+    private readonly HashSet<string> _expandedGroups =
+        new(StringComparer.OrdinalIgnoreCase)
+        {
+            "Company"
+        };
+
+    private bool IsExpanded(string group)
+    {
+        return _expandedGroups.Contains(group);
+    }
+
+    private void ToggleGroup(string group)
+    {
+        if (!_expandedGroups.Add(group))
+        {
+            _expandedGroups.Remove(group);
+        }
+    }
+
+    private async Task HandleGroupClick(string group, string route)
+    {
+        // Collapsed desktop: clicking a parent icon navigates
+        // directly to the group's main page.
+        if (IsSidebarCollapsed && !IsMobileMenuOpen)
+        {
+            Navigation.NavigateTo(route);
+            return;
+        }
+
+        // Expanded desktop and open mobile: toggle submenu.
+        ToggleGroup(group);
+
+        await Task.CompletedTask;
+    }
+}
+

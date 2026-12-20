@@ -1,0 +1,559 @@
+@page "/billing"
+@attribute [Microsoft.AspNetCore.Authorization.Authorize]
+@using System.Security.Claims
+@using Microsoft.AspNetCore.Components.Authorization
+@using Microsoft.AspNetCore.Components.Forms
+@using Microsoft.EntityFrameworkCore
+@using GuardOps.Web.Data
+@using GuardOps.Web.Models
+@using GuardOps.Web.Security.Authorization
+@using GuardOps.Web.Security.Permissions
+@inject ApplicationDbContext Db
+@inject AuthenticationStateProvider AuthenticationStateProvider
+@inject ICompanyPermissionService PermissionService
+
+<PageTitle>Invoicing & Billing</PageTitle>
+
+<div class="container-fluid py-3">
+    <div class="d-flex justify-content-between align-items-center mb-4">
+        <div>
+            <h3>Invoicing & Billing</h3>
+            <p class="text-muted mb-0">Manage client invoices, payments, and outstanding balances.</p>
+        </div>
+        <span class="badge bg-secondary">@_invoices.Count invoices</span>
+    </div>
+
+    @if (!string.IsNullOrWhiteSpace(_message))
+    {
+        <div class="alert @(_error ? "alert-danger" : "alert-success")">@_message</div>
+    }
+
+    @if (_loading)
+    {
+        <p class="text-muted">Loading billing records...</p>
+    }
+    else if (!_authorized)
+    {
+        <div class="alert alert-warning">You do not have permission to view billing records.</div>
+    }
+    else
+    {
+        <div class="row g-3 mb-4">
+            <div class="col-md-3">
+                <div class="card shadow-sm h-100"><div class="card-body">
+                    <div class="text-muted small">Total invoiced</div>
+                    <h4>@Money(_totalInvoiced)</h4>
+                </div></div>
+            </div>
+            <div class="col-md-3">
+                <div class="card shadow-sm h-100"><div class="card-body">
+                    <div class="text-muted small">Payments received</div>
+                    <h4 class="text-success">@Money(_totalPaid)</h4>
+                </div></div>
+            </div>
+            <div class="col-md-3">
+                <div class="card shadow-sm h-100"><div class="card-body">
+                    <div class="text-muted small">Outstanding balance</div>
+                    <h4 class="text-warning">@Money(_totalOutstanding)</h4>
+                </div></div>
+            </div>
+            <div class="col-md-3">
+                <div class="card shadow-sm h-100"><div class="card-body">
+                    <div class="text-muted small">Overdue invoices</div>
+                    <h4 class="text-danger">@_overdueCount</h4>
+                </div></div>
+            </div>
+        </div>
+
+        @if (_canCreate)
+        {
+            <div class="card shadow-sm mb-4">
+                <div class="card-header fw-semibold">Create Invoice</div>
+                <div class="card-body">
+                    <div class="row g-3 mb-3">
+                        <div class="col-md-4">
+                            <label class="form-label">Client ID</label>
+                            <InputText class="form-control" @bind-Value="_clientIdText"
+                                       placeholder="Enter client record GUID" />
+                        </div>
+                        <div class="col-md-4">
+                            <label class="form-label">Issue Date</label>
+                            <InputText type="date" class="form-control" @bind-Value="_issueDate" />
+                        </div>
+                        <div class="col-md-4">
+                            <label class="form-label">Due Date</label>
+                            <InputText type="date" class="form-control" @bind-Value="_dueDate" />
+                        </div>
+                    </div>
+
+                    <h6 class="mb-2">Invoice Line Items</h6>
+                    @foreach (var line in _newLines)
+                    {
+                        <div class="row g-2 mb-2 align-items-center">
+                            <div class="col-md-6">
+                                <InputText class="form-control" @bind-Value="line.Description"
+                                           placeholder="Service or product description" />
+                            </div>
+                            <div class="col-md-2">
+                                <InputNumber class="form-control" @bind-Value="line.Quantity"
+                                             min="0.001" />
+                            </div>
+                            <div class="col-md-2">
+                                <InputNumber class="form-control" @bind-Value="line.UnitPrice"
+                                             min="0" />
+                            </div>
+                            <div class="col-md-2">
+                                <button class="btn btn-outline-danger btn-sm"
+                                        disabled="@(_newLines.Count == 1)"
+                                        @onclick="() => _newLines.Remove(line)">Remove</button>
+                            </div>
+                        </div>
+                    }
+
+                    <div class="mb-3">
+                        <button class="btn btn-sm btn-outline-secondary" @onclick="AddLine">
+                            Add Line Item
+                        </button>
+                    </div>
+
+                    <div class="row g-3">
+                        <div class="col-md-3">
+                            <label class="form-label">Tax Rate (%)</label>
+                            <InputNumber class="form-control" @bind-Value="_taxRate" min="0" max="100" />
+                        </div>
+                        <div class="col-md-3">
+                            <label class="form-label">Invoice Notes</label>
+                            <InputText class="form-control" @bind-Value="_notes" />
+                        </div>
+                        <div class="col-md-6 d-flex align-items-end justify-content-between">
+                            <div>
+                                <div class="small text-muted">Estimated total</div>
+                                <h5>@Money(PreviewTotal)</h5>
+                            </div>
+                            <button class="btn btn-primary" @onclick="CreateInvoiceAsync"
+                                    disabled="@_saving">Create Invoice</button>
+                        </div>
+                    </div>
+                    <small class="text-muted d-block mt-2">
+                        Enter the client GUID from the existing client details page.
+                        Quantity and unit price are required for every line.
+                    </small>
+                </div>
+            </div>
+        }
+
+        @if (_canRecordPayment)
+        {
+            <div class="card shadow-sm mb-4">
+                <div class="card-header fw-semibold">Record Client Payment</div>
+                <div class="card-body">
+                    <div class="row g-3">
+                        <div class="col-md-4">
+                            <label class="form-label">Invoice</label>
+                            <select class="form-select" @bind="_selectedInvoiceId">
+                                <option value="">Select an outstanding invoice</option>
+                                @foreach (var invoice in OutstandingInvoices)
+                                {
+                                    <option value="@invoice.Id">
+                                        @invoice.InvoiceNumber — Balance @Money(invoice.Total - invoice.AmountPaid)
+                                    </option>
+                                }
+                            </select>
+                        </div>
+                        <div class="col-md-2">
+                            <label class="form-label">Amount</label>
+                            <InputNumber class="form-control" @bind-Value="_paymentAmount" min="0.01" />
+                        </div>
+                        <div class="col-md-2">
+                            <label class="form-label">Payment Method</label>
+                            <select class="form-select" @bind="_paymentMethod">
+                                <option>Bank Transfer</option>
+                                <option>Cash</option>
+                                <option>Check</option>
+                                <option>Credit Card</option>
+                                <option>Debit Card</option>
+                                <option>Other</option>
+                            </select>
+                        </div>
+                        <div class="col-md-2">
+                            <label class="form-label">Reference</label>
+                            <InputText class="form-control" @bind-Value="_paymentReference" />
+                        </div>
+                        <div class="col-md-2 d-flex align-items-end">
+                            <button class="btn btn-success w-100" @onclick="RecordPaymentAsync"
+                                    disabled="@_saving">Record Payment</button>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        }
+
+        <div class="card shadow-sm">
+            <div class="card-header fw-semibold">Invoice Register</div>
+            <div class="card-body">
+                <div class="row g-2 mb-3">
+                    <div class="col-md-5">
+                        <input class="form-control" placeholder="Search invoice number or client ID..."
+                               @bind="_search" @bind:event="oninput" />
+                    </div>
+                    <div class="col-md-3">
+                        <select class="form-select" @bind="_statusFilter">
+                            <option value="">All statuses</option>
+                            <option value="Issued">Issued</option>
+                            <option value="PartiallyPaid">Partially Paid</option>
+                            <option value="Paid">Paid</option>
+                            <option value="Overdue">Overdue</option>
+                        </select>
+                    </div>
+                    <div class="col-md-2">
+                        <button class="btn btn-outline-secondary w-100" @onclick="LoadAsync">Refresh</button>
+                    </div>
+                </div>
+
+                @if (!FilteredInvoices.Any())
+                {
+                    <p class="text-muted mb-0">No invoices found.</p>
+                }
+                else
+                {
+                    <div class="table-responsive">
+                        <table class="table table-hover align-middle">
+                            <thead>
+                                <tr>
+                                    <th>Invoice</th>
+                                    <th>Client</th>
+                                    <th>Issue Date</th>
+                                    <th>Due Date</th>
+                                    <th>Total</th>
+                                    <th>Paid</th>
+                                    <th>Balance</th>
+                                    <th>Status</th>
+                                    <th></th>
+                                </tr>
+                            </thead>
+                            <tbody>
+                                @foreach (var invoice in FilteredInvoices)
+                                {
+                                    <tr>
+                                        <td class="fw-semibold">@invoice.InvoiceNumber</td>
+                                        <td><small>@invoice.ClientId</small></td>
+                                        <td>@invoice.IssueDate.ToString("d")</td>
+                                        <td>@invoice.DueDate.ToString("d")</td>
+                                        <td>@Money(invoice.Total)</td>
+                                        <td class="text-success">@Money(invoice.AmountPaid)</td>
+                                        <td class="fw-semibold">@Money(invoice.Total - invoice.AmountPaid)</td>
+                                        <td>
+                                            <span class="badge @StatusClass(DisplayStatus(invoice))">
+                                                @DisplayStatus(invoice)
+                                            </span>
+                                        </td>
+                                        <td class="text-end">
+                                            @if (_canRecordPayment && invoice.Total > invoice.AmountPaid && invoice.Status != "Cancelled")
+                                            {
+                                                <button class="btn btn-sm btn-outline-success"
+                                                        @onclick="() => SelectInvoice(invoice)">
+                                                    Payment
+                                                </button>
+                                            }
+                                        </td>
+                                    </tr>
+                                }
+                            </tbody>
+                        </table>
+                    </div>
+                }
+            </div>
+        </div>
+    }
+</div>
+
+@code {
+    private Guid _companyId;
+    private Guid _userId;
+    private bool _loading = true;
+    private bool _authorized;
+    private bool _canCreate;
+    private bool _canRecordPayment;
+    private bool _saving;
+    private bool _error;
+    private string? _message;
+
+    private string _clientIdText = "";
+    private string _issueDate = DateTime.Today.ToString("yyyy-MM-dd");
+    private string _dueDate = DateTime.Today.AddDays(30).ToString("yyyy-MM-dd");
+    private string _notes = "";
+    private decimal _taxRate;
+    private string _search = "";
+    private string _statusFilter = "";
+
+    private Guid? _selectedInvoiceId;
+    private decimal _paymentAmount;
+    private string _paymentMethod = "Bank Transfer";
+    private string _paymentReference = "";
+
+    private List<BillingInvoice> _invoices = new();
+    private List<LineInput> _newLines = new() { new LineInput() };
+
+    private sealed class LineInput
+    {
+        public string Description { get; set; } = "";
+        public decimal Quantity { get; set; } = 1;
+        public decimal UnitPrice { get; set; }
+    }
+
+    private decimal PreviewSubtotal =>
+        _newLines.Sum(x => Math.Round(x.Quantity * x.UnitPrice, 2));
+
+    private decimal PreviewTotal =>
+        PreviewSubtotal + Math.Round(PreviewSubtotal * _taxRate / 100m, 2);
+
+    private decimal _totalInvoiced => _invoices.Where(x => x.Status != "Cancelled").Sum(x => x.Total);
+    private decimal _totalPaid => _invoices.Where(x => x.Status != "Cancelled").Sum(x => x.AmountPaid);
+    private decimal _totalOutstanding => _invoices.Where(x => x.Status != "Cancelled").Sum(x => Math.Max(0, x.Total - x.AmountPaid));
+    private int _overdueCount => _invoices.Count(x => DisplayStatus(x) == "Overdue");
+
+    private IEnumerable<BillingInvoice> OutstandingInvoices =>
+        _invoices.Where(x => x.Status != "Cancelled" && x.Total > x.AmountPaid);
+
+    private IEnumerable<BillingInvoice> FilteredInvoices =>
+        _invoices.Where(x =>
+            (string.IsNullOrWhiteSpace(_search) ||
+             x.InvoiceNumber.Contains(_search, StringComparison.OrdinalIgnoreCase) ||
+             x.ClientId.ToString().Contains(_search, StringComparison.OrdinalIgnoreCase)) &&
+            (string.IsNullOrWhiteSpace(_statusFilter) ||
+             DisplayStatus(x).Equals(_statusFilter, StringComparison.OrdinalIgnoreCase) ||
+             (DisplayStatus(x) == "Partially Paid" && _statusFilter == "PartiallyPaid")));
+
+    protected override async Task OnInitializedAsync()
+    {
+        try
+        {
+            var state = await AuthenticationStateProvider.GetAuthenticationStateAsync();
+            var user = state.User;
+
+            if (!Guid.TryParse(user.FindFirstValue(ClaimTypes.NameIdentifier), out _userId))
+                return;
+
+            if (user.IsInRole("PlatformAdministrator"))
+            {
+                _companyId = await Db.Companies.AsNoTracking()
+                    .Select(x => x.Id).FirstOrDefaultAsync();
+            }
+            else
+            {
+                _companyId = await Db.CompanyMemberships.AsNoTracking()
+                    .Where(x => x.UserId == _userId && x.IsActive)
+                    .Select(x => x.CompanyId).FirstOrDefaultAsync();
+            }
+
+            if (_companyId == Guid.Empty)
+                return;
+
+            _authorized = await PermissionService.HasPermissionAsync(
+                user, _companyId, CompanyPermissions.BillingView);
+
+            _canCreate = await PermissionService.HasPermissionAsync(
+                user, _companyId, CompanyPermissions.BillingCreate);
+
+            _canRecordPayment = await PermissionService.HasPermissionAsync(
+                user, _companyId, CompanyPermissions.BillingRecordPayment);
+
+            if (_authorized)
+                await LoadAsync();
+        }
+        catch (Exception ex)
+        {
+            _error = true;
+            _message = ex.Message;
+        }
+        finally
+        {
+            _loading = false;
+        }
+    }
+
+    private void AddLine() => _newLines.Add(new LineInput());
+
+    private async Task LoadAsync()
+    {
+        _invoices = await Db.BillingInvoices.AsNoTracking()
+            .Where(x => x.CompanyId == _companyId)
+            .OrderByDescending(x => x.IssueDate)
+            .Take(500)
+            .ToListAsync();
+    }
+
+    private async Task CreateInvoiceAsync()
+    {
+        if (!_canCreate || _saving)
+            return;
+
+        _saving = true;
+        _message = null;
+
+        try
+        {
+            if (!Guid.TryParse(_clientIdText, out var clientId))
+                throw new InvalidOperationException("Enter a valid client ID.");
+
+            if (!await Db.Clients.AnyAsync(x => x.Id == clientId && x.CompanyId == _companyId))
+                throw new InvalidOperationException("The client does not exist in this company.");
+
+            if (!DateTime.TryParse(_issueDate, out var issueDate) ||
+                !DateTime.TryParse(_dueDate, out var dueDate) ||
+                dueDate.Date < issueDate.Date)
+                throw new InvalidOperationException("Enter valid invoice dates. Due date cannot precede issue date.");
+
+            if (_taxRate < 0 || _taxRate > 100)
+                throw new InvalidOperationException("Tax rate must be between 0 and 100 percent.");
+
+            if (_newLines.Count == 0 ||
+                _newLines.Any(x => string.IsNullOrWhiteSpace(x.Description) ||
+                                   x.Quantity <= 0 || x.UnitPrice < 0))
+                throw new InvalidOperationException("Every invoice line needs a description, positive quantity, and non-negative unit price.");
+
+            var subtotal = Math.Round(_newLines.Sum(x => x.Quantity * x.UnitPrice), 2);
+            var tax = Math.Round(subtotal * _taxRate / 100m, 2);
+            var invoiceId = Guid.NewGuid();
+
+            var invoice = new BillingInvoice
+            {
+                Id = invoiceId,
+                CompanyId = _companyId,
+                ClientId = clientId,
+                InvoiceNumber = $"INV-{DateTime.UtcNow:yyyyMMdd}-{Guid.NewGuid().ToString("N")[..6].ToUpperInvariant()}",
+                IssueDate = issueDate.Date,
+                DueDate = dueDate.Date,
+                Status = "Issued",
+                Subtotal = subtotal,
+                TaxRate = _taxRate,
+                TaxAmount = tax,
+                Total = subtotal + tax,
+                AmountPaid = 0,
+                Notes = string.IsNullOrWhiteSpace(_notes) ? null : _notes.Trim(),
+                CreatedByUserId = _userId
+            };
+
+            var lines = _newLines.Select(x => new BillingInvoiceLine
+            {
+                CompanyId = _companyId,
+                InvoiceId = invoiceId,
+                Description = x.Description.Trim(),
+                Quantity = x.Quantity,
+                UnitPrice = x.UnitPrice,
+                LineTotal = Math.Round(x.Quantity * x.UnitPrice, 2)
+            }).ToList();
+
+            Db.BillingInvoices.Add(invoice);
+            Db.BillingInvoiceLines.AddRange(lines);
+            await Db.SaveChangesAsync();
+
+            _clientIdText = "";
+            _notes = "";
+            _taxRate = 0;
+            _newLines = new() { new LineInput() };
+            await LoadAsync();
+
+            _message = $"Invoice {invoice.InvoiceNumber} created successfully.";
+            _error = false;
+        }
+        catch (Exception ex)
+        {
+            _message = ex.Message;
+            _error = true;
+        }
+        finally
+        {
+            _saving = false;
+        }
+    }
+
+    private void SelectInvoice(BillingInvoice invoice)
+    {
+        _selectedInvoiceId = invoice.Id;
+        _paymentAmount = Math.Max(0, invoice.Total - invoice.AmountPaid);
+    }
+
+    private async Task RecordPaymentAsync()
+    {
+        if (!_canRecordPayment || _saving || !_selectedInvoiceId.HasValue)
+            return;
+
+        _saving = true;
+        _message = null;
+
+        try
+        {
+            var invoice = await Db.BillingInvoices.FirstOrDefaultAsync(
+                x => x.Id == _selectedInvoiceId.Value && x.CompanyId == _companyId);
+
+            if (invoice is null)
+                throw new InvalidOperationException("Invoice not found in this company.");
+
+            if (invoice.Status == "Cancelled")
+                throw new InvalidOperationException("Payments cannot be recorded against a cancelled invoice.");
+
+            var balance = invoice.Total - invoice.AmountPaid;
+
+            if (_paymentAmount <= 0 || _paymentAmount > balance)
+                throw new InvalidOperationException($"Payment must be greater than zero and cannot exceed the outstanding balance of {Money(balance)}.");
+
+            var payment = new BillingPayment
+            {
+                CompanyId = _companyId,
+                InvoiceId = invoice.Id,
+                Amount = _paymentAmount,
+                PaymentDate = DateTime.UtcNow,
+                PaymentMethod = _paymentMethod,
+                Reference = string.IsNullOrWhiteSpace(_paymentReference) ? null : _paymentReference.Trim(),
+                ReceivedByUserId = _userId
+            };
+
+            invoice.AmountPaid += _paymentAmount;
+            invoice.Status = invoice.AmountPaid >= invoice.Total ? "Paid" : "PartiallyPaid";
+
+            Db.BillingPayments.Add(payment);
+            await Db.SaveChangesAsync();
+
+            _selectedInvoiceId = null;
+            _paymentAmount = 0;
+            _paymentReference = "";
+            await LoadAsync();
+
+            _message = "Payment recorded successfully.";
+            _error = false;
+        }
+        catch (Exception ex)
+        {
+            _message = ex.Message;
+            _error = true;
+        }
+        finally
+        {
+            _saving = false;
+        }
+    }
+
+    private static string DisplayStatus(BillingInvoice invoice)
+    {
+        if (invoice.Status == "Paid" || invoice.Status == "Cancelled")
+            return invoice.Status;
+
+        if (invoice.DueDate.Date < DateTime.Today && invoice.Total > invoice.AmountPaid)
+            return "Overdue";
+
+        return invoice.Status == "PartiallyPaid" ? "Partially Paid" : invoice.Status;
+    }
+
+    private static string StatusClass(string status) => status switch
+    {
+        "Paid" => "bg-success",
+        "Overdue" => "bg-danger",
+        "Partially Paid" => "bg-warning text-dark",
+        "Cancelled" => "bg-secondary",
+        _ => "bg-primary"
+    };
+
+    private static string Money(decimal amount) => amount.ToString("C2");
+}
+

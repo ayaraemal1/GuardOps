@@ -1,0 +1,701 @@
+
+@page "/clients/details/{ClientId:guid}/contacts/manage"
+@attribute [Microsoft.AspNetCore.Authorization.Authorize]
+
+@using System.ComponentModel.DataAnnotations
+@using Microsoft.AspNetCore.Components.Authorization
+@using Microsoft.AspNetCore.Identity
+@using Microsoft.EntityFrameworkCore
+@using GuardOps.Web.Data
+@using GuardOps.Web.Models
+@using GuardOps.Web.Security.Authorization
+@using GuardOps.Web.Security.Permissions
+
+@inject ApplicationDbContext DbContext
+@inject UserManager<ApplicationUser> UserManager
+@inject AuthenticationStateProvider AuthenticationStateProvider
+@inject ICompanyPermissionService CompanyPermissionService
+@inject NavigationManager Navigation
+
+<PageTitle>Manage Contacts | GuardOps</PageTitle>
+
+<div class="contact-management-page">
+
+    <header class="contact-header">
+        <div class="contact-brand">
+            <div class="contact-brand-logo">G</div>
+            <span>GuardOps</span>
+        </div>
+        <span class="contact-portal-label">Management Portal</span>
+    </header>
+
+    <main class="contact-content">
+
+        <button class="back-link" type="button" @onclick="BackToClient">
+            ← Back to Client Details
+        </button>
+
+        @if (isLoading)
+        {
+            <div class="contact-message">Loading contacts...</div>
+        }
+        else if (!string.IsNullOrWhiteSpace(errorMessage))
+        {
+            <div class="contact-message error">@errorMessage</div>
+        }
+        else if (client is not null)
+        {
+            <div class="contact-page-heading">
+                <div>
+                    <h1>Contact Management</h1>
+                    <p>Manage contacts for <strong>@client.Name</strong>.</p>
+                    <span class="client-reference">@client.ClientNumber</span>
+                </div>
+
+                @if (canEdit && !showForm)
+                {
+                    <button class="primary-button" type="button" @onclick="StartAdd">
+                        + Add Contact
+                    </button>
+                }
+            </div>
+
+            @if (!string.IsNullOrWhiteSpace(successMessage))
+            {
+                <div class="success-message">@successMessage</div>
+            }
+
+            @if (showForm)
+            {
+                <section class="contact-form-card">
+                    <div class="form-heading">
+                        <div>
+                            <h2>@(editingContactId.HasValue ? "Edit Contact" : "Add Contact")</h2>
+                            <p>Enter the contact's information below.</p>
+                        </div>
+
+                        <button class="close-form-button"
+                                type="button"
+                                @onclick="CancelForm">
+                            ✕
+                        </button>
+                    </div>
+
+                    <EditForm Model="formModel" OnValidSubmit="SaveContact">
+                        <DataAnnotationsValidator />
+                        <ValidationSummary />
+
+                        <div class="form-grid">
+
+                            <div class="form-field">
+                                <label for="firstName">First Name *</label>
+                                <InputText id="firstName"
+                                           @bind-Value="formModel.FirstName"
+                                           maxlength="200" />
+                                <ValidationMessage For="@(() => formModel.FirstName)" />
+                            </div>
+
+                            <div class="form-field">
+                                <label for="lastName">Last Name</label>
+                                <InputText id="lastName"
+                                           @bind-Value="formModel.LastName"
+                                           maxlength="200" />
+                            </div>
+
+                            <div class="form-field">
+                                <label for="jobTitle">Job Title</label>
+                                <InputText id="jobTitle"
+                                           @bind-Value="formModel.JobTitle"
+                                           maxlength="150" />
+                            </div>
+
+                            <div class="form-field">
+                                <label for="email">Email Address</label>
+                                <InputText id="email"
+                                           type="email"
+                                           @bind-Value="formModel.Email"
+                                           maxlength="256" />
+                                <ValidationMessage For="@(() => formModel.Email)" />
+                            </div>
+
+                            <div class="form-field">
+                                <label for="phone">Phone Number</label>
+                                <InputText id="phone"
+                                           @bind-Value="formModel.Phone"
+                                           maxlength="30" />
+                            </div>
+
+                            <div class="form-field">
+                                <label for="mobilePhone">Mobile Number</label>
+                                <InputText id="mobilePhone"
+                                           @bind-Value="formModel.MobilePhone"
+                                           maxlength="30" />
+                            </div>
+
+                            <div class="form-field full-width">
+                                <label for="contactNotes">Notes</label>
+                                <InputTextArea id="contactNotes"
+                                               @bind-Value="formModel.Notes"
+                                               maxlength="1000" />
+                            </div>
+
+                            <div class="form-checkbox full-width">
+                                <InputCheckbox id="isPrimary"
+                                               @bind-Value="formModel.IsPrimary" />
+                                <label for="isPrimary">
+                                    Set as primary contact
+                                </label>
+                            </div>
+
+                        </div>
+
+                        <div class="form-actions">
+                            <button type="button"
+                                    class="secondary-button"
+                                    @onclick="CancelForm">
+                                Cancel
+                            </button>
+
+                            <button type="submit"
+                                    class="primary-button"
+                                    disabled="@isSaving">
+                                @(isSaving ? "Saving..." : "Save Contact")
+                            </button>
+                        </div>
+                    </EditForm>
+                </section>
+            }
+
+            <section class="contact-list-card">
+                <div class="list-heading">
+                    <div>
+                        <h2>Contacts</h2>
+                        <p>@activeContacts.Count active contact(s)</p>
+                    </div>
+                </div>
+
+                @if (!allContacts.Any())
+                {
+                    <div class="contact-empty">
+                        <div class="empty-icon">👤</div>
+                        <strong>No contacts added</strong>
+                        <p>Add the first contact for this client.</p>
+                    </div>
+                }
+                else
+                {
+                    <div class="contact-table-wrapper">
+                        <table class="contact-table">
+                            <thead>
+                                <tr>
+                                    <th>Contact</th>
+                                    <th>Email</th>
+                                    <th>Phone</th>
+                                    <th>Mobile</th>
+                                    <th>Status</th>
+                                    <th>Primary</th>
+                                    @if (canEdit)
+                                    {
+                                        <th>Actions</th>
+                                    }
+                                </tr>
+                            </thead>
+                            <tbody>
+                                @foreach (var contact in allContacts)
+                                {
+                                    <tr class="@(!contact.IsActive ? "inactive-row" : "")">
+                                        <td>
+                                            <div class="contact-person">
+                                                <strong>@contact.FirstName @contact.LastName</strong>
+                                                <span>@(contact.JobTitle ?? "—")</span>
+                                            </div>
+                                        </td>
+                                        <td>@(contact.Email ?? "—")</td>
+                                        <td>@(contact.Phone ?? "—")</td>
+                                        <td>@(contact.MobilePhone ?? "—")</td>
+                                        <td>
+                                            <span class="contact-status @(contact.IsActive ? "active" : "inactive")">
+                                                @(contact.IsActive ? "Active" : "Inactive")
+                                            </span>
+                                        </td>
+                                        <td>
+                                            @if (contact.IsPrimary && contact.IsActive)
+                                            {
+                                                <span class="primary-tag">Primary</span>
+                                            }
+                                            else
+                                            {
+                                                <span class="muted">—</span>
+                                            }
+                                        </td>
+
+                                        @if (canEdit)
+                                        {
+                                            <td>
+                                                <div class="contact-actions">
+                                                    @if (contact.IsActive)
+                                                    {
+                                                        <button type="button"
+                                                                class="action-button"
+                                                                @onclick="() => StartEdit(contact)">
+                                                            Edit
+                                                        </button>
+
+                                                        @if (!contact.IsPrimary)
+                                                        {
+                                                            <button type="button"
+                                                                    class="action-button"
+                                                                    @onclick="() => SetPrimary(contact.Id)">
+                                                                Set Primary
+                                                            </button>
+                                                        }
+
+                                                        <button type="button"
+                                                                class="action-button danger"
+                                                                @onclick="() => ChangeContactStatus(contact.Id, false)">
+                                                            Deactivate
+                                                        </button>
+                                                    }
+                                                    else
+                                                    {
+                                                        <button type="button"
+                                                                class="action-button"
+                                                                @onclick="() => ChangeContactStatus(contact.Id, true)">
+                                                            Reactivate
+                                                        </button>
+                                                    }
+                                                </div>
+                                            </td>
+                                        }
+                                    </tr>
+                                }
+                            </tbody>
+                        </table>
+                    </div>
+                }
+            </section>
+        }
+
+    </main>
+
+    <footer class="contact-footer">
+        GuardOps &copy; @DateTime.Now.Year
+    </footer>
+</div>
+
+@code {
+    [Parameter]
+    public Guid ClientId { get; set; }
+
+    private ApplicationUser? currentUser;
+    private Client? client;
+
+    private List<ClientContact> allContacts = new();
+    private List<ClientContact> activeContacts = new();
+
+    private bool isLoading = true;
+    private bool isSaving;
+    private bool isPlatformAdministrator;
+    private bool canEdit;
+    private bool showForm;
+
+    private Guid? editingContactId;
+
+    private string? errorMessage;
+    private string? successMessage;
+
+    private ContactFormModel formModel = new();
+
+    protected override async Task OnParametersSetAsync()
+    {
+        isLoading = true;
+        errorMessage = null;
+        successMessage = null;
+
+        try
+        {
+            await ResolveAccessAsync();
+
+            if (client is not null && canEdit)
+            {
+                await LoadContactsAsync();
+            }
+        }
+        catch
+        {
+            errorMessage = "Unable to load contact management.";
+        }
+        finally
+        {
+            isLoading = false;
+        }
+    }
+
+    private async Task ResolveAccessAsync()
+    {
+        var authenticationState =
+            await AuthenticationStateProvider.GetAuthenticationStateAsync();
+
+        currentUser =
+            await UserManager.GetUserAsync(authenticationState.User);
+
+        if (currentUser is null || !currentUser.IsActive)
+        {
+            errorMessage = "Your account is not active or could not be identified.";
+            return;
+        }
+
+        isPlatformAdministrator =
+            await UserManager.IsInRoleAsync(
+                currentUser,
+                GuardOpsRoles.PlatformAdministrator);
+
+        var requestedClient = await DbContext.Clients
+            .AsNoTracking()
+            .FirstOrDefaultAsync(item => item.Id == ClientId);
+
+        if (requestedClient is null)
+        {
+            errorMessage = "The requested client could not be found.";
+            return;
+        }
+
+        var companyIsActive = await DbContext.Companies
+            .AsNoTracking()
+            .AnyAsync(company =>
+                company.Id == requestedClient.CompanyId &&
+                company.IsActive);
+
+        if (!companyIsActive)
+        {
+            errorMessage = "The company associated with this client is not active.";
+            return;
+        }
+
+        if (isPlatformAdministrator)
+        {
+            canEdit = true;
+            client = requestedClient;
+            return;
+        }
+
+        var membership = await DbContext.CompanyMemberships
+            .AsNoTracking()
+            .FirstOrDefaultAsync(item =>
+                item.UserId == currentUser.Id &&
+                item.CompanyId == requestedClient.CompanyId &&
+                item.IsActive &&
+                item.Company.IsActive);
+
+        if (membership is null)
+        {
+            errorMessage = "You do not have access to this client's company.";
+            return;
+        }
+
+        var isCompanyAdministrator =
+            membership.Role == "CompanyAdministrator";
+
+        var canView =
+            await HasPermissionAsync(
+                requestedClient.CompanyId,
+                CompanyPermissions.ClientsView);
+
+        canEdit =
+            await HasPermissionAsync(
+                requestedClient.CompanyId,
+                CompanyPermissions.ClientsEdit);
+
+        if (!canView || !canEdit)
+        {
+            errorMessage = "You do not have permission to manage this client's contacts.";
+            canEdit = false;
+            return;
+        }
+
+        client = requestedClient;
+    }
+
+    private async Task<bool> HasPermissionAsync(
+        Guid companyId,
+        string permissionKey)
+    {
+        var state = await AuthenticationStateProvider.GetAuthenticationStateAsync();
+
+        return await CompanyPermissionService.HasPermissionAsync(
+            state.User,
+            companyId,
+            permissionKey);
+    }
+
+    private async Task LoadContactsAsync()
+    {
+        allContacts = await DbContext.ClientContacts
+            .AsNoTracking()
+            .Where(contact => contact.ClientId == ClientId)
+            .OrderByDescending(contact => contact.IsActive)
+            .ThenByDescending(contact => contact.IsPrimary)
+            .ThenBy(contact => contact.FirstName)
+            .ToListAsync();
+
+        activeContacts = allContacts
+            .Where(contact => contact.IsActive)
+            .ToList();
+    }
+
+    private void StartAdd()
+    {
+        formModel = new ContactFormModel();
+        editingContactId = null;
+        showForm = true;
+        errorMessage = null;
+        successMessage = null;
+    }
+
+    private void StartEdit(ClientContact contact)
+    {
+        if (!canEdit || !contact.IsActive)
+            return;
+
+        formModel = new ContactFormModel
+        {
+            FirstName = contact.FirstName,
+            LastName = contact.LastName,
+            JobTitle = contact.JobTitle,
+            Email = contact.Email,
+            Phone = contact.Phone,
+            MobilePhone = contact.MobilePhone,
+            IsPrimary = contact.IsPrimary,
+            Notes = contact.Notes
+        };
+
+        editingContactId = contact.Id;
+        showForm = true;
+        errorMessage = null;
+        successMessage = null;
+    }
+
+    private void CancelForm()
+    {
+        showForm = false;
+        editingContactId = null;
+        formModel = new ContactFormModel();
+    }
+
+    private async Task SaveContact()
+    {
+        if (!canEdit || client is null || currentUser is null || isSaving)
+            return;
+
+        isSaving = true;
+        errorMessage = null;
+        successMessage = null;
+
+        try
+        {
+            // Recheck authorization immediately before writing.
+            await ResolveAccessAsync();
+
+            if (!canEdit || client is null)
+                return;
+
+            if (formModel.IsPrimary)
+            {
+                var existingPrimaryContacts = await DbContext.ClientContacts
+                    .Where(contact =>
+                        contact.ClientId == ClientId &&
+                        contact.IsPrimary)
+                    .ToListAsync();
+
+                foreach (var existing in existingPrimaryContacts)
+                {
+                    existing.IsPrimary = false;
+                    existing.UpdatedAtUtc = DateTime.UtcNow;
+                }
+            }
+
+            ClientContact contact;
+
+            if (editingContactId.HasValue)
+            {
+                contact = await DbContext.ClientContacts
+                    .FirstOrDefaultAsync(item =>
+                        item.Id == editingContactId.Value &&
+                        item.ClientId == ClientId &&
+                        item.IsActive)
+                    ?? throw new InvalidOperationException(
+                        "The contact could not be found.");
+
+                contact.UpdatedAtUtc = DateTime.UtcNow;
+            }
+            else
+            {
+                contact = new ClientContact
+                {
+                    Id = Guid.NewGuid(),
+                    ClientId = ClientId,
+                    CreatedAtUtc = DateTime.UtcNow,
+                    IsActive = true
+                };
+
+                DbContext.ClientContacts.Add(contact);
+            }
+
+            contact.FirstName = formModel.FirstName.Trim();
+            contact.LastName = Clean(formModel.LastName);
+            contact.JobTitle = Clean(formModel.JobTitle);
+            contact.Email = Clean(formModel.Email);
+            contact.Phone = Clean(formModel.Phone);
+            contact.MobilePhone = Clean(formModel.MobilePhone);
+            contact.Notes = Clean(formModel.Notes);
+            contact.IsPrimary = formModel.IsPrimary;
+
+            await DbContext.SaveChangesAsync();
+
+            showForm = false;
+            editingContactId = null;
+
+            successMessage = "Contact saved successfully.";
+
+            await LoadContactsAsync();
+        }
+        catch (Exception ex)
+        {
+            errorMessage = $"Unable to save contact: {ex.Message}";
+        }
+        finally
+        {
+            isSaving = false;
+        }
+    }
+
+    private async Task SetPrimary(Guid contactId)
+    {
+        if (!canEdit || client is null)
+            return;
+
+        await UpdateContactAsync(async () =>
+        {
+            var contacts = await DbContext.ClientContacts
+                .Where(contact =>
+                    contact.ClientId == ClientId &&
+                    contact.IsPrimary)
+                .ToListAsync();
+
+            foreach (var item in contacts)
+            {
+                item.IsPrimary = false;
+                item.UpdatedAtUtc = DateTime.UtcNow;
+            }
+
+            var selected = await DbContext.ClientContacts
+                .FirstOrDefaultAsync(contact =>
+                    contact.Id == contactId &&
+                    contact.ClientId == ClientId &&
+                    contact.IsActive);
+
+            if (selected is null)
+                throw new InvalidOperationException("The contact could not be found.");
+
+            selected.IsPrimary = true;
+            selected.UpdatedAtUtc = DateTime.UtcNow;
+
+            await DbContext.SaveChangesAsync();
+        }, "Primary contact updated successfully.");
+    }
+
+    private async Task ChangeContactStatus(Guid contactId, bool activate)
+    {
+        if (!canEdit || client is null)
+            return;
+
+        await UpdateContactAsync(async () =>
+        {
+            var contact = await DbContext.ClientContacts
+                .FirstOrDefaultAsync(item =>
+                    item.Id == contactId &&
+                    item.ClientId == ClientId);
+
+            if (contact is null)
+                throw new InvalidOperationException("The contact could not be found.");
+
+            contact.IsActive = activate;
+            contact.UpdatedAtUtc = DateTime.UtcNow;
+
+            if (!activate && contact.IsPrimary)
+            {
+                contact.IsPrimary = false;
+            }
+
+            await DbContext.SaveChangesAsync();
+        }, activate
+            ? "Contact reactivated successfully."
+            : "Contact deactivated successfully.");
+    }
+
+    private async Task UpdateContactAsync(
+        Func<Task> operation,
+        string success)
+    {
+        errorMessage = null;
+        successMessage = null;
+
+        try
+        {
+            await ResolveAccessAsync();
+
+            if (!canEdit || client is null)
+                return;
+
+            await operation();
+            await LoadContactsAsync();
+
+            successMessage = success;
+        }
+        catch (Exception ex)
+        {
+            errorMessage = $"Unable to update contact: {ex.Message}";
+        }
+    }
+
+    private void BackToClient()
+    {
+        Navigation.NavigateTo($"/clients/details/{ClientId}");
+    }
+
+    private static string? Clean(string? value)
+    {
+        return string.IsNullOrWhiteSpace(value) ? null : value.Trim();
+    }
+
+    private sealed class ContactFormModel
+    {
+        [Required]
+        [MaxLength(200)]
+        public string FirstName { get; set; } = string.Empty;
+
+        [MaxLength(200)]
+        public string? LastName { get; set; }
+
+        [MaxLength(150)]
+        public string? JobTitle { get; set; }
+
+        [EmailAddress]
+        [MaxLength(256)]
+        public string? Email { get; set; }
+
+        [MaxLength(30)]
+        public string? Phone { get; set; }
+
+        [MaxLength(30)]
+        public string? MobilePhone { get; set; }
+
+        [MaxLength(1000)]
+        public string? Notes { get; set; }
+
+        public bool IsPrimary { get; set; }
+    }
+}
+
+
+

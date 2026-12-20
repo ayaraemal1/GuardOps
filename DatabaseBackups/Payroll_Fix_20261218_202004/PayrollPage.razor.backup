@@ -1,0 +1,568 @@
+@page "/payroll"
+@attribute [Microsoft.AspNetCore.Authorization.Authorize]
+@using System.Security.Claims
+@using Microsoft.EntityFrameworkCore
+@using Microsoft.AspNetCore.Components.Authorization
+@using GuardOps.Web.Models
+@using GuardOps.Web.Data
+@using GuardOps.Web.Security.Authorization
+@using GuardOps.Web.Security.Permissions
+@inject ApplicationDbContext Db
+@inject AuthenticationStateProvider AuthenticationStateProvider
+@inject ICompanyPermissionService Permissions
+
+<PageTitle>Payroll & Timesheets | GuardOps</PageTitle>
+
+<div class="container-fluid py-4">
+    <div class="d-flex justify-content-between align-items-center mb-4">
+        <div>
+            <h1>Payroll & Timesheets</h1>
+            <p class="text-muted">Employee pay rates, attendance-based hours and payroll runs.</p>
+        </div>
+        <button class="btn btn-outline-secondary" @onclick="LoadAsync">Refresh</button>
+    </div>
+
+    @if (!string.IsNullOrWhiteSpace(Message))
+    {
+        <div class="alert alert-info">@Message</div>
+    }
+
+    @if (!CanView)
+    {
+        <div class="alert alert-danger">You do not have permission to view payroll.</div>
+    }
+    else
+    {
+        <div class="row g-3 mb-4">
+            <div class="col-md-3"><div class="card p-3"><span>Employees</span><h3>@Employees.Count</h3></div></div>
+            <div class="col-md-3"><div class="card p-3"><span>Timesheets awaiting approval</span><h3>@Timesheets.Count(x => x.Status == "Draft" || x.Status == "Submitted")</h3></div></div>
+            <div class="col-md-3"><div class="card p-3"><span>Payroll runs</span><h3>@Runs.Count</h3></div></div>
+            <div class="col-md-3"><div class="card p-3"><span>Draft payroll</span><h3>@Runs.Count(x => x.Status == "Draft")</h3></div></div>
+        </div>
+
+        @if (CanManageRates)
+        {
+            <div class="card mb-4">
+                <div class="card-header"><strong>Employee Pay Rates</strong></div>
+                <div class="card-body">
+                    <div class="row g-3 align-items-end">
+                        <div class="col-md-3">
+                            <label class="form-label">Employee</label>
+                            <select class="form-select" @bind="SelectedEmployeeId">
+                                <option value="@Guid.Empty">Select employee</option>
+                                @foreach (var employee in Employees)
+                                {
+                                    <option value="@employee.Id">@employee.EmployeeNumber - @employee.FirstName @employee.LastName</option>
+                                }
+                            </select>
+                        </div>
+                        <div class="col-md-2">
+                            <label class="form-label">Pay Type</label>
+                            <select class="form-select" @bind="PayType">
+                                <option value="Hourly">Hourly</option>
+                                <option value="Salary">Annual Salary</option>
+                            </select>
+                        </div>
+                        @if (PayType == "Hourly")
+                        {
+                            <div class="col-md-2">
+                                <label class="form-label">Hourly Rate ($)</label>
+                                <InputNumber class="form-control" @bind-Value="HourlyRate" />
+                            </div>
+                        }
+                        else
+                        {
+                            <div class="col-md-2">
+                                <label class="form-label">Annual Salary ($)</label>
+                                <InputNumber class="form-control" @bind-Value="AnnualSalary" />
+                            </div>
+                        }
+                        <div class="col-md-2">
+                            <label class="form-label">Effective From</label>
+                            <InputDate TValue="DateTime" class="form-control" @bind-Value="EffectiveFrom" />
+                        </div>
+                        <div class="col-md-2">
+                            <button class="btn btn-primary w-100" @onclick="SaveRateAsync">Save Rate</button>
+                        </div>
+                    </div>
+
+                    <div class="table-responsive mt-3">
+                        <table class="table table-sm">
+                            <thead><tr><th>Employee</th><th>Type</th><th>Rate / Salary</th><th>Effective</th><th>Status</th></tr></thead>
+                            <tbody>
+                                @foreach (var rate in Rates)
+                                {
+                                    <tr>
+                                        <td>@EmployeeName(rate.EmployeeId)</td>
+                                        <td>@rate.PayType</td>
+                                        <td>@(rate.PayType == "Hourly" ? Money(rate.HourlyRate) + "/hr" : Money(rate.AnnualSalary) + "/year")</td>
+                                        <td>@rate.EffectiveFrom.ToString("d")</td>
+                                        <td>@(rate.IsActive ? "Active" : "Inactive")</td>
+                                    </tr>
+                                }
+                            </tbody>
+                        </table>
+                    </div>
+                </div>
+            </div>
+        }
+
+        <div class="card mb-4">
+            <div class="card-header"><strong>Generate Timesheets from Attendance</strong></div>
+            <div class="card-body">
+                <div class="row g-3 align-items-end">
+                    <div class="col-md-3">
+                        <label class="form-label">Period Start</label>
+                        <InputDate TValue="DateTime" class="form-control" @bind-Value="PeriodStart" />
+                    </div>
+                    <div class="col-md-3">
+                        <label class="form-label">Period End</label>
+                        <InputDate TValue="DateTime" class="form-control" @bind-Value="PeriodEnd" />
+                    </div>
+                    <div class="col-md-3">
+                        <button class="btn btn-primary w-100" disabled="@(!CanGenerateTimesheets)" @onclick="GenerateTimesheetsAsync">
+                            Generate Timesheets
+                        </button>
+                    </div>
+                </div>
+                <small class="text-muted d-block mt-2">Only attendance records with both check-in and check-out are included. Weekly hours above 40 are allocated as overtime.</small>
+            </div>
+        </div>
+
+        <div class="card mb-4">
+            <div class="card-header d-flex justify-content-between">
+                <strong>Timesheets</strong>
+                <span class="text-muted">@Timesheets.Count records</span>
+            </div>
+            <div class="table-responsive">
+                <table class="table table-hover align-middle mb-0">
+                    <thead><tr><th>Employee</th><th>Work Date</th><th>Regular</th><th>Overtime</th><th>Total</th><th>Status</th><th>Action</th></tr></thead>
+                    <tbody>
+                        @foreach (var sheet in Timesheets)
+                        {
+                            <tr>
+                                <td>@EmployeeName(sheet.EmployeeId)</td>
+                                <td>@sheet.WorkDate.ToString("d")</td>
+                                <td>@sheet.RegularHours.ToString("N2")</td>
+                                <td>@sheet.OvertimeHours.ToString("N2")</td>
+                                <td>@(sheet.RegularHours + sheet.OvertimeHours).ToString("N2")</td>
+                                <td><span class="badge bg-secondary">@sheet.Status</span></td>
+                                <td>
+                                    @if (CanApproveTimesheets && (sheet.Status == "Draft" || sheet.Status == "Submitted"))
+                                    {
+                                        <button class="btn btn-sm btn-success" @onclick="() => ApproveTimesheetAsync(sheet)">Approve</button>
+                                    }
+                                </td>
+                            </tr>
+                        }
+                        @if (Timesheets.Count == 0)
+                        {
+                            <tr><td colspan="7" class="text-center text-muted py-3">No timesheets found for this company.</td></tr>
+                        }
+                    </tbody>
+                </table>
+            </div>
+        </div>
+
+        <div class="card mb-4">
+            <div class="card-header"><strong>Create Payroll Run</strong></div>
+            <div class="card-body">
+                <div class="row g-3 align-items-end">
+                    <div class="col-md-3">
+                        <label class="form-label">Payroll Period Start</label>
+                        <InputDate TValue="DateTime" class="form-control" @bind-Value="RunStart" />
+                    </div>
+                    <div class="col-md-3">
+                        <label class="form-label">Payroll Period End</label>
+                        <InputDate TValue="DateTime" class="form-control" @bind-Value="RunEnd" />
+                    </div>
+                    <div class="col-md-3">
+                        <label class="form-label">Pay Date</label>
+                        <InputDate TValue="DateTime" class="form-control" @bind-Value="PayDate" />
+                    </div>
+                    <div class="col-md-3">
+                        <button class="btn btn-primary w-100" disabled="@(!CanCreateRuns)" @onclick="CreatePayrollRunAsync">Create Draft Payroll</button>
+                    </div>
+                </div>
+                <small class="text-muted d-block mt-2">Only approved, unprocessed timesheets are included. Hourly overtime is paid at 1.5×. Salary is prorated by calendar days.</small>
+            </div>
+        </div>
+
+        <div class="card">
+            <div class="card-header"><strong>Payroll Runs</strong></div>
+            <div class="table-responsive">
+                <table class="table table-hover align-middle mb-0">
+                    <thead><tr><th>Run</th><th>Period</th><th>Pay Date</th><th>Employees</th><th>Gross Total</th><th>Status</th><th>Actions</th></tr></thead>
+                    <tbody>
+                        @foreach (var run in Runs)
+                        {
+                            <tr>
+                                <td>@run.RunNumber</td>
+                                <td>@run.PeriodStart.ToString("d") – @run.PeriodEnd.ToString("d")</td>
+                                <td>@run.PayDate.ToString("d")</td>
+                                <td>@run.Lines.Count</td>
+                                <td>@Money(run.TotalGross)</td>
+                                <td><span class="badge bg-secondary">@run.Status</span></td>
+                                <td>
+                                    @if (CanApproveRuns && run.Status == "Draft")
+                                    {
+                                        <button class="btn btn-sm btn-success me-1" @onclick="() => ApproveRunAsync(run)">Approve</button>
+                                    }
+                                    @if (CanMarkPaid && run.Status == "Approved")
+                                    {
+                                        <button class="btn btn-sm btn-primary" @onclick="() => MarkPaidAsync(run)">Mark Paid</button>
+                                    }
+                                </td>
+                            </tr>
+                        }
+                        @if (Runs.Count == 0)
+                        {
+                            <tr><td colspan="7" class="text-center text-muted py-3">No payroll runs yet.</td></tr>
+                        }
+                    </tbody>
+                </table>
+            </div>
+        </div>
+    }
+</div>
+
+@code {
+    private Guid CompanyId;
+    private Guid UserId;
+    private bool CanView, CanManageRates, CanGenerateTimesheets,
+        CanApproveTimesheets, CanCreateRuns, CanApproveRuns, CanMarkPaid;
+
+    private string Message = "";
+    private string PayType = "Hourly";
+    private Guid SelectedEmployeeId;
+    private decimal HourlyRate;
+    private decimal AnnualSalary;
+    private DateTime EffectiveFrom = DateTime.Today;
+    private DateTime PeriodStart = DateTime.Today.AddDays(-7);
+    private DateTime PeriodEnd = DateTime.Today;
+    private DateTime RunStart = DateTime.Today.AddDays(-13);
+    private DateTime RunEnd = DateTime.Today;
+    private DateTime PayDate = DateTime.Today.AddDays(2);
+
+    private List<Employee> Employees = new();
+    private List<EmployeePayRate> Rates = new();
+    private List<EmployeeTimesheet> Timesheets = new();
+    private List<PayrollRun> Runs = new();
+
+    protected override async Task OnInitializedAsync()
+    {
+        var principal = (await AuthenticationStateProvider.GetAuthenticationStateAsync()).User;
+
+        if (!Guid.TryParse(principal.FindFirstValue(ClaimTypes.NameIdentifier), out UserId))
+            return;
+
+        if (principal.IsInRole("PlatformAdministrator"))
+        {
+            CompanyId = await Db.Companies.Where(x => x.IsActive)
+                .OrderBy(x => x.Name).Select(x => x.Id).FirstOrDefaultAsync();
+        }
+        else
+        {
+            CompanyId = await Db.CompanyMemberships
+                .Where(x => x.UserId == UserId && x.IsActive)
+                .OrderBy(x => x.CreatedAtUtc)
+                .Select(x => x.CompanyId).FirstOrDefaultAsync();
+        }
+
+        if (CompanyId == Guid.Empty)
+        {
+            Message = "No active company is available for this account.";
+            return;
+        }
+
+        CanView = await Permissions.HasPermissionAsync(principal, CompanyId, CompanyPermissions.PayrollView);
+        CanManageRates = await Permissions.HasPermissionAsync(principal, CompanyId, CompanyPermissions.PayrollManageRates);
+        CanGenerateTimesheets = await Permissions.HasPermissionAsync(principal, CompanyId, CompanyPermissions.PayrollCreateTimesheets);
+        CanApproveTimesheets = await Permissions.HasPermissionAsync(principal, CompanyId, CompanyPermissions.PayrollApproveTimesheets);
+        CanCreateRuns = await Permissions.HasPermissionAsync(principal, CompanyId, CompanyPermissions.PayrollCreateRuns);
+        CanApproveRuns = await Permissions.HasPermissionAsync(principal, CompanyId, CompanyPermissions.PayrollApproveRuns);
+        CanMarkPaid = await Permissions.HasPermissionAsync(principal, CompanyId, CompanyPermissions.PayrollMarkPaid);
+
+        if (CanView)
+            await LoadAsync();
+    }
+
+    private async Task LoadAsync()
+    {
+        if (CompanyId == Guid.Empty || !CanView) return;
+
+        Employees = await Db.Employees.AsNoTracking()
+            .Where(x => x.CompanyId == CompanyId && x.Status == "Active")
+            .OrderBy(x => x.FirstName).ThenBy(x => x.LastName).ToListAsync();
+
+        Rates = await Db.EmployeePayRates.AsNoTracking()
+            .Where(x => x.CompanyId == CompanyId)
+            .OrderByDescending(x => x.EffectiveFrom).ToListAsync();
+
+        Timesheets = await Db.EmployeeTimesheets.AsNoTracking()
+            .Where(x => x.CompanyId == CompanyId)
+            .OrderByDescending(x => x.WorkDate).Take(500).ToListAsync();
+
+        Runs = await Db.PayrollRuns.AsNoTracking()
+            .Include(x => x.Lines)
+            .Where(x => x.CompanyId == CompanyId)
+            .OrderByDescending(x => x.CreatedAtUtc).Take(100).ToListAsync();
+    }
+
+    private async Task SaveRateAsync()
+    {
+        if (!CanManageRates || SelectedEmployeeId == Guid.Empty ||
+            !Employees.Any(x => x.Id == SelectedEmployeeId))
+            return;
+
+        if ((PayType == "Hourly" && HourlyRate <= 0) ||
+            (PayType == "Salary" && AnnualSalary <= 0))
+        {
+            Message = "Enter a valid positive pay rate.";
+            return;
+        }
+
+        var active = await Db.EmployeePayRates
+            .Where(x => x.CompanyId == CompanyId &&
+                        x.EmployeeId == SelectedEmployeeId && x.IsActive)
+            .ToListAsync();
+
+        foreach (var old in active)
+        {
+            old.IsActive = false;
+            old.EffectiveTo = EffectiveFrom.Date.AddDays(-1);
+        }
+
+        Db.EmployeePayRates.Add(new EmployeePayRate
+        {
+            CompanyId = CompanyId,
+            EmployeeId = SelectedEmployeeId,
+            PayType = PayType,
+            HourlyRate = PayType == "Hourly" ? HourlyRate : 0,
+            AnnualSalary = PayType == "Salary" ? AnnualSalary : 0,
+            EffectiveFrom = EffectiveFrom.Date,
+            IsActive = true
+        });
+
+        await Db.SaveChangesAsync();
+        Message = "Employee pay rate saved.";
+        await LoadAsync();
+    }
+
+    private async Task GenerateTimesheetsAsync()
+    {
+        if (!CanGenerateTimesheets || PeriodEnd.Date < PeriodStart.Date)
+        {
+            Message = "Select a valid timesheet date range.";
+            return;
+        }
+
+        var records = await Db.AttendanceRecords.AsNoTracking()
+            .Where(x => x.CompanyId == CompanyId &&
+                        x.CheckInAt.HasValue && x.CheckOutAt.HasValue &&
+                        x.CheckInAt.Value >= PeriodStart.Date &&
+                        x.CheckInAt.Value < PeriodEnd.Date.AddDays(1) &&
+                        x.CheckOutAt > x.CheckInAt)
+            .OrderBy(x => x.CheckInAt)
+            .ToListAsync();
+
+        var existingIds = await Db.EmployeeTimesheets
+            .Where(x => x.CompanyId == CompanyId)
+            .Select(x => x.AttendanceRecordId).ToListAsync();
+
+        var pending = records.Where(x => !existingIds.Contains(x.Id))
+            .GroupBy(x => new
+            {
+                x.EmployeeId,
+                WeekStart = x.CheckInAt!.Value.Date.AddDays(
+                    -(((int)x.CheckInAt.Value.DayOfWeek + 6) % 7))
+            });
+
+        var added = 0;
+
+        foreach (var week in pending)
+        {
+            decimal regularUsed = 0;
+
+            foreach (var record in week.OrderBy(x => x.CheckInAt))
+            {
+                var hours = (decimal)(record.CheckOutAt!.Value - record.CheckInAt!.Value).TotalHours;
+                if (hours <= 0) continue;
+
+                var regular = Math.Min(hours, Math.Max(0, 40m - regularUsed));
+                var overtime = hours - regular;
+                regularUsed += regular;
+
+                Db.EmployeeTimesheets.Add(new EmployeeTimesheet
+                {
+                    CompanyId = CompanyId,
+                    EmployeeId = record.EmployeeId,
+                    AttendanceRecordId = record.Id,
+                    WorkDate = record.CheckInAt.Value.Date,
+                    RegularHours = Math.Round(regular, 2),
+                    OvertimeHours = Math.Round(overtime, 2),
+                    Status = "Draft"
+                });
+
+                added++;
+            }
+        }
+
+        await Db.SaveChangesAsync();
+        Message = $"{added} timesheet record(s) generated. Existing attendance records were not duplicated.";
+        await LoadAsync();
+    }
+
+    private async Task ApproveTimesheetAsync(EmployeeTimesheet sheet)
+    {
+        if (!CanApproveTimesheets || sheet.CompanyId != CompanyId) return;
+
+        var item = await Db.EmployeeTimesheets
+            .FirstOrDefaultAsync(x => x.Id == sheet.Id && x.CompanyId == CompanyId);
+
+        if (item == null || (item.Status != "Draft" && item.Status != "Submitted"))
+            return;
+
+        item.Status = "Approved";
+        item.ReviewedByUserId = UserId;
+        item.ReviewedAtUtc = DateTime.UtcNow;
+        await Db.SaveChangesAsync();
+        Message = "Timesheet approved.";
+        await LoadAsync();
+    }
+
+    private async Task CreatePayrollRunAsync()
+    {
+        if (!CanCreateRuns || RunEnd.Date < RunStart.Date || PayDate.Date < RunEnd.Date)
+        {
+            Message = "Check the payroll period and pay date.";
+            return;
+        }
+
+        var sheets = await Db.EmployeeTimesheets
+            .Where(x => x.CompanyId == CompanyId &&
+                        x.Status == "Approved" &&
+                        x.WorkDate >= RunStart.Date &&
+                        x.WorkDate <= RunEnd.Date)
+            .ToListAsync();
+
+        if (sheets.Count == 0)
+        {
+            Message = "There are no approved, unprocessed timesheets in this period.";
+            return;
+        }
+
+        var run = new PayrollRun
+        {
+            CompanyId = CompanyId,
+            RunNumber = $"PAY-{DateTime.UtcNow:yyyyMMdd}-{Guid.NewGuid().ToString("N")[..6].ToUpperInvariant()}",
+            PeriodStart = RunStart.Date,
+            PeriodEnd = RunEnd.Date,
+            PayDate = PayDate.Date,
+            CreatedByUserId = UserId,
+            Status = "Draft"
+        };
+
+        var days = (RunEnd.Date - RunStart.Date).Days + 1;
+
+        foreach (var group in sheets.GroupBy(x => x.EmployeeId))
+        {
+            var rate = await Db.EmployeePayRates
+                .Where(x => x.CompanyId == CompanyId &&
+                            x.EmployeeId == group.Key &&
+                            x.EffectiveFrom <= RunEnd.Date &&
+                            (!x.EffectiveTo.HasValue || x.EffectiveTo.Value >= RunStart.Date))
+                .OrderByDescending(x => x.EffectiveFrom)
+                .FirstOrDefaultAsync();
+
+            if (rate == null || !rate.IsActive && rate.EffectiveTo < RunStart.Date)
+                throw new InvalidOperationException(
+                    $"No effective pay rate exists for employee {EmployeeName(group.Key)}.");
+
+            var regular = group.Sum(x => x.RegularHours);
+            var overtime = group.Sum(x => x.OvertimeHours);
+            decimal regularPay;
+            decimal overtimePay;
+            decimal hourlyEquivalent;
+
+            if (rate.PayType == "Salary")
+            {
+                regularPay = Math.Round(rate.AnnualSalary / 365m * days, 2);
+                overtimePay = 0;
+                hourlyEquivalent = 0;
+            }
+            else
+            {
+                hourlyEquivalent = rate.HourlyRate;
+                regularPay = Math.Round(regular * rate.HourlyRate, 2);
+                overtimePay = Math.Round(overtime * rate.HourlyRate * 1.5m, 2);
+            }
+
+            var gross = regularPay + overtimePay;
+
+            run.Lines.Add(new PayrollRunLine
+            {
+                CompanyId = CompanyId,
+                EmployeeId = group.Key,
+                RegularHours = regular,
+                OvertimeHours = overtime,
+                HourlyRate = hourlyEquivalent,
+                RegularPay = regularPay,
+                OvertimePay = overtimePay,
+                GrossPay = gross
+            });
+
+            run.TotalGross += gross;
+
+            foreach (var sheet in group)
+                sheet.Status = "Processed";
+        }
+
+        Db.PayrollRuns.Add(run);
+        await Db.SaveChangesAsync();
+        Message = $"Draft payroll {run.RunNumber} created. Review it before approval.";
+        await LoadAsync();
+    }
+
+    private async Task ApproveRunAsync(PayrollRun run)
+    {
+        if (!CanApproveRuns || run.CompanyId != CompanyId || run.Status != "Draft") return;
+
+        var item = await Db.PayrollRuns
+            .FirstOrDefaultAsync(x => x.Id == run.Id && x.CompanyId == CompanyId);
+
+        if (item == null || item.Status != "Draft") return;
+
+        item.Status = "Approved";
+        item.ApprovedByUserId = UserId;
+        item.ApprovedAtUtc = DateTime.UtcNow;
+        await Db.SaveChangesAsync();
+        Message = "Payroll run approved.";
+        await LoadAsync();
+    }
+
+    private async Task MarkPaidAsync(PayrollRun run)
+    {
+        if (!CanMarkPaid || run.CompanyId != CompanyId || run.Status != "Approved") return;
+
+        var item = await Db.PayrollRuns
+            .FirstOrDefaultAsync(x => x.Id == run.Id && x.CompanyId == CompanyId);
+
+        if (item == null || item.Status != "Approved") return;
+
+        item.Status = "Paid";
+        item.PaidAtUtc = DateTime.UtcNow;
+        await Db.SaveChangesAsync();
+        Message = "Payroll run marked as paid.";
+        await LoadAsync();
+    }
+
+    private string EmployeeName(Guid id)
+    {
+        var employee = Employees.FirstOrDefault(x => x.Id == id);
+        return employee == null ? id.ToString("N")[..8] :
+            $"{employee.FirstName} {employee.LastName}";
+    }
+
+    private static string Money(decimal amount) => amount.ToString("C2");
+}

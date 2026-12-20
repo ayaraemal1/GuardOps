@@ -1,0 +1,352 @@
+@page "/contracts"
+@attribute [Microsoft.AspNetCore.Authorization.Authorize]
+
+@using Microsoft.AspNetCore.Components.Authorization
+@using Microsoft.AspNetCore.Identity
+@using Microsoft.EntityFrameworkCore
+@using GuardOps.Web.Data
+@using GuardOps.Web.Models
+@using GuardOps.Web.Security.Authorization
+@using GuardOps.Web.Security.Permissions
+
+@inject ApplicationDbContext Db
+@inject UserManager<ApplicationUser> UserManager
+@inject AuthenticationStateProvider Auth
+@inject ICompanyPermissionService Permissions
+
+<PageTitle>Contracts | GuardOps</PageTitle>
+
+<div class="contracts-page">
+    <header class="page-header">
+        <div class="brand">
+            <div class="brand-icon">G</div>
+            <div class="brand-text">
+                <span class="brand-name">GuardOps</span>
+                <span class="brand-subtitle">Management Portal</span>
+            </div>
+        </div>
+        <div class="header-right"><span class="portal-label">Contracts Management</span></div>
+    </header>
+
+    <main class="page-content">
+        <section class="page-intro">
+            <div>
+                <span class="eyebrow">BUSINESS OPERATIONS</span>
+                <h1>Contracts</h1>
+                <p>Manage client agreements, contract terms, and service commitments.</p>
+            </div>
+        </section>
+
+        @if (loading)
+        {
+            <p>Loading contracts...</p>
+        }
+        else if (!string.IsNullOrWhiteSpace(error))
+        {
+            <p class="error-message">@error</p>
+        }
+        else if (!canView)
+        {
+            <p>You do not have permission to view contracts for this company.</p>
+        }
+        else
+        {
+            @if (platformAdmin)
+            {
+                <label>Manage Company</label>
+                <select value="@companyId" @onchange="ChangeCompany">
+                    @foreach (var company in companies)
+                    {
+                        <option value="@company.Id">@company.Name</option>
+                    }
+                </select>
+            }
+
+            <section class="summary-grid">
+                <div class="summary-card">
+                    <div class="summary-icon blue">▤</div>
+                    <div><span class="summary-label">Total Contracts</span><strong>@contracts.Count</strong><span class="summary-description">All recorded contracts</span></div>
+                </div>
+                <div class="summary-card">
+                    <div class="summary-icon green">✓</div>
+                    <div><span class="summary-label">Active Contracts</span><strong>@contracts.Count(x => x.Status == "Active")</strong><span class="summary-description">Currently active agreements</span></div>
+                </div>
+                <div class="summary-card">
+                    <div class="summary-icon orange">◷</div>
+                    <div><span class="summary-label">Expiring Contracts</span><strong>@contracts.Count(x => x.Status == "Active" && x.EndDate.Date >= DateTime.Today && x.EndDate.Date <= DateTime.Today.AddDays(60))</strong><span class="summary-description">Within the next 60 days</span></div>
+                </div>
+            </section>
+
+            @if (canCreate || editing)
+            {
+                <section class="contracts-panel">
+                    <div class="panel-header">
+                        <div><h2>@(editing ? "Edit Contract" : "Add Contract")</h2><p>Enter the client agreement details.</p></div>
+                    </div>
+                    <div class="contract-form">
+                        <label>Client</label>
+                        <select @bind="clientId">
+                            <option value="">Select client</option>
+                            @foreach (var client in clients)
+                            {
+                                <option value="@client.Id">@client.Name</option>
+                            }
+                        </select>
+
+                        <label>Site (optional)</label>
+                        <select @bind="siteId">
+                            <option value="">No specific site</option>
+                            @foreach (var site in sites.Where(x => !clientId.HasValue || x.ClientId == clientId))
+                            {
+                                <option value="@site.Id">@site.Name</option>
+                            }
+                        </select>
+
+                        <label>Contract Number</label>
+                        <input @bind="number" maxlength="40" />
+
+                        <label>Contract Name</label>
+                        <input @bind="name" maxlength="200" />
+
+                        <label>Start Date</label>
+                        <input type="date" @bind="startDate" />
+
+                        <label>End Date</label>
+                        <input type="date" @bind="endDate" />
+
+                        <label>Contract Value (USD)</label>
+                        <input type="number" min="0" step="0.01" @bind="value" />
+
+                        <label>Status</label>
+                        <select @bind="status">
+                            <option>Draft</option>
+                            <option>Active</option>
+                            <option>Completed</option>
+                            <option>Expired</option>
+                            <option>Cancelled</option>
+                        </select>
+
+                        <label>Description</label>
+                        <textarea @bind="description" maxlength="2000"></textarea>
+
+                        <button type="button" @onclick="Save" disabled="@saving">@(saving ? "Saving..." : editing ? "Save Changes" : "Create Contract")</button>
+                        @if (editing)
+                        {
+                            <button type="button" @onclick="ClearForm">Cancel</button>
+                        }
+                    </div>
+                </section>
+            }
+
+            <section class="contracts-panel">
+                <div class="panel-header">
+                    <div><h2>Contract Directory</h2><p>View and manage your company's client contracts.</p></div>
+                    <div class="panel-actions">
+                        <input type="search" placeholder="Search contracts..." @bind="search" @bind:event="oninput" />
+                        <select @bind="statusFilter">
+                            <option value="">All Statuses</option>
+                            <option>Draft</option>
+                            <option>Active</option>
+                            <option>Completed</option>
+                            <option>Expired</option>
+                            <option>Cancelled</option>
+                        </select>
+                    </div>
+                </div>
+
+                <div class="table-container">
+                    <table>
+                        <thead>
+                            <tr><th>Contract</th><th>Client</th><th>Site</th><th>Start Date</th><th>End Date</th><th>Contract Value</th><th>Status</th><th>Actions</th></tr>
+                        </thead>
+                        <tbody>
+                            @foreach (var contract in FilteredContracts)
+                            {
+                                <tr>
+                                    <td><strong>@contract.Name</strong><br />@contract.ContractNumber</td>
+                                    <td>@contract.Client.Name</td>
+                                    <td>@(contract.Site?.Name ?? "—")</td>
+                                    <td>@contract.StartDate.ToString("d")</td>
+                                    <td>@contract.EndDate.ToString("d")</td>
+                                    <td>@contract.ContractValue.ToString("C")</td>
+                                    <td>@contract.Status</td>
+                                    <td>
+                                        @if (canEdit)
+                                        {
+                                            <button type="button" @onclick="() => Edit(contract)">Edit</button>
+                                        }
+                                    </td>
+                                </tr>
+                            }
+                            @if (!FilteredContracts.Any())
+                            {
+                                <tr><td colspan="8"><div class="empty-state"><div class="empty-icon">▤</div><h3>No matching contracts</h3><p>Contracts will appear here when added.</p></div></td></tr>
+                            }
+                        </tbody>
+                    </table>
+                </div>
+                <div class="panel-footer"><span>Showing @FilteredContracts.Count() contracts</span></div>
+            </section>
+        }
+    </main>
+
+    <footer class="page-footer"><span>GuardOps &copy; @DateTime.Now.Year</span></footer>
+</div>
+
+@code {
+    private bool loading = true, saving, platformAdmin, canView, canCreate, canEdit;
+    private string? error;
+    private Guid companyId;
+    private Guid? clientId, siteId, editingId;
+    private List<Company> companies = new();
+    private List<Client> clients = new();
+    private List<Site> sites = new();
+    private List<Contract> contracts = new();
+    private string number = "", name = "", status = "Draft", description = "", search = "", statusFilter = "";
+    private DateTime startDate = DateTime.Today, endDate = DateTime.Today.AddYears(1);
+    private decimal value;
+    private bool editing => editingId.HasValue;
+
+    private IEnumerable<Contract> FilteredContracts =>
+        contracts.Where(x =>
+            (string.IsNullOrWhiteSpace(search) ||
+             x.Name.Contains(search, StringComparison.OrdinalIgnoreCase) ||
+             x.ContractNumber.Contains(search, StringComparison.OrdinalIgnoreCase) ||
+             x.Client.Name.Contains(search, StringComparison.OrdinalIgnoreCase)) &&
+            (string.IsNullOrWhiteSpace(statusFilter) ||
+             x.Status.Equals(statusFilter, StringComparison.OrdinalIgnoreCase)))
+        .OrderByDescending(x => x.CreatedAtUtc);
+
+    protected override async Task OnInitializedAsync()
+    {
+        try
+        {
+            var principal = (await Auth.GetAuthenticationStateAsync()).User;
+            var user = await UserManager.GetUserAsync(principal);
+            if (user is null || !user.IsActive) throw new UnauthorizedAccessException("Your account is not active.");
+
+            platformAdmin = await UserManager.IsInRoleAsync(user, GuardOpsRoles.PlatformAdministrator);
+            if (platformAdmin)
+            {
+                companies = await Db.Companies.AsNoTracking().Where(x => x.IsActive).OrderBy(x => x.Name).ToListAsync();
+                if (companies.Count > 0) companyId = companies[0].Id;
+            }
+            else
+            {
+                var membership = await Db.CompanyMemberships.AsNoTracking().Include(x => x.Company)
+                    .FirstOrDefaultAsync(x => x.UserId == user.Id && x.IsActive && x.Company.IsActive);
+                if (membership is null) throw new UnauthorizedAccessException("No active company membership was found.");
+                companyId = membership.CompanyId;
+            }
+            await LoadData();
+        }
+        catch (Exception ex) { error = ex.Message; }
+        finally { loading = false; }
+    }
+
+    private async Task<bool> Allowed(string key)
+    {
+        var principal = (await Auth.GetAuthenticationStateAsync()).User;
+        return await Permissions.HasPermissionAsync(principal, companyId, key);
+    }
+
+    private async Task LoadData()
+    {
+        canView = await Allowed(CompanyPermissions.ContractsView);
+        canCreate = await Allowed(CompanyPermissions.ContractsCreate);
+        canEdit = await Allowed(CompanyPermissions.ContractsEdit);
+        if (!canView) return;
+
+        clients = await Db.Clients.AsNoTracking().Where(x => x.CompanyId == companyId && x.Status == "Active")
+            .OrderBy(x => x.Name).ToListAsync();
+        sites = await Db.Sites.AsNoTracking().Where(x => x.CompanyId == companyId && x.Status == "Active")
+            .OrderBy(x => x.Name).ToListAsync();
+        contracts = await Db.Contracts.AsNoTracking().Where(x => x.CompanyId == companyId)
+            .Include(x => x.Client).Include(x => x.Site).OrderByDescending(x => x.CreatedAtUtc).ToListAsync();
+    }
+
+    private async Task ChangeCompany(ChangeEventArgs e)
+    {
+        if (!Guid.TryParse(e.Value?.ToString(), out var id) || !companies.Any(x => x.Id == id)) return;
+        companyId = id;
+        ClearForm();
+        await LoadData();
+    }
+
+    private async Task Save()
+    {
+        if ((!canCreate && !editing) || (editing && !canEdit)) return;
+        if (!clientId.HasValue || string.IsNullOrWhiteSpace(number) || string.IsNullOrWhiteSpace(name))
+        {
+            error = "Select a client and enter a contract number and name.";
+            return;
+        }
+        if (endDate.Date < startDate.Date) { error = "The contract end date cannot be before its start date."; return; }
+
+        var clientExists = await Db.Clients.AnyAsync(x => x.Id == clientId && x.CompanyId == companyId);
+        if (!clientExists) { error = "The selected client does not belong to this company."; return; }
+
+        if (siteId.HasValue && !await Db.Sites.AnyAsync(x =>
+            x.Id == siteId && x.CompanyId == companyId && x.ClientId == clientId))
+        {
+            error = "The selected site must belong to the selected client and company.";
+            return;
+        }
+
+        saving = true;
+        try
+        {
+            Contract entity;
+            if (editing)
+                entity = await Db.Contracts.FirstAsync(x => x.Id == editingId && x.CompanyId == companyId);
+            else
+            {
+                entity = new Contract { CompanyId = companyId };
+                Db.Contracts.Add(entity);
+            }
+
+            entity.ClientId = clientId.Value;
+            entity.SiteId = siteId;
+            entity.ContractNumber = number.Trim();
+            entity.Name = name.Trim();
+            entity.StartDate = startDate.Date;
+            entity.EndDate = endDate.Date;
+            entity.ContractValue = value;
+            entity.Status = status;
+            entity.Description = description.Trim();
+            entity.UpdatedAtUtc = DateTime.UtcNow;
+
+            await Db.SaveChangesAsync();
+            ClearForm();
+            await LoadData();
+            error = null;
+        }
+        catch (DbUpdateException) { error = "The contract could not be saved. Check that its number is unique within this company."; }
+        finally { saving = false; }
+    }
+
+    private void Edit(Contract contract)
+    {
+        editingId = contract.Id;
+        clientId = contract.ClientId;
+        siteId = contract.SiteId;
+        number = contract.ContractNumber;
+        name = contract.Name;
+        startDate = contract.StartDate;
+        endDate = contract.EndDate;
+        value = contract.ContractValue;
+        status = contract.Status;
+        description = contract.Description ?? "";
+    }
+
+    private void ClearForm()
+    {
+        editingId = null;
+        clientId = siteId = null;
+        number = name = description = "";
+        status = "Draft";
+        startDate = DateTime.Today;
+        endDate = DateTime.Today.AddYears(1);
+        value = 0;
+    }
+}

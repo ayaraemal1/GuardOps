@@ -1,0 +1,23 @@
+D:\GuardOps\src\GuardOps.Web\DatabaseBackups\RolesPermissions_20261216_230841\CompanyPermissions.cs(25,25): error CS0145: A const field requires a value to be provided [D:\GuardOps\src\GuardOps.Web\GuardOps.Web.csproj]
+D:\GuardOps\src\GuardOps.Web\DatabaseBackups\RolesPermissions_20261216_230841\CompanyPermissions.cs(25,36): error CS1002: ; expected [D:\GuardOps\src\GuardOps.Web\GuardOps.Web.csproj]
+D:\GuardOps\src\GuardOps.Web\DatabaseBackups\RolesPermissions_20261216_230841\CompanyPermissions.cs(26,20): error CS1519: Invalid token ',' in a member declaration [D:\GuardOps\src\GuardOps.Web\GuardOps.Web.csproj]
+D:\GuardOps\src\GuardOps.Web\DatabaseBackups\RolesPermissions_20261216_230841\CompanyPermissions.cs(54,20): error CS1003: Syntax error, ',' expected [D:\GuardOps\src\GuardOps.Web\GuardOps.Web.csproj]
+D:\GuardOps\src\GuardOps.Web\Security\Authorization\CompanyPermissions.cs(25,25): error CS0145: A const field requires a value to be provided [D:\GuardOps\src\GuardOps.Web\GuardOps.Web.csproj]
+D:\GuardOps\src\GuardOps.Web\Security\Authorization\CompanyPermissions.cs(25,36): error CS1002: ; expected [D:\GuardOps\src\GuardOps.Web\GuardOps.Web.csproj]
+D:\GuardOps\src\GuardOps.Web\Security\Authorization\CompanyPermissions.cs(26,20): error CS1519: Invalid token ',' in a member declaration [D:\GuardOps\src\GuardOps.Web\GuardOps.Web.csproj]
+D:\GuardOps\src\GuardOps.Web\Security\Authorization\CompanyPermissions.cs(54,20): error CS1003: Syntax error, ',' expected [D:\GuardOps\src\GuardOps.Web\GuardOps.Web.csproj]
+
+Build FAILED.
+
+D:\GuardOps\src\GuardOps.Web\DatabaseBackups\RolesPermissions_20261216_230841\CompanyPermissions.cs(25,25): error CS0145: A const field requires a value to be provided [D:\GuardOps\src\GuardOps.Web\GuardOps.Web.csproj]
+D:\GuardOps\src\GuardOps.Web\DatabaseBackups\RolesPermissions_20261216_230841\CompanyPermissions.cs(25,36): error CS1002: ; expected [D:\GuardOps\src\GuardOps.Web\GuardOps.Web.csproj]
+D:\GuardOps\src\GuardOps.Web\DatabaseBackups\RolesPermissions_20261216_230841\CompanyPermissions.cs(26,20): error CS1519: Invalid token ',' in a member declaration [D:\GuardOps\src\GuardOps.Web\GuardOps.Web.csproj]
+D:\GuardOps\src\GuardOps.Web\DatabaseBackups\RolesPermissions_20261216_230841\CompanyPermissions.cs(54,20): error CS1003: Syntax error, ',' expected [D:\GuardOps\src\GuardOps.Web\GuardOps.Web.csproj]
+D:\GuardOps\src\GuardOps.Web\Security\Authorization\CompanyPermissions.cs(25,25): error CS0145: A const field requires a value to be provided [D:\GuardOps\src\GuardOps.Web\GuardOps.Web.csproj]
+D:\GuardOps\src\GuardOps.Web\Security\Authorization\CompanyPermissions.cs(25,36): error CS1002: ; expected [D:\GuardOps\src\GuardOps.Web\GuardOps.Web.csproj]
+D:\GuardOps\src\GuardOps.Web\Security\Authorization\CompanyPermissions.cs(26,20): error CS1519: Invalid token ',' in a member declaration [D:\GuardOps\src\GuardOps.Web\GuardOps.Web.csproj]
+D:\GuardOps\src\GuardOps.Web\Security\Authorization\CompanyPermissions.cs(54,20): error CS1003: Syntax error, ',' expected [D:\GuardOps\src\GuardOps.Web\GuardOps.Web.csproj]
+    0 Warning(s)
+    8 Error(s)
+
+Time Elapsed 00:00:00.91

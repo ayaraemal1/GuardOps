@@ -1,0 +1,341 @@
+@attribute [Microsoft.AspNetCore.Authorization.Authorize]
+
+@page "/settings/preferences"
+
+<PageTitle>Application Preferences | GuardOps</PageTitle>
+
+<div class="preferences-page">
+    <div class="page-header">
+        <div>
+            <div class="breadcrumb">
+                <span>Settings</span>
+                <span class="breadcrumb-separator">/</span>
+                <span>Application Preferences</span>
+            </div>
+            <h1>Application Preferences</h1>
+            <p class="page-description">
+                Customize how GuardOps displays information and how the application behaves.
+            </p>
+        </div>
+
+        <button class="save-button" disabled>
+            <span class="button-icon">✓</span>
+            Save Preferences
+        </button>
+    </div>
+
+    <div class="preferences-notice">
+        <div class="notice-icon">ⓘ</div>
+        <div>
+            <strong>Preference Configuration</strong>
+            <p>
+                These settings are currently a design preview. Your preferences will become
+                configurable when application settings are implemented.
+            </p>
+        </div>
+    </div>
+
+    <div class="preferences-layout">
+        <main class="preferences-content">
+
+            <section class="settings-card">
+                <div class="section-heading">
+                    <div class="section-icon">◷</div>
+                    <div>
+                        <h2>Regional & Date Settings</h2>
+                        <p>Configure date, time, and regional display preferences.</p>
+                    </div>
+                </div>
+
+                <div class="settings-grid">
+                    <div class="setting-field">
+                        <label>Time Zone</label>
+                        <select disabled>
+                            <option>Eastern Time (US & Canada)</option>
+                        </select>
+                        <small>Used for scheduling, attendance, and operational records.</small>
+                    </div>
+
+                    <div class="setting-field">
+                        <label>Date Format</label>
+                        <select disabled>
+                            <option>MM/DD/YYYY</option>
+                        </select>
+                        <small>Controls how dates appear throughout the application.</small>
+                    </div>
+
+                    <div class="setting-field">
+                        <label>Time Format</label>
+                        <select disabled>
+                            <option>12-hour (AM / PM)</option>
+                        </select>
+                        <small>Controls the display of shift and activity times.</small>
+                    </div>
+
+                    <div class="setting-field">
+                        <label>First Day of the Week</label>
+                        <select disabled>
+                            <option>Sunday</option>
+                        </select>
+                        <small>Used in calendars and schedule views.</small>
+                    </div>
+                </div>
+            </section>
+
+            <section class="settings-card">
+                <div class="section-heading">
+                    <div class="section-icon">＄</div>
+                    <div>
+                        <h2>Currency & Number Formatting</h2>
+                        <p>Set the standard format for financial information.</p>
+                    </div>
+                </div>
+
+                <div class="settings-grid">
+                    <div class="setting-field">
+                        <label>Default Currency</label>
+                        <select disabled>
+                            <option>USD - US Dollar ($)</option>
+                        </select>
+                        <small>Used for payroll, invoices, expenses, and financial reports.</small>
+                    </div>
+
+                    <div class="setting-field">
+                        <label>Currency Display</label>
+                        <select disabled>
+                            <option>$1,234.56</option>
+                        </select>
+                        <small>Example of how monetary values will be displayed.</small>
+                    </div>
+
+                    <div class="setting-field">
+                        <label>Number Format</label>
+                        <select disabled>
+                            <option>1,234.56</option>
+                        </select>
+                        <small>Controls thousands separators and decimal notation.</small>
+                    </div>
+
+                    <div class="setting-field">
+                        <label>Decimal Places</label>
+                        <select disabled>
+                            <option>2 decimal places</option>
+                        </select>
+                        <small>Default precision for financial amounts.</small>
+                    </div>
+                </div>
+            </section>
+
+            <section class="settings-card">
+                <div class="section-heading">
+                    <div class="section-icon">⌂</div>
+                    <div>
+                        <h2>Application Display</h2>
+                        <p>Choose the default experience when opening GuardOps.</p>
+                    </div>
+                </div>
+
+                <div class="settings-grid">
+                    <div class="setting-field">
+                        <label>Default Landing Page</label>
+                        <select disabled>
+                            <option>Dashboard</option>
+                        </select>
+                        <small>The first page displayed after signing in.</small>
+                    </div>
+
+                    <div class="setting-field">
+                        <label>Default Table Page Size</label>
+                        <select disabled>
+                            <option>25 records</option>
+                        </select>
+                        <small>Default number of records shown in tables.</small>
+                    </div>
+
+                    <div class="setting-field">
+                        <label>Theme</label>
+                        <select disabled>
+                            <option>Light</option>
+                        </select>
+                        <small>Choose the application's visual appearance.</small>
+                    </div>
+
+                    <div class="setting-field">
+                        <label>Sidebar Behavior</label>
+                        <select disabled>
+                            <option>Expanded by default</option>
+                        </select>
+                        <small>Controls the initial navigation sidebar state.</small>
+                    </div>
+                </div>
+            </section>
+
+            <section class="settings-card">
+                <div class="section-heading">
+                    <div class="section-icon">▤</div>
+                    <div>
+                        <h2>Dashboard Preferences</h2>
+                        <p>Configure the default dashboard presentation.</p>
+                    </div>
+                </div>
+
+                <div class="preference-options">
+                    <div class="preference-row">
+                        <div>
+                            <strong>Show Workforce Summary</strong>
+                            <p>Display employee and guard workforce statistics.</p>
+                        </div>
+                        <input type="checkbox" checked disabled />
+                    </div>
+
+                    <div class="preference-row">
+                        <div>
+                            <strong>Show Scheduling Overview</strong>
+                            <p>Display upcoming shifts and scheduling information.</p>
+                        </div>
+                        <input type="checkbox" checked disabled />
+                    </div>
+
+                    <div class="preference-row">
+                        <div>
+                            <strong>Show Incident Summary</strong>
+                            <p>Display incident activity and outstanding cases.</p>
+                        </div>
+                        <input type="checkbox" checked disabled />
+                    </div>
+
+                    <div class="preference-row">
+                        <div>
+                            <strong>Show Financial Summary</strong>
+                            <p>Display payroll, invoicing, and expense summaries.</p>
+                        </div>
+                        <input type="checkbox" checked disabled />
+                    </div>
+
+                    <div class="preference-row">
+                        <div>
+                            <strong>Show Recent Activity</strong>
+                            <p>Display recent operational and administrative activity.</p>
+                        </div>
+                        <input type="checkbox" checked disabled />
+                    </div>
+                </div>
+            </section>
+
+            <section class="settings-card">
+                <div class="section-heading">
+                    <div class="section-icon">♧</div>
+                    <div>
+                        <h2>Notification Preferences</h2>
+                        <p>Choose which application notifications should be displayed.</p>
+                    </div>
+                </div>
+
+                <div class="preference-options">
+                    <div class="preference-row">
+                        <div>
+                            <strong>Scheduling Notifications</strong>
+                            <p>Shift assignments, schedule changes, and open shifts.</p>
+                        </div>
+                        <input type="checkbox" checked disabled />
+                    </div>
+
+                    <div class="preference-row">
+                        <div>
+                            <strong>Attendance Notifications</strong>
+                            <p>Late arrivals, missed check-ins, and attendance exceptions.</p>
+                        </div>
+                        <input type="checkbox" checked disabled />
+                    </div>
+
+                    <div class="preference-row">
+                        <div>
+                            <strong>Incident Notifications</strong>
+                            <p>New incidents, status changes, and investigation updates.</p>
+                        </div>
+                        <input type="checkbox" checked disabled />
+                    </div>
+
+                    <div class="preference-row">
+                        <div>
+                            <strong>Compliance Notifications</strong>
+                            <p>Expiring licenses, certifications, and training requirements.</p>
+                        </div>
+                        <input type="checkbox" checked disabled />
+                    </div>
+
+                    <div class="preference-row">
+                        <div>
+                            <strong>Financial Notifications</strong>
+                            <p>Payroll processing, invoice due dates, and overdue payments.</p>
+                        </div>
+                        <input type="checkbox" checked disabled />
+                    </div>
+                </div>
+            </section>
+
+            <section class="settings-card">
+                <div class="section-heading">
+                    <div class="section-icon">♿</div>
+                    <div>
+                        <h2>Accessibility & Usability</h2>
+                        <p>Preferences intended to improve readability and usability.</p>
+                    </div>
+                </div>
+
+                <div class="preference-options">
+                    <div class="preference-row">
+                        <div>
+                            <strong>Reduced Motion</strong>
+                            <p>Reduce non-essential animations and transitions.</p>
+                        </div>
+                        <input type="checkbox" disabled />
+                    </div>
+
+                    <div class="preference-row">
+                        <div>
+                            <strong>High Contrast</strong>
+                            <p>Use stronger visual contrast for interface elements.</p>
+                        </div>
+                        <input type="checkbox" disabled />
+                    </div>
+
+                    <div class="preference-row">
+                        <div>
+                            <strong>Larger Text</strong>
+                            <p>Increase the default text size across the application.</p>
+                        </div>
+                        <input type="checkbox" disabled />
+                    </div>
+                </div>
+            </section>
+
+            <div class="bottom-actions">
+                <button class="reset-button" disabled>Restore Defaults</button>
+                <button class="save-button" disabled>Save Preferences</button>
+            </div>
+        </main>
+
+        <aside class="preferences-sidebar">
+            <div class="sidebar-card">
+                <h3>Preference Categories</h3>
+                <a href="#regional">Regional & Date Settings</a>
+                <a href="#currency">Currency & Number Formatting</a>
+                <a href="#display">Application Display</a>
+                <a href="#dashboard">Dashboard Preferences</a>
+                <a href="#notifications">Notification Preferences</a>
+                <a href="#accessibility">Accessibility & Usability</a>
+            </div>
+
+            <div class="sidebar-card information-card">
+                <div class="info-symbol">ⓘ</div>
+                <h3>About Preferences</h3>
+                <p>
+                    Application preferences control the default display and behavior
+                    of GuardOps. Future implementation may support individual user
+                    preferences alongside company-wide defaults.
+                </p>
+            </div>
+        </aside>
+    </div>
+</div>

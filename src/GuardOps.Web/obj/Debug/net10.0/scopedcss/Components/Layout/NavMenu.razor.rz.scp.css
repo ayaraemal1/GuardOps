@@ -1,0 +1,675 @@
+
+/* =========================================
+   SIDEBAR CONTAINER
+========================================= */
+
+.app-sidebar[b-8zm7crgtyu] {
+    position: fixed;
+    inset: 0 auto 0 0;
+    z-index: 100;
+    display: flex;
+    flex-direction: column;
+    width: 308px;
+    height: 100vh;
+    height: 100dvh;
+    box-sizing: border-box;
+    overflow: hidden;
+    background: #ffffff;
+    color: #10234d;
+    border-right: 1px solid #dce5f3;
+    transition: width .25s ease, transform .25s ease;
+}
+
+.app-sidebar *[b-8zm7crgtyu],
+.app-sidebar *[b-8zm7crgtyu]::before,
+.app-sidebar *[b-8zm7crgtyu]::after {
+    box-sizing: border-box;
+}
+
+/* =========================================
+   BRAND HEADER
+========================================= */
+
+.sidebar-brand[b-8zm7crgtyu] {
+    position: relative;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    flex: 0 0 88px;
+    min-width: 0;
+    padding: 0 12px 0 25px;
+    border-bottom: 1px solid #e4eaf4;
+    background: #ffffff;
+}
+
+.brand-link[b-8zm7crgtyu] {
+    display: flex;
+    align-items: center;
+    gap: 14px;
+    min-width: 0;
+    color: #10234d;
+    text-decoration: none;
+}
+
+.brand-logo[b-8zm7crgtyu] {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    flex: 0 0 58px;
+    width: 58px;
+    height: 64px;
+    color: #1765f5;
+}
+
+.brand-logo svg[b-8zm7crgtyu] {
+    display: block;
+    width: 100%;
+    height: 100%;
+    fill: none;
+    stroke: currentColor;
+    stroke-width: 3;
+    stroke-linecap: round;
+    stroke-linejoin: round;
+}
+
+.brand-text[b-8zm7crgtyu] {
+    display: flex;
+    flex-direction: column;
+    justify-content: center;
+    gap: 4px;
+    min-width: 0;
+}
+
+.brand-name[b-8zm7crgtyu] {
+    color: #10234d;
+    font-size: 21px;
+    font-weight: 800;
+    line-height: 1.1;
+    letter-spacing: -.55px;
+}
+
+.brand-subtitle[b-8zm7crgtyu] {
+    color: #53658a;
+    font-size: 8px;
+    font-weight: 750;
+    line-height: 1.3;
+    letter-spacing: .35px;
+    white-space: nowrap;
+}
+
+/* =========================================
+   COLLAPSE BUTTON
+========================================= */
+
+.sidebar-collapse-button[b-8zm7crgtyu] {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    flex: 0 0 38px;
+    width: 38px;
+    height: 38px;
+    padding: 0;
+    border: 1px solid #dce5f2;
+    border-radius: 11px;
+    background: #ffffff;
+    color: #29416e;
+    cursor: pointer;
+    transition: background .18s ease, color .18s ease;
+}
+
+.sidebar-collapse-button:hover[b-8zm7crgtyu] {
+    background: #f1f5fc;
+    color: #1765f5;
+}
+
+.sidebar-collapse-button svg[b-8zm7crgtyu] {
+    display: block;
+    width: 20px;
+    height: 20px;
+    fill: none;
+    stroke: currentColor;
+    stroke-width: 2;
+    stroke-linecap: round;
+    stroke-linejoin: round;
+}
+
+.app-sidebar.collapsed .sidebar-collapse-button svg[b-8zm7crgtyu] {
+    transform: rotate(180deg);
+}
+
+/* =========================================
+   SCROLLABLE NAVIGATION AREA
+========================================= */
+
+.sidebar-content[b-8zm7crgtyu] {
+    flex: 1;
+    min-height: 0;
+    padding: 20px 14px 18px;
+    overflow-x: hidden;
+    overflow-y: auto;
+    scrollbar-width: thin;
+    scrollbar-color: #dce4f0 transparent;
+}
+
+.sidebar-content[b-8zm7crgtyu]::-webkit-scrollbar {
+    width: 5px;
+}
+
+.sidebar-content[b-8zm7crgtyu]::-webkit-scrollbar-thumb {
+    background: #dce4f0;
+    border-radius: 10px;
+}
+
+/* =========================================
+   NAVIGATION GROUPS
+========================================= */
+
+.navigation-group[b-8zm7crgtyu] {
+    margin: 0 0 2px;
+}
+
+.dashboard-group[b-8zm7crgtyu] {
+    margin-bottom: 9px;
+}
+
+/* =========================================
+   NAVIGATION LINKS
+   ::deep is required for Blazor NavLink
+   components with CSS isolation.
+========================================= */
+
+.app-sidebar[b-8zm7crgtyu]  .navigation-link {
+    position: relative;
+    display: grid;
+    grid-template-columns: 22px minmax(0, 1fr) 18px;
+    align-items: center;
+    column-gap: 30px;
+    width: 100%;
+    min-height: 43px;
+    margin: 1px 0;
+    padding: 0 14px;
+    border: 0;
+    border-radius: 10px;
+    background: transparent;
+    color: #10234d;
+    font-family: inherit;
+    font-size: 14px;
+    font-weight: 550;
+    line-height: 1.3;
+    text-align: left;
+    text-decoration: none;
+    white-space: nowrap;
+    cursor: pointer;
+    transition: background .18s ease, color .18s ease;
+}
+
+.app-sidebar[b-8zm7crgtyu]  .navigation-link:hover {
+    background: #f3f6fc;
+    color: #1765f5;
+    text-decoration: none;
+}
+
+.app-sidebar[b-8zm7crgtyu]  .navigation-link.active {
+    background: #1765f5;
+    color: #ffffff;
+    font-weight: 650;
+    text-decoration: none;
+}
+
+.app-sidebar[b-8zm7crgtyu]  .dashboard-link {
+    min-height: 43px;
+}
+
+/* Active Dashboard icon and text */
+
+.app-sidebar[b-8zm7crgtyu]  .dashboard-link.active .nav-icon,
+.app-sidebar[b-8zm7crgtyu]  .dashboard-link.active .nav-label {
+    color: #ffffff;
+}
+
+/* Expanded parent menu */
+
+.navigation-group.expanded > .navigation-parent[b-8zm7crgtyu] {
+    background: #f4f6fb;
+    color: #10234d;
+}
+
+.navigation-group.expanded > .navigation-parent:hover[b-8zm7crgtyu] {
+    background: #edf2fa;
+    color: #1765f5;
+}
+
+/* =========================================
+   NAVIGATION ICONS
+========================================= */
+
+.nav-icon[b-8zm7crgtyu] {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    width: 22px;
+    height: 22px;
+    margin: 0;
+    padding: 0;
+    color: currentColor;
+    line-height: 1;
+}
+
+.nav-icon svg[b-8zm7crgtyu] {
+    display: block;
+    width: 22px;
+    height: 22px;
+    margin: 0;
+    padding: 0;
+    fill: none;
+    stroke: currentColor;
+    stroke-width: 1.9;
+    stroke-linecap: round;
+    stroke-linejoin: round;
+}
+
+/* =========================================
+   NAVIGATION LABELS
+========================================= */
+
+.nav-label[b-8zm7crgtyu] {
+    display: block;
+    min-width: 0;
+    margin: 0;
+    padding: 0;
+    overflow: hidden;
+    color: inherit;
+    text-overflow: ellipsis;
+    line-height: 1.3;
+    text-align: left;
+}
+
+/* =========================================
+   PARENT MENU BUTTONS
+========================================= */
+
+.navigation-parent[b-8zm7crgtyu] {
+    grid-template-columns: 22px minmax(0, 1fr) 18px;
+    appearance: none;
+    text-align: left;
+}
+
+.nav-chevron[b-8zm7crgtyu] {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    width: 18px;
+    height: 18px;
+    margin: 0;
+    padding: 0;
+    color: #29416e;
+    transition: transform .2s ease;
+}
+
+.nav-chevron svg[b-8zm7crgtyu] {
+    display: block;
+    width: 17px;
+    height: 17px;
+    fill: none;
+    stroke: currentColor;
+    stroke-width: 2;
+    stroke-linecap: round;
+    stroke-linejoin: round;
+}
+
+.navigation-group.expanded > .navigation-parent .nav-chevron[b-8zm7crgtyu] {
+    transform: rotate(180deg);
+}
+
+/* =========================================
+   SUBMENUS
+========================================= */
+
+.submenu[b-8zm7crgtyu] {
+    display: none;
+    position: relative;
+    margin: 1px 0 8px 29px;
+    padding: 0 0 0 35px;
+    border-left: 1px solid #cbd7eb;
+}
+
+.navigation-group.expanded > .submenu[b-8zm7crgtyu] {
+    display: block;
+}
+
+/* Blazor submenu NavLinks */
+
+.app-sidebar[b-8zm7crgtyu]  .submenu-link {
+    position: relative;
+    display: flex;
+    align-items: center;
+    width: 100%;
+    min-height: 30px;
+    margin: 1px 0;
+    padding: 4px 0;
+    border-radius: 6px;
+    color: #354d7a;
+    font-size: 13px;
+    font-weight: 500;
+    line-height: 1.3;
+    text-decoration: none;
+    white-space: nowrap;
+    transition: color .18s ease, background .18s ease;
+}
+
+.app-sidebar[b-8zm7crgtyu]  .submenu-link:hover {
+    color: #1765f5;
+    background: #f5f7fc;
+    text-decoration: none;
+}
+
+.app-sidebar[b-8zm7crgtyu]  .submenu-link.active {
+    color: #1765f5;
+    background: transparent;
+    font-weight: 650;
+    text-decoration: none;
+}
+
+.app-sidebar[b-8zm7crgtyu]  .submenu-link.active::before {
+    content: "";
+    position: absolute;
+    left: -36px;
+    top: 50%;
+    width: 10px;
+    height: 2px;
+    background: #1765f5;
+}
+
+/* =========================================
+   DIVIDER
+========================================= */
+
+.sidebar-divider[b-8zm7crgtyu] {
+    height: 1px;
+    flex: 0 0 1px;
+    margin: 12px 9px;
+    background: #dce5f3;
+}
+
+/* =========================================
+   STANDALONE LINKS
+========================================= */
+
+.app-sidebar[b-8zm7crgtyu]  .standalone-link {
+    min-height: 43px;
+}
+
+.app-sidebar[b-8zm7crgtyu]  .standalone-link.active {
+    background: #edf4ff;
+    color: #1765f5;
+}
+
+/* =========================================
+   ADMINISTRATOR FOOTER
+========================================= */
+
+.sidebar-footer[b-8zm7crgtyu] {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    flex: 0 0 72px;
+    min-width: 0;
+    padding: 8px 25px;
+    border-top: 1px solid #e0e7f2;
+    background: #ffffff;
+}
+
+.profile-avatar[b-8zm7crgtyu] {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    flex: 0 0 50px;
+    width: 50px;
+    height: 50px;
+    border-radius: 50%;
+    background: #e4edff;
+    color: #1765f5;
+    font-size: 21px;
+    font-weight: 700;
+}
+
+.profile-information[b-8zm7crgtyu] {
+    display: flex;
+    flex: 1;
+    flex-direction: column;
+    gap: 3px;
+    min-width: 0;
+}
+
+.profile-name[b-8zm7crgtyu] {
+    color: #10234d;
+    font-size: 13px;
+    font-weight: 700;
+    line-height: 1.3;
+}
+
+.profile-role[b-8zm7crgtyu] {
+    color: #53658a;
+    font-size: 11px;
+    font-weight: 500;
+    line-height: 1.3;
+}
+
+.profile-options[b-8zm7crgtyu] {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    flex: 0 0 25px;
+    width: 25px;
+    height: 34px;
+    padding: 0;
+    border: 0;
+    border-radius: 7px;
+    background: transparent;
+    color: #29416e;
+    cursor: pointer;
+}
+
+.profile-options:hover[b-8zm7crgtyu] {
+    background: #f1f5fc;
+    color: #1765f5;
+}
+
+.profile-options svg[b-8zm7crgtyu] {
+    display: block;
+    width: 19px;
+    height: 19px;
+    fill: currentColor;
+}
+
+/* =========================================
+   MOBILE CLOSE BUTTON
+========================================= */
+
+.mobile-close-button[b-8zm7crgtyu] {
+    display: none;
+    align-items: center;
+    justify-content: center;
+    flex: 0 0 34px;
+    width: 34px;
+    height: 34px;
+    padding: 0;
+    border: 0;
+    border-radius: 7px;
+    background: #f1f5fc;
+    color: #334155;
+    cursor: pointer;
+}
+
+.mobile-close-button svg[b-8zm7crgtyu] {
+    display: block;
+    width: 19px;
+    height: 19px;
+    fill: none;
+    stroke: currentColor;
+    stroke-width: 2;
+    stroke-linecap: round;
+}
+
+/* =========================================
+   COLLAPSED DESKTOP SIDEBAR
+========================================= */
+
+.app-sidebar.collapsed[b-8zm7crgtyu] {
+    width: 76px;
+}
+
+.app-sidebar.collapsed .sidebar-brand[b-8zm7crgtyu] {
+    justify-content: space-between;
+    padding: 0 4px;
+}
+
+.app-sidebar.collapsed .brand-link[b-8zm7crgtyu] {
+    display: flex;
+    flex: 0 0 36px;
+    justify-content: center;
+    gap: 0;
+}
+
+.app-sidebar.collapsed .brand-logo[b-8zm7crgtyu] {
+    flex-basis: 36px;
+    width: 36px;
+    height: 44px;
+}
+
+.app-sidebar.collapsed .brand-text[b-8zm7crgtyu],
+.app-sidebar.collapsed .nav-label[b-8zm7crgtyu],
+.app-sidebar.collapsed .nav-chevron[b-8zm7crgtyu],
+.app-sidebar.collapsed .submenu[b-8zm7crgtyu],
+.app-sidebar.collapsed .profile-information[b-8zm7crgtyu],
+.app-sidebar.collapsed .profile-options[b-8zm7crgtyu] {
+    display: none;
+}
+
+.app-sidebar.collapsed .sidebar-collapse-button[b-8zm7crgtyu] {
+    flex-basis: 28px;
+    width: 28px;
+    height: 32px;
+}
+
+.app-sidebar.collapsed .sidebar-content[b-8zm7crgtyu] {
+    padding-right: 10px;
+    padding-left: 10px;
+}
+
+.app-sidebar.collapsed[b-8zm7crgtyu]  .navigation-link {
+    display: flex;
+    justify-content: center;
+    gap: 0;
+    padding: 0;
+}
+
+.app-sidebar.collapsed .sidebar-footer[b-8zm7crgtyu] {
+    justify-content: center;
+    padding: 8px 5px;
+}
+
+.app-sidebar.collapsed .profile-avatar[b-8zm7crgtyu] {
+    flex-basis: 40px;
+    width: 40px;
+    height: 40px;
+    font-size: 17px;
+}
+
+/* =========================================
+   MOBILE SIDEBAR
+========================================= */
+
+@media (max-width: 900px) {
+    .app-sidebar[b-8zm7crgtyu] {
+        width: 308px;
+        max-width: calc(100vw - 48px);
+        transform: translateX(-100%);
+    }
+
+    .app-sidebar.mobile-open[b-8zm7crgtyu] {
+        transform: translateX(0);
+    }
+
+    .app-sidebar.collapsed[b-8zm7crgtyu] {
+        width: 308px;
+    }
+
+    .app-sidebar.collapsed .sidebar-brand[b-8zm7crgtyu] {
+        justify-content: space-between;
+        padding: 0 12px 0 25px;
+    }
+
+    .app-sidebar.collapsed .brand-link[b-8zm7crgtyu] {
+        display: flex;
+        flex: initial;
+        justify-content: flex-start;
+        gap: 14px;
+    }
+
+    .app-sidebar.collapsed .brand-logo[b-8zm7crgtyu] {
+        flex-basis: 58px;
+        width: 58px;
+        height: 64px;
+    }
+
+    .app-sidebar.collapsed .brand-text[b-8zm7crgtyu],
+    .app-sidebar.collapsed .nav-label[b-8zm7crgtyu],
+    .app-sidebar.collapsed .nav-chevron[b-8zm7crgtyu],
+    .app-sidebar.collapsed .profile-information[b-8zm7crgtyu],
+    .app-sidebar.collapsed .profile-options[b-8zm7crgtyu] {
+        display: flex;
+    }
+
+    .app-sidebar.collapsed .submenu[b-8zm7crgtyu] {
+        display: none;
+    }
+
+    .app-sidebar.collapsed .navigation-group.expanded > .submenu[b-8zm7crgtyu] {
+        display: block;
+    }
+
+    .app-sidebar.collapsed .sidebar-content[b-8zm7crgtyu] {
+        padding: 20px 14px 18px;
+    }
+
+    .app-sidebar.collapsed[b-8zm7crgtyu]  .navigation-link {
+        display: grid;
+        grid-template-columns: 22px minmax(0, 1fr) 18px;
+        column-gap: 30px;
+        padding: 0 14px;
+    }
+
+    .app-sidebar.collapsed .sidebar-footer[b-8zm7crgtyu] {
+        justify-content: flex-start;
+        padding: 8px 25px;
+    }
+
+    .app-sidebar.collapsed .profile-avatar[b-8zm7crgtyu] {
+        flex-basis: 50px;
+        width: 50px;
+        height: 50px;
+    }
+
+    .sidebar-collapse-button[b-8zm7crgtyu] {
+        display: none !important;
+    }
+
+    .mobile-close-button[b-8zm7crgtyu] {
+        display: flex;
+    }
+}
+
+/* =========================================
+   ACCESSIBILITY
+========================================= */
+
+@media (prefers-reduced-motion: reduce) {
+    .app-sidebar[b-8zm7crgtyu],
+    .navigation-link[b-8zm7crgtyu],
+    .submenu-link[b-8zm7crgtyu],
+    .nav-chevron[b-8zm7crgtyu],
+    .sidebar-collapse-button[b-8zm7crgtyu] {
+        transition: none;
+    }
+}

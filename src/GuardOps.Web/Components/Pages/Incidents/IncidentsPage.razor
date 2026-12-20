@@ -1,0 +1,448 @@
+@page "/incidents"
+@attribute [Microsoft.AspNetCore.Authorization.Authorize]
+@using System.Security.Claims
+@using Microsoft.AspNetCore.Components.Authorization
+@using Microsoft.EntityFrameworkCore
+@using GuardOps.Web.Models
+@using GuardOps.Web.Data
+@using GuardOps.Web.Security.Authorization
+@using GuardOps.Web.Security.Permissions
+@inject ApplicationDbContext Db
+@inject AuthenticationStateProvider AuthenticationStateProvider
+@inject ICompanyPermissionService Permissions
+
+<PageTitle>Incident Management</PageTitle>
+
+<div class="container-fluid py-3">
+    <div class="d-flex justify-content-between align-items-center mb-4">
+        <div>
+            <h3>Incident Management</h3>
+            <p class="text-muted">Record, investigate and resolve security incidents.</p>
+        </div>
+        @if (CanCreate)
+        {
+            <button class="btn btn-primary" @onclick="NewIncident">+ Report Incident</button>
+        }
+    </div>
+
+    @if (!string.IsNullOrWhiteSpace(Error))
+    {
+        <div class="alert alert-danger">@Error</div>
+    }
+    @if (!string.IsNullOrWhiteSpace(Message))
+    {
+        <div class="alert alert-success">@Message</div>
+    }
+    @if (Loading)
+    {
+        <p>Loading incidents...</p>
+    }
+    else if (!CanView)
+    {
+        <div class="alert alert-warning">You do not have permission to view incidents.</div>
+    }
+    else
+    {
+        <div class="row g-3 mb-4">
+            <div class="col-md-3"><div class="card card-body"><span class="text-muted">Total</span><h3>@Reports.Count</h3></div></div>
+            <div class="col-md-3"><div class="card card-body"><span class="text-muted">Open</span><h3>@Reports.Count(x => x.Status == "Open")</h3></div></div>
+            <div class="col-md-3"><div class="card card-body"><span class="text-muted">Investigating</span><h3>@Reports.Count(x => x.Status == "Under Investigation")</h3></div></div>
+            <div class="col-md-3"><div class="card card-body"><span class="text-muted">High / Critical</span><h3>@Reports.Count(x => x.Severity == "High" || x.Severity == "Critical")</h3></div></div>
+        </div>
+
+        <div class="card card-body mb-3">
+            <div class="row g-2">
+                <div class="col-md-6">
+                    <input class="form-control" placeholder="Search incident number, subject or site..." @bind="Search" @bind:event="oninput" />
+                </div>
+                <div class="col-md-3">
+                    <select class="form-select" @bind="StatusFilter">
+                        <option value="">All statuses</option>
+                        <option>Open</option><option>Under Investigation</option><option>Resolved</option><option>Closed</option>
+                    </select>
+                </div>
+                <div class="col-md-3">
+                    <select class="form-select" @bind="SeverityFilter">
+                        <option value="">All severities</option>
+                        <option>Low</option><option>Medium</option><option>High</option><option>Critical</option>
+                    </select>
+                </div>
+            </div>
+        </div>
+
+        @if (Editing)
+        {
+            <div class="card mb-4">
+                <div class="card-header fw-semibold">@(SelectedId == Guid.Empty ? "New incident" : "Incident details and investigation")</div>
+                <div class="card-body">
+                    <div class="row g-3">
+                        <div class="col-md-4">
+                            <label class="form-label">Incident date</label>
+                            <InputDate class="form-control" @bind-Value="Form.IncidentDate" />
+                        </div>
+                        <div class="col-md-4">
+                            <label class="form-label">Incident time</label>
+                            <InputText class="form-control" @bind-Value="Form.IncidentTime" placeholder="e.g. 21:30" />
+                        </div>
+                        <div class="col-md-4">
+                            <label class="form-label">Classification</label>
+                            <InputSelect class="form-select" @bind-Value="Form.Classification">
+                                <option>Security</option><option>Safety</option><option>Property Damage</option>
+                                <option>Theft</option><option>Medical</option><option>Use of Force</option>
+                                <option>Access Control</option><option>Fire / Emergency</option><option>Other</option>
+                            </InputSelect>
+                        </div>
+                        <div class="col-md-4">
+                            <label class="form-label">Severity</label>
+                            <InputSelect class="form-select" @bind-Value="Form.Severity">
+                                <option>Low</option><option>Medium</option><option>High</option><option>Critical</option>
+                            </InputSelect>
+                        </div>
+                        <div class="col-md-4">
+                            <label class="form-label">Site</label>
+                            <InputSelect class="form-select" @bind-Value="Form.SiteId">
+                                <option value="">Select site</option>
+                                @foreach (var site in Sites) { <option value="@site.Id">@site.Name</option> }
+                            </InputSelect>
+                        </div>
+                        <div class="col-md-4">
+                            <label class="form-label">Employee</label>
+                            <InputSelect class="form-select" @bind-Value="Form.EmployeeId">
+                                <option value="">Select employee</option>
+                                @foreach (var employee in Employees) { <option value="@employee.Id">@employee.EmployeeNumber - @employee.FirstName @employee.LastName</option> }
+                            </InputSelect>
+                        </div>
+                        <div class="col-md-8">
+                            <label class="form-label">Subject *</label>
+                            <InputText class="form-control" @bind-Value="Form.Subject" maxlength="200" />
+                        </div>
+                        <div class="col-md-4">
+                            <label class="form-label">Follow-up due date</label>
+                            <InputDate TValue="DateTime?" class="form-control" @bind-Value="Form.FollowUpDueDate" />
+                        </div>
+                        <div class="col-12">
+                            <label class="form-label">Incident description *</label>
+                            <InputTextArea class="form-control" @bind-Value="Form.Description" rows="4" />
+                        </div>
+                        <div class="col-md-6">
+                            <label class="form-label">People involved</label>
+                            <InputTextArea class="form-control" @bind-Value="Form.PeopleInvolved" rows="2" />
+                        </div>
+                        <div class="col-md-6">
+                            <label class="form-label">Witness information</label>
+                            <InputTextArea class="form-control" @bind-Value="Form.WitnessInformation" rows="2" />
+                        </div>
+                        <div class="col-12">
+                            <label class="form-label">Immediate actions taken</label>
+                            <InputTextArea class="form-control" @bind-Value="Form.ImmediateActions" rows="2" />
+                        </div>
+                        @if (SelectedId != Guid.Empty)
+                        {
+                            <div class="col-12"><hr /><h5>Investigation and resolution</h5></div>
+                            <div class="col-12">
+                                <label class="form-label">Investigation findings</label>
+                                <InputTextArea class="form-control" @bind-Value="Form.InvestigationFindings" rows="3" />
+                            </div>
+                            <div class="col-12">
+                                <label class="form-label">Corrective actions</label>
+                                <InputTextArea class="form-control" @bind-Value="Form.CorrectiveActions" rows="3" />
+                            </div>
+                            <div class="col-12">
+                                <label class="form-label">Resolution</label>
+                                <InputTextArea class="form-control" @bind-Value="Form.Resolution" rows="2" />
+                            </div>
+                        }
+                    </div>
+                    <div class="mt-3 d-flex gap-2">
+                        <button class="btn btn-primary" @onclick="SaveAsync" disabled="@Saving">Save incident</button>
+                        <button class="btn btn-outline-secondary" @onclick="CancelEdit">Cancel</button>
+                    </div>
+                </div>
+            </div>
+        }
+
+        @if (SelectedReport is not null)
+        {
+            <div class="card mb-4">
+                <div class="card-header">Follow-up history — @SelectedReport.IncidentNumber</div>
+                <div class="card-body">
+                    <div class="row g-2">
+                        <div class="col-md-9">
+                            <InputTextArea class="form-control" @bind-Value="FollowUpNote" rows="2" placeholder="Investigation update or follow-up note..." />
+                        </div>
+                        <div class="col-md-3">
+                            <button class="btn btn-outline-primary w-100" @onclick="AddFollowUpAsync" disabled="@(!CanInvestigate)">Add follow-up</button>
+                        </div>
+                    </div>
+                    @foreach (var item in SelectedReport.FollowUps.OrderByDescending(x => x.FollowUpDate))
+                    {
+                        <div class="border-bottom py-2">
+                            <small class="text-muted">@item.FollowUpDate.ToLocalTime().ToString("g")</small>
+                            <div>@item.Note</div>
+                        </div>
+                    }
+                </div>
+            </div>
+        }
+
+        <div class="card">
+            <div class="card-header fw-semibold">Incident register</div>
+            <div class="table-responsive">
+                <table class="table table-hover align-middle mb-0">
+                    <thead><tr><th>Incident #</th><th>Date</th><th>Subject</th><th>Site</th><th>Severity</th><th>Status</th><th>Actions</th></tr></thead>
+                    <tbody>
+                        @foreach (var report in FilteredReports)
+                        {
+                            <tr>
+                                <td>@report.IncidentNumber</td>
+                                <td>@report.IncidentDate.ToString("d")</td>
+                                <td>@report.Subject</td>
+                                <td>@(report.Site?.Name ?? "—")</td>
+                                <td>@report.Severity</td>
+                                <td>@report.Status</td>
+                                <td>
+                                    <div class="d-flex flex-wrap gap-1">
+                                        <button class="btn btn-sm btn-outline-primary" @onclick="() => OpenAsync(report.Id)">Open</button>
+                                        @if (CanInvestigate && report.Status == "Open")
+                                        {
+                                            <button class="btn btn-sm btn-outline-warning" @onclick="() => InvestigateAsync(report.Id)">Investigate</button>
+                                        }
+                                        @if (CanReview && report.Status == "Under Investigation")
+                                        {
+                                            <button class="btn btn-sm btn-outline-success" @onclick="() => ResolveAsync(report.Id)">Resolve</button>
+                                        }
+                                        @if (CanReview && report.Status == "Resolved")
+                                        {
+                                            <button class="btn btn-sm btn-outline-dark" @onclick="() => CloseAsync(report.Id)">Close</button>
+                                        }
+                                        @if (CanDelete && report.Status == "Open")
+                                        {
+                                            <button class="btn btn-sm btn-outline-danger" @onclick="() => DeleteAsync(report.Id)">Delete</button>
+                                        }
+                                    </div>
+                                </td>
+                            </tr>
+                        }
+                    </tbody>
+                </table>
+            </div>
+            @if (!FilteredReports.Any()) { <div class="text-muted text-center p-4">No incidents found.</div> }
+        </div>
+    }
+</div>
+
+@code {
+    private Guid CompanyId, SelectedId;
+    private string CurrentUserId = "", Search = "", StatusFilter = "", SeverityFilter = "", FollowUpNote = "";
+    private bool Loading = true, Saving, Editing;
+    private bool CanView, CanCreate, CanEdit, CanInvestigate, CanReview, CanDelete;
+    private string? Error, Message;
+    private IncidentReport Form = new();
+    private IncidentReport? SelectedReport;
+    private List<IncidentReport> Reports = new();
+    private List<Employee> Employees = new();
+    private List<Site> Sites = new();
+
+    private IEnumerable<IncidentReport> FilteredReports => Reports.Where(x =>
+        (string.IsNullOrWhiteSpace(Search) ||
+         x.IncidentNumber.Contains(Search, StringComparison.OrdinalIgnoreCase) ||
+         x.Subject.Contains(Search, StringComparison.OrdinalIgnoreCase) ||
+         (x.Site?.Name ?? "").Contains(Search, StringComparison.OrdinalIgnoreCase)) &&
+        (string.IsNullOrWhiteSpace(StatusFilter) || x.Status == StatusFilter) &&
+        (string.IsNullOrWhiteSpace(SeverityFilter) || x.Severity == SeverityFilter));
+
+    protected override async Task OnInitializedAsync() => await LoadAsync();
+
+    private async Task LoadAsync()
+    {
+        Loading = true;
+        Error = null;
+        try
+        {
+            var user = (await AuthenticationStateProvider.GetAuthenticationStateAsync()).User;
+            CurrentUserId = user.FindFirstValue(ClaimTypes.NameIdentifier) ?? "";
+            if (!Guid.TryParse(CurrentUserId, out var userId))
+                throw new InvalidOperationException("Unable to identify the signed-in user.");
+
+            if (user.IsInRole("PlatformAdministrator"))
+                CompanyId = await Db.Companies.Where(x => x.IsActive).Select(x => x.Id).FirstOrDefaultAsync();
+            else
+                CompanyId = await Db.CompanyMemberships.Where(x => x.UserId == userId && x.IsActive)
+                    .OrderBy(x => x.CreatedAtUtc).Select(x => x.CompanyId).FirstOrDefaultAsync();
+
+            if (CompanyId == Guid.Empty) throw new InvalidOperationException("No active company membership was found.");
+
+            CanView = await Permissions.HasPermissionAsync(user, CompanyId, CompanyPermissions.IncidentsView);
+            CanCreate = await Permissions.HasPermissionAsync(user, CompanyId, CompanyPermissions.IncidentsCreate);
+            CanEdit = await Permissions.HasPermissionAsync(user, CompanyId, CompanyPermissions.IncidentsEdit);
+            CanInvestigate = await Permissions.HasPermissionAsync(user, CompanyId, CompanyPermissions.IncidentsInvestigate);
+            CanReview = await Permissions.HasPermissionAsync(user, CompanyId, CompanyPermissions.IncidentsReview);
+            CanDelete = await Permissions.HasPermissionAsync(user, CompanyId, CompanyPermissions.IncidentsDelete);
+
+            if (CanView)
+            {
+                Employees = await Db.Employees.Where(x => x.CompanyId == CompanyId).OrderBy(x => x.FirstName).ToListAsync();
+                Sites = await Db.Sites.Where(x => x.CompanyId == CompanyId).OrderBy(x => x.Name).ToListAsync();
+                await LoadReportsAsync();
+            }
+        }
+        catch (Exception ex) { Error = ex.Message; }
+        finally { Loading = false; }
+    }
+
+    private async Task LoadReportsAsync()
+    {
+        Reports = await Db.IncidentReports.Where(x => x.CompanyId == CompanyId)
+            .Include(x => x.Site).OrderByDescending(x => x.IncidentDate).Take(500).ToListAsync();
+    }
+
+    private void NewIncident()
+    {
+        SelectedId = Guid.Empty;
+        SelectedReport = null;
+        Form = new IncidentReport { IncidentDate = DateTime.Today, Severity = "Medium", Classification = "Security" };
+        Editing = true;
+        Error = Message = null;
+    }
+
+    private async Task OpenAsync(Guid id)
+    {
+        var report = await Db.IncidentReports.Include(x => x.FollowUps).Include(x => x.Site)
+            .FirstOrDefaultAsync(x => x.Id == id && x.CompanyId == CompanyId);
+        if (report is null) return;
+
+        SelectedId = id;
+        SelectedReport = report;
+        Form = new IncidentReport
+        {
+            IncidentDate = report.IncidentDate, IncidentTime = report.IncidentTime,
+            Classification = report.Classification, Severity = report.Severity,
+            SiteId = report.SiteId, EmployeeId = report.EmployeeId,
+            Subject = report.Subject, Description = report.Description,
+            PeopleInvolved = report.PeopleInvolved, WitnessInformation = report.WitnessInformation,
+            ImmediateActions = report.ImmediateActions, InvestigationFindings = report.InvestigationFindings,
+            CorrectiveActions = report.CorrectiveActions, Resolution = report.Resolution,
+            FollowUpDueDate = report.FollowUpDueDate
+        };
+        Editing = CanEdit || CanInvestigate;
+        FollowUpNote = "";
+        Error = Message = null;
+    }
+
+    private async Task SaveAsync()
+    {
+        if (Saving) return;
+        if (string.IsNullOrWhiteSpace(Form.Subject) || string.IsNullOrWhiteSpace(Form.Description))
+        {
+            Error = "Subject and incident description are required.";
+            return;
+        }
+        if (SelectedId == Guid.Empty && !CanCreate) { Error = "Permission denied."; return; }
+        if (SelectedId != Guid.Empty && !CanEdit && !CanInvestigate) { Error = "Permission denied."; return; }
+
+        Saving = true;
+        try
+        {
+            IncidentReport entity;
+            if (SelectedId == Guid.Empty)
+            {
+                entity = new IncidentReport
+                {
+                    Id = Guid.NewGuid(), CompanyId = CompanyId,
+                    IncidentNumber = $"INC-{DateTime.UtcNow:yyyyMMdd}-{Guid.NewGuid().ToString("N")[..8].ToUpperInvariant()}",
+                    CreatedByUserId = CurrentUserId, CreatedAtUtc = DateTime.UtcNow, Status = "Open"
+                };
+                Db.IncidentReports.Add(entity);
+            }
+            else
+                entity = await Db.IncidentReports.FirstAsync(x => x.Id == SelectedId && x.CompanyId == CompanyId);
+
+            entity.IncidentDate = Form.IncidentDate;
+            entity.IncidentTime = Form.IncidentTime ?? "";
+            entity.Classification = Form.Classification;
+            entity.Severity = Form.Severity;
+            entity.SiteId = Form.SiteId;
+            entity.EmployeeId = Form.EmployeeId;
+            entity.Subject = Form.Subject.Trim();
+            entity.Description = Form.Description.Trim();
+            entity.PeopleInvolved = Form.PeopleInvolved ?? "";
+            entity.WitnessInformation = Form.WitnessInformation ?? "";
+            entity.ImmediateActions = Form.ImmediateActions ?? "";
+            entity.InvestigationFindings = Form.InvestigationFindings ?? "";
+            entity.CorrectiveActions = Form.CorrectiveActions ?? "";
+            entity.Resolution = Form.Resolution ?? "";
+            entity.FollowUpDueDate = Form.FollowUpDueDate;
+            entity.UpdatedAtUtc = DateTime.UtcNow;
+
+            await Db.SaveChangesAsync();
+            SelectedId = entity.Id;
+            Editing = false;
+            Message = "Incident saved.";
+            await LoadReportsAsync();
+            await OpenAsync(entity.Id);
+        }
+        catch (Exception ex) { Error = ex.InnerException?.Message ?? ex.Message; }
+        finally { Saving = false; }
+    }
+
+    private async Task AddFollowUpAsync()
+    {
+        if (!CanInvestigate || SelectedReport is null || string.IsNullOrWhiteSpace(FollowUpNote)) return;
+        try
+        {
+            Db.IncidentFollowUps.Add(new IncidentFollowUp
+            {
+                Id = Guid.NewGuid(), CompanyId = CompanyId, IncidentReportId = SelectedId,
+                FollowUpDate = DateTime.UtcNow, Note = FollowUpNote.Trim(), CreatedByUserId = CurrentUserId
+            });
+            await Db.SaveChangesAsync();
+            FollowUpNote = "";
+            await OpenAsync(SelectedId);
+            Message = "Follow-up entry added.";
+        }
+        catch (Exception ex) { Error = ex.InnerException?.Message ?? ex.Message; }
+    }
+
+    private Task InvestigateAsync(Guid id) => SetStatusAsync(id, "Under Investigation");
+    private Task ResolveAsync(Guid id) => SetStatusAsync(id, "Resolved");
+    private Task CloseAsync(Guid id) => SetStatusAsync(id, "Closed");
+
+    private async Task SetStatusAsync(Guid id, string status)
+    {
+        if (status == "Under Investigation" && !CanInvestigate) return;
+        if ((status == "Resolved" || status == "Closed") && !CanReview) return;
+
+        var entity = await Db.IncidentReports.FirstOrDefaultAsync(x => x.Id == id && x.CompanyId == CompanyId);
+        if (entity is null) return;
+        entity.Status = status;
+        entity.UpdatedAtUtc = DateTime.UtcNow;
+        entity.ReviewedByUserId = CurrentUserId;
+        entity.ReviewedAtUtc = DateTime.UtcNow;
+        await Db.SaveChangesAsync();
+        Message = $"Incident status updated to {status}.";
+        await LoadReportsAsync();
+        if (SelectedId == id) await OpenAsync(id);
+    }
+
+    private async Task DeleteAsync(Guid id)
+    {
+        if (!CanDelete) return;
+        var entity = await Db.IncidentReports.FirstOrDefaultAsync(x =>
+            x.Id == id && x.CompanyId == CompanyId && x.Status == "Open");
+        if (entity is null) return;
+        Db.IncidentReports.Remove(entity);
+        await Db.SaveChangesAsync();
+        SelectedId = Guid.Empty;
+        SelectedReport = null;
+        Editing = false;
+        Message = "Incident deleted.";
+        await LoadReportsAsync();
+    }
+
+    private void CancelEdit()
+    {
+        Editing = false;
+        if (SelectedId == Guid.Empty) SelectedReport = null;
+    }
+}
+

@@ -1,0 +1,186 @@
+@page "/"
+@layout DashboardLayout
+@using Microsoft.AspNetCore.Components
+
+<PageTitle>Dashboard | GuardOps</PageTitle>
+
+<div class="go-dashboard">
+    <aside class="go-sidebar">
+        <div class="go-brand">
+            <div class="go-logo">✦</div>
+            <div><strong>GuardOps</strong><small>Security Operations</small></div>
+        </div>
+
+        <nav class="go-nav">
+            <a class="selected" href="/"><span>⌂</span>Dashboard</a>
+            <a href="/company"><span>▦</span>Company Management</a>
+            <a href="/clients"><span>♟</span>Clients</a>
+            <a href="/sites"><span>●</span>Sites</a>
+            <a href="/contracts"><span>▤</span>Contracts</a>
+            <a href="/operations"><span>▦</span>Operations</a>
+            <a href="/workforce"><span>♟</span>Workforce</a>
+            <a href="/scheduling"><span>▦</span>Scheduling</a>
+            <a href="/attendance"><span>☑</span>Attendance</a>
+            <a href="/incidents"><span>⚠</span>Incident Management</a>
+            <a href="/patrols"><span>⬟</span>Patrol Management</a>
+            <a href="/equipment"><span>⌁</span>Equipment &amp; Assets</a>
+            <a href="/finance"><span>$</span>Finance &amp; Payroll</a>
+            <a href="/reports"><span>▥</span>Reports &amp; Analytics</a>
+            <a href="/notifications"><span>♢</span>Notifications <b>3</b></a>
+            <a href="/settings"><span>⚙</span>Settings</a>
+        </nav>
+
+        <div class="go-user">
+            <div class="go-avatar">AA</div>
+            <div><strong>Aemal Ayar</strong><small>Administrator</small></div>
+            <span class="user-chevron">⌄</span>
+        </div>
+    </aside>
+
+    <main class="go-main">
+        <header class="go-topbar">
+            <div class="go-search"><span>⌕</span><input placeholder="Search in GuardOps..." /></div>
+            <div class="go-top-right">
+                <a class="go-bell" href="/notifications">♟<b>3</b></a>
+                <div class="go-company">▦ &nbsp; Acme Security Ltd &nbsp;⌄</div>
+            </div>
+        </header>
+
+        <div class="go-content">
+            <section class="go-welcome">
+                <div class="welcome-copy">
+                    <h1>Welcome back, John!</h1>
+                    <p>Here's your security operations overview.</p>
+                    <div class="welcome-date">◷ &nbsp; Mon, Dec 16, 2026 &nbsp; • &nbsp; 10:24 AM</div>
+                </div>
+                <div class="welcome-city">
+                    <div class="security-person"><div class="person-head"></div><div class="person-body">SECURITY</div></div>
+                </div>
+            </section>
+
+            <section class="go-kpis">
+                <article class="kpi blue">
+                    <div class="kpi-icon">♟</div>
+                    <div class="kpi-info"><span>Total Clients</span><strong>128</strong><small>↑ +6%</small></div>
+                    <svg class="spark" viewBox="0 0 120 48"><polyline points="0,40 15,31 27,35 40,22 53,27 66,15 80,19 94,8 108,12 120,2"/></svg>
+                </article>
+                <article class="kpi green">
+                    <div class="kpi-icon">●</div>
+                    <div class="kpi-info"><span>Active Sites</span><strong>86</strong><small>↑ +5%</small></div>
+                    <svg class="spark" viewBox="0 0 120 48"><polyline points="0,41 15,34 27,37 40,25 53,28 66,17 80,21 94,9 108,13 120,1"/></svg>
+                </article>
+                <article class="kpi purple">
+                    <div class="kpi-icon">✓</div>
+                    <div class="kpi-info"><span>Active Guards</span><strong>245</strong><small>↑ +3%</small></div>
+                    <svg class="spark" viewBox="0 0 120 48"><polyline points="0,40 15,32 27,35 40,24 53,28 66,17 80,21 94,10 108,14 120,3"/></svg>
+                </article>
+                <article class="kpi orange">
+                    <div class="kpi-icon">▤</div>
+                    <div class="kpi-info"><span>Active Contracts</span><strong>73</strong><small class="warning">▲ 6 expiring soon</small></div>
+                    <svg class="spark" viewBox="0 0 120 48"><polyline points="0,41 15,34 27,37 40,25 53,29 66,17 80,20 94,9 108,12 120,1"/></svg>
+                </article>
+            </section>
+
+            <section class="go-primary">
+                <article class="panel map-panel">
+                    <div class="panel-heading dark-heading"><h2>● &nbsp;Operations Map</h2><span class="live">● Live &nbsp;⌄</span></div>
+                    <div class="operations-map">
+                        <div class="map-road road-a"></div><div class="map-road road-b"></div><div class="map-road road-c"></div>
+                        <span class="map-marker green m1">✓</span>
+                        <span class="map-marker blue m2">♟</span>
+                        <span class="map-marker green m3">✓</span>
+                        <span class="map-marker orange m4">!</span>
+                        <span class="map-marker blue m5">♟</span>
+                        <span class="map-marker green m6">✓</span>
+                        <span class="map-marker orange m7">!</span>
+                        <span class="map-marker blue m8">♟</span>
+                        <span class="map-pulse"></span>
+                        <div class="map-controls"><span>＋</span><span>➤</span></div>
+                        <div class="map-legend">
+                            <span>🟢 On Duty</span><span>🔴 Incident</span>
+                            <span>🟠 Alert</span><span>🔵 Patrol</span>
+                        </div>
+                    </div>
+                </article>
+
+                <article class="panel incident-panel">
+                    <div class="panel-heading"><h2>▥ &nbsp;Incident Analytics</h2><span class="period">Last 6 Months &nbsp;⌄</span></div>
+                    <div class="chart">
+                        <div class="chart-axis"><span>25</span><span>20</span><span>15</span><span>10</span><span>5</span><span>0</span></div>
+                        <div class="chart-main">
+                            <div class="chart-grid"><i></i><i></i><i></i><i></i><i></i><i></i></div>
+                            <svg viewBox="0 0 520 190" preserveAspectRatio="none" role="img" aria-label="Incident trend: July 18, August 14, September 21, October 12, November 16, December 9">
+                                <defs><linearGradient id="incidentGradient" x1="0" x2="0" y1="0" y2="1"><stop offset="0%" stop-color="#2684ee" stop-opacity=".3"/><stop offset="100%" stop-color="#2684ee" stop-opacity=".03"/></linearGradient></defs>
+                                <path d="M28 55 L120 82 L212 28 L304 105 L396 72 L488 130 L488 174 L28 174Z" fill="url(#incidentGradient)"/>
+                                <g fill="#4d9af0"><rect x="18" y="55" width="20" height="119" rx="3"/><rect x="110" y="82" width="20" height="92" rx="3"/><rect x="202" y="28" width="20" height="146" rx="3"/><rect x="294" y="105" width="20" height="69" rx="3"/><rect x="386" y="72" width="20" height="102" rx="3"/><rect x="478" y="130" width="20" height="44" rx="3"/></g>
+                                <path d="M28 55 L120 82 L212 28 L304 105 L396 72 L488 130" fill="none" stroke="#0875e8" stroke-width="3"/>
+                                <g fill="#0875e8" stroke="white" stroke-width="2"><circle cx="28" cy="55" r="6"/><circle cx="120" cy="82" r="6"/><circle cx="212" cy="28" r="6"/><circle cx="304" cy="105" r="6"/><circle cx="396" cy="72" r="6"/><circle cx="488" cy="130" r="6"/></g>
+                            </svg>
+                            <div class="chart-values"><b>18</b><b>14</b><b>21</b><b>12</b><b>16</b><b>9</b></div>
+                            <div class="chart-months"><span>Jul</span><span>Aug</span><span>Sep</span><span>Oct</span><span>Nov</span><span>Dec</span></div>
+                        </div>
+                    </div>
+                </article>
+
+                <article class="panel alerts-panel">
+                    <div class="panel-heading alert-title"><h2>▲ &nbsp;Alerts (3)</h2><a href="/notifications">View All →</a></div>
+                    <div class="alert-item"><i class="dot red-dot"></i><div><strong>6 Contracts Expiring Soon</strong><small>Review and renew contracts.</small></div><time>2h ago</time></div>
+                    <div class="alert-item"><i class="dot orange-dot"></i><div><strong>Unfilled Post</strong><small>Site B – Night Shift</small></div><time>3h ago</time></div>
+                    <div class="alert-item"><i class="dot blue-dot"></i><div><strong>Incident Reported</strong><small>Site A – 10:12 AM</small></div><time>4h ago</time></div>
+                </article>
+            </section>
+
+            <section class="go-secondary">
+                <article class="panel overview-panel">
+                    <div class="panel-heading"><h2>♟ &nbsp;Workforce Overview</h2></div>
+                    <div class="donut-layout">
+                        <div class="donut workforce-donut"><div><strong>245</strong><small>Total</small></div></div>
+                        <div class="donut-legend">
+                            <span><i class="green-dot"></i>On Duty <b>218 (89%)</b></span>
+                            <span><i class="blue-dot"></i>Off Duty <b>27 (11%)</b></span>
+                            <span><i class="gray-dot"></i>On Leave <b>12 (5%)</b></span>
+                        </div>
+                    </div>
+                </article>
+
+                <article class="panel overview-panel">
+                    <div class="panel-heading"><h2>▤ &nbsp;Contract Performance</h2></div>
+                    <div class="donut-layout">
+                        <div class="donut contract-donut"><div><strong>92%</strong></div></div>
+                        <div class="donut-legend">
+                            <span><i class="green-dot"></i><b>73</b> Active</span>
+                            <span><i class="orange-dot"></i><b>6</b> Expiring</span>
+                            <span><i class="red-dot"></i><b>3</b> Overdue</span>
+                        </div>
+                        <div class="growth-chart">↗<div><i></i><i></i><i></i><i></i></div></div>
+                    </div>
+                </article>
+
+                <article class="panel activity-panel">
+                    <div class="panel-heading"><h2>ϟ &nbsp;Recent Activity</h2><a href="/operations">View All →</a></div>
+                    <div class="activity"><i class="activity-icon success">✓</i><strong>Guard checked in – Main Entrance</strong><time>8:02 AM</time></div>
+                    <div class="activity"><i class="activity-icon danger">!</i><strong>Incident reported – Warehouse Site</strong><time>8:35 AM</time></div>
+                    <div class="activity"><i class="activity-icon info">i</i><strong>Shift assigned – East Wing</strong><time>9:10 AM</time></div>
+                    <div class="activity"><i class="activity-icon success">✓</i><strong>Contract approved – Metro Industries</strong><time>9:15 AM</time></div>
+                </article>
+            </section>
+
+            <section class="go-bottom">
+                <div class="quick-actions">
+                    <h2>➤ &nbsp;Quick Actions</h2>
+                    <div class="quick-buttons">
+                        <a class="q-button q-blue" href="/clients"><span>♟</span>Add Client</a>
+                        <a class="q-button q-sky" href="/sites"><span>●</span>Add Site</a>
+                        <a class="q-button q-green" href="/scheduling"><span>▦</span>Schedule Guard</a>
+                        <a class="q-button q-purple" href="/contracts"><span>▤</span>New Contract</a>
+                        <a class="q-button q-orange" href="/reports"><span>▥</span>View Reports</a>
+                    </div>
+                </div>
+                <div class="footer-banner">
+                    <div class="footer-logo">✦</div>
+                    <div><strong>GuardOps</strong><small>Safer Communities. Stronger Security.</small></div>
+                </div>
+            </section>
+        </div>
+    </main>
+</div>

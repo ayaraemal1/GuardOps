@@ -1,0 +1,409 @@
+
+@page "/clients/details/{ClientId:guid}/notes/manage"
+@attribute [Microsoft.AspNetCore.Authorization.Authorize]
+
+@using System.ComponentModel.DataAnnotations
+@using Microsoft.AspNetCore.Components.Authorization
+@using Microsoft.AspNetCore.Identity
+@using Microsoft.EntityFrameworkCore
+@using GuardOps.Web.Data
+@using GuardOps.Web.Models
+@using GuardOps.Web.Security.Authorization
+@using GuardOps.Web.Security.Permissions
+
+@inject ApplicationDbContext DbContext
+@inject UserManager<ApplicationUser> UserManager
+@inject AuthenticationStateProvider AuthenticationStateProvider
+@inject ICompanyPermissionService CompanyPermissionService
+@inject NavigationManager Navigation
+
+<PageTitle>Client Notes | GuardOps</PageTitle>
+
+<div class="client-notes-page">
+    <header class="notes-header">
+        <div>
+            <span class="eyebrow">CLIENT MANAGEMENT</span>
+            <h1>Client Notes</h1>
+            <p>@(client?.Name ?? "Manage client notes and history")</p>
+        </div>
+
+        <button type="button" class="secondary-button" @onclick="BackToClient">
+            Back to Client
+        </button>
+    </header>
+
+    @if (isLoading)
+    {
+        <div class="notes-message">Loading client notes...</div>
+    }
+    else if (!string.IsNullOrWhiteSpace(errorMessage))
+    {
+        <div class="notes-error">@errorMessage</div>
+    }
+    else if (client is not null)
+    {
+        <section class="notes-layout">
+            <div class="notes-form-card">
+                <h2>@(editingNoteId.HasValue ? "Edit Note" : "Add Note")</h2>
+                <p class="form-description">
+                    Record important information about this client.
+                </p>
+
+                <EditForm Model="form" OnValidSubmit="SaveNoteAsync">
+                    <DataAnnotationsValidator />
+
+                    <div class="form-field">
+                        <label for="note-content">Note</label>
+                        <InputTextArea id="note-content"
+                                       @bind-Value="form.Content"
+                                       rows="7"
+                                       maxlength="2000"
+                                       placeholder="Enter client note..." />
+                        <ValidationMessage For="@(() => form.Content)" />
+                        <span class="field-hint">
+                            @form.Content.Length / 2000 characters
+                        </span>
+                    </div>
+
+                    <label class="visibility-option">
+                        <InputCheckbox @bind-Value="form.IsInternal" />
+                        <span>
+                            <strong>Internal note</strong>
+                            <small>Mark this note as internal company information.</small>
+                        </span>
+                    </label>
+
+                    <div class="form-actions">
+                        <button type="submit" class="primary-button" disabled="@isSaving">
+                            @(isSaving ? "Saving..." : editingNoteId.HasValue ? "Update Note" : "Save Note")
+                        </button>
+
+                        @if (editingNoteId.HasValue)
+                        {
+                            <button type="button"
+                                    class="secondary-button"
+                                    @onclick="CancelEdit"
+                                    disabled="@isSaving">
+                                Cancel
+                            </button>
+                        }
+                    </div>
+                </EditForm>
+
+                @if (!string.IsNullOrWhiteSpace(successMessage))
+                {
+                    <div class="notes-success">@successMessage</div>
+                }
+
+                @if (!string.IsNullOrWhiteSpace(formError))
+                {
+                    <div class="notes-error">@formError</div>
+                }
+            </div>
+
+            <div class="notes-history-card">
+                <div class="history-heading">
+                    <div>
+                        <h2>Notes History</h2>
+                        <p>@client.Notes.Count note(s) recorded</p>
+                    </div>
+                </div>
+
+                @if (!client.Notes.Any())
+                {
+                    <div class="notes-empty">
+                        <strong>No notes yet</strong>
+                        <p>Add the first note for this client.</p>
+                    </div>
+                }
+                else
+                {
+                    <div class="notes-list">
+                        @foreach (var note in client.Notes.OrderByDescending(n => n.CreatedAtUtc))
+                        {
+                            <article class="note-card">
+                                <div class="note-card-top">
+                                    <span class="note-type @(note.IsInternal ? "internal" : "general")">
+                                        @(note.IsInternal ? "Internal" : "General")
+                                    </span>
+
+                                    <span class="note-date">
+                                        @note.CreatedAtUtc.ToLocalTime().ToString("MMM dd, yyyy h:mm tt")
+                                    </span>
+                                </div>
+
+                                <p class="note-content">@note.Content</p>
+
+                                @if (note.UpdatedAtUtc.HasValue)
+                                {
+                                    <span class="edited-label">
+                                        Updated @note.UpdatedAtUtc.Value.ToLocalTime().ToString("MMM dd, yyyy h:mm tt")
+                                    </span>
+                                }
+
+                                @if (canEdit)
+                                {
+                                    <div class="note-actions">
+                                        <button type="button"
+                                                class="text-button"
+                                                @onclick="() => EditNote(note)">
+                                            Edit
+                                        </button>
+                                    </div>
+                                }
+                            </article>
+                        }
+                    </div>
+                }
+            </div>
+        </section>
+    }
+</div>
+
+@code {
+    [Parameter]
+    public Guid ClientId { get; set; }
+
+    private ApplicationUser? currentUser;
+    private Client? client;
+
+    private bool isLoading = true;
+    private bool isSaving;
+    private bool isPlatformAdministrator;
+    private bool canEdit;
+
+    private Guid? editingNoteId;
+
+    private string? errorMessage;
+    private string? formError;
+    private string? successMessage;
+
+    private NoteForm form = new();
+
+    protected override async Task OnParametersSetAsync()
+    {
+        isLoading = true;
+        errorMessage = null;
+        client = null;
+
+        try
+        {
+            var authenticationState =
+                await AuthenticationStateProvider.GetAuthenticationStateAsync();
+
+            currentUser = await UserManager.GetUserAsync(
+                authenticationState.User);
+
+            if (currentUser is null || !currentUser.IsActive)
+            {
+                errorMessage = "Your account is not authorized to access this page.";
+                return;
+            }
+
+            isPlatformAdministrator =
+                await UserManager.IsInRoleAsync(
+                    currentUser,
+                    GuardOpsRoles.PlatformAdministrator);
+
+            var requestedClient = await DbContext.Clients
+                .AsNoTracking()
+                .Include(item => item.Notes)
+                .FirstOrDefaultAsync(item => item.Id == ClientId);
+
+            if (requestedClient is null)
+            {
+                errorMessage = "The requested client could not be found.";
+                return;
+            }
+
+            var companyIsActive = await DbContext.Companies
+                .AsNoTracking()
+                .AnyAsync(company =>
+                    company.Id == requestedClient.CompanyId &&
+                    company.IsActive);
+
+            if (!companyIsActive)
+            {
+                errorMessage = "The company associated with this client is not active.";
+                return;
+            }
+
+            canEdit = isPlatformAdministrator;
+
+            if (!isPlatformAdministrator)
+            {
+                var membership = await DbContext.CompanyMemberships
+                    .AsNoTracking()
+                    .FirstOrDefaultAsync(item =>
+                        item.UserId == currentUser.Id &&
+                        item.CompanyId == requestedClient.CompanyId &&
+                        item.IsActive &&
+                        item.Company.IsActive);
+
+                if (membership is null)
+                {
+                    errorMessage = "You do not have access to this client's company.";
+                    return;
+                }
+
+                var isCompanyAdministrator =
+                    membership.Role == CompanyRoles.CompanyAdministrator;
+
+                var canView = await HasPermissionAsync(
+                    requestedClient.CompanyId,
+                    CompanyPermissions.ClientsView);
+
+                if (!canView)
+                {
+                    errorMessage = "You do not have permission to view this client.";
+                    return;
+                }
+
+                canEdit = await HasPermissionAsync(
+                    requestedClient.CompanyId,
+                    CompanyPermissions.ClientsEdit);
+            }
+
+            client = requestedClient;
+        }
+        catch (Exception)
+        {
+            errorMessage = "An unexpected error occurred while loading client notes.";
+        }
+        finally
+        {
+            isLoading = false;
+        }
+    }
+
+    private async Task<bool> HasPermissionAsync(
+        Guid companyId,
+        string permissionKey)
+    {
+        var state = await AuthenticationStateProvider.GetAuthenticationStateAsync();
+
+        return await CompanyPermissionService.HasPermissionAsync(
+            state.User,
+            companyId,
+            permissionKey);
+    }
+
+    private async Task SaveNoteAsync()
+    {
+        if (client is null || currentUser is null || !canEdit || isSaving)
+            return;
+
+        isSaving = true;
+        formError = null;
+        successMessage = null;
+
+        try
+        {
+            if (editingNoteId.HasValue)
+            {
+                var note = await DbContext.ClientNotes
+                    .FirstOrDefaultAsync(item =>
+                        item.Id == editingNoteId.Value &&
+                        item.ClientId == ClientId);
+
+                if (note is null)
+                {
+                    formError = "The selected note could not be found.";
+                    return;
+                }
+
+                note.Content = form.Content.Trim();
+                note.IsInternal = form.IsInternal;
+                note.UpdatedAtUtc = DateTime.UtcNow;
+
+                successMessage = "Note updated successfully.";
+            }
+            else
+            {
+                var note = new ClientNote
+                {
+                    Id = Guid.NewGuid(),
+                    ClientId = ClientId,
+                    Content = form.Content.Trim(),
+                    IsInternal = form.IsInternal,
+                    CreatedByUserId = currentUser.Id,
+                    CreatedAtUtc = DateTime.UtcNow
+                };
+
+                DbContext.ClientNotes.Add(note);
+
+                successMessage = "Note added successfully.";
+            }
+
+            await DbContext.SaveChangesAsync();
+
+            editingNoteId = null;
+            form = new NoteForm();
+
+            await RefreshNotesAsync();
+        }
+        catch (Exception)
+        {
+            formError = "An error occurred while saving the note.";
+        }
+        finally
+        {
+            isSaving = false;
+        }
+    }
+
+    private void EditNote(ClientNote note)
+    {
+        if (!canEdit)
+            return;
+
+        editingNoteId = note.Id;
+
+        form = new NoteForm
+        {
+            Content = note.Content,
+            IsInternal = note.IsInternal
+        };
+
+        successMessage = null;
+        formError = null;
+    }
+
+    private void CancelEdit()
+    {
+        editingNoteId = null;
+        form = new NoteForm();
+        formError = null;
+        successMessage = null;
+    }
+
+    private async Task RefreshNotesAsync()
+    {
+        if (client is null)
+            return;
+
+        client.Notes = await DbContext.ClientNotes
+            .AsNoTracking()
+            .Where(note => note.ClientId == ClientId)
+            .OrderByDescending(note => note.CreatedAtUtc)
+            .ToListAsync();
+    }
+
+    private void BackToClient()
+    {
+        Navigation.NavigateTo($"/clients/details/{ClientId}");
+    }
+
+    private sealed class NoteForm
+    {
+        [Required(ErrorMessage = "Please enter a note.")]
+        [StringLength(2000, ErrorMessage = "Notes cannot exceed 2,000 characters.")]
+        public string Content { get; set; } = string.Empty;
+
+        public bool IsInternal { get; set; } = true;
+    }
+}
+
+
+
+

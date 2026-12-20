@@ -1,0 +1,194 @@
+@attribute [Microsoft.AspNetCore.Authorization.Authorize]
+
+@page "/support"
+
+<PageTitle>Help & Support | GuardOps</PageTitle>
+
+<div class="support-page">
+    <div class="page-header">
+        <div>
+            <h1>Help & Support</h1>
+            <p>Find answers, explore resources, and get assistance with GuardOps.</p>
+        </div>
+
+        <a class="primary-button" href="/support/contact">
+            <span>+</span> Contact Support
+        </a>
+    </div>
+
+    <section class="welcome-panel">
+        <div class="welcome-content">
+            <span class="eyebrow">GUARDOPS SUPPORT CENTER</span>
+            <h2>How can we help you?</h2>
+            <p>
+                Find guidance on managing your security operations,
+                employees, schedules, reports, and company settings.
+            </p>
+
+            <div class="search-container">
+                <span class="search-icon">⌕</span>
+                <input type="text"
+                       placeholder="Search help articles, guides, and topics..."
+                       disabled />
+                <button disabled>Search</button>
+            </div>
+        </div>
+
+        <div class="welcome-decoration">
+            <div class="support-icon">?</div>
+            <div class="decoration-circle circle-one"></div>
+            <div class="decoration-circle circle-two"></div>
+        </div>
+    </section>
+
+    <section class="support-section">
+        <div class="section-heading">
+            <div>
+                <h2>Support Resources</h2>
+                <p>Explore resources to help you use GuardOps effectively.</p>
+            </div>
+        </div>
+
+        <div class="resource-grid">
+            <a class="resource-card" href="/support/knowledge-base">
+                <div class="resource-icon blue">▤</div>
+                <div>
+                    <h3>Knowledge Base</h3>
+                    <p>Find answers to common questions and learn about GuardOps features.</p>
+                    <span class="resource-link">Explore Articles <span>→</span></span>
+                </div>
+            </a>
+
+            <a class="resource-card" href="/support/user-guides">
+                <div class="resource-icon purple">▣</div>
+                <div>
+                    <h3>User Guides</h3>
+                    <p>Step-by-step instructions for managing your security operations.</p>
+                    <span class="resource-link">View Guides <span>→</span></span>
+                </div>
+            </a>
+
+            <a class="resource-card" href="/support/faq">
+                <div class="resource-icon green">◉</div>
+                <div>
+                    <h3>Frequently Asked Questions</h3>
+                    <p>Get answers to frequently asked questions about the platform.</p>
+                    <span class="resource-link">View FAQs <span>→</span></span>
+                </div>
+            </a>
+
+            <a class="resource-card" href="/support/contact">
+                <div class="resource-icon orange">✉</div>
+                <div>
+                    <h3>Contact Support</h3>
+                    <p>Learn how to contact the support team for assistance.</p>
+                    <span class="resource-link">Get Assistance <span>→</span></span>
+                </div>
+            </a>
+        </div>
+    </section>
+
+    <section class="support-section">
+        <div class="section-heading">
+            <div>
+                <h2>Frequently Asked Questions</h2>
+                <p>Common questions about using GuardOps.</p>
+            </div>
+            <a class="text-button" href="/support/faq">View All FAQs →</a>
+        </div>
+
+        <div class="faq-list">
+            <a class="faq-item" href="/support/faq">
+                <div>
+                    <h3>How do I add a new employee?</h3>
+                    <p>Learn how to create employee records and maintain workforce information.</p>
+                </div>
+                <span class="faq-arrow">›</span>
+            </a>
+
+            <a class="faq-item" href="/support/faq">
+                <div>
+                    <h3>How do I assign employees to security sites?</h3>
+                    <p>Understand how employee assignments and site scheduling work.</p>
+                </div>
+                <span class="faq-arrow">›</span>
+            </a>
+
+            <a class="faq-item" href="/support/faq">
+                <div>
+                    <h3>How can I manage employee attendance?</h3>
+                    <p>Learn about attendance records, late arrivals, and absence tracking.</p>
+                </div>
+                <span class="faq-arrow">›</span>
+            </a>
+
+            <a class="faq-item" href="/support/faq">
+                <div>
+                    <h3>How does payroll management work?</h3>
+                    <p>Understand the supported employee pay arrangements and payroll process.</p>
+                </div>
+                <span class="faq-arrow">›</span>
+            </a>
+
+            <a class="faq-item" href="/support/faq">
+                <div>
+                    <h3>How can I generate operational reports?</h3>
+                    <p>Learn about available reports and reporting options.</p>
+                </div>
+                <span class="faq-arrow">›</span>
+            </a>
+        </div>
+    </section>
+
+    <section class="support-section">
+        <div class="section-heading">
+            <div>
+                <h2>Support Requests</h2>
+                <p>Review and track your support requests.</p>
+            </div>
+
+            <a class="secondary-button" href="/support/tickets">
+                View Support Requests →
+            </a>
+        </div>
+
+        <div class="table-container">
+            <table>
+                <thead>
+                    <tr>
+                        <th>Ticket ID</th>
+                        <th>Subject</th>
+                        <th>Category</th>
+                        <th>Submitted</th>
+                        <th>Last Updated</th>
+                        <th>Status</th>
+                        <th>Action</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    <tr>
+                        <td colspan="7">
+                            <div class="empty-state">
+                                <div class="empty-icon">✉</div>
+                                <h3>No Support Requests</h3>
+                                <p>Your support requests will appear here when available.</p>
+                            </div>
+                        </td>
+                    </tr>
+                </tbody>
+            </table>
+        </div>
+    </section>
+
+    <section class="contact-panel">
+        <div class="contact-icon">?</div>
+        <div class="contact-content">
+            <h2>Still need assistance?</h2>
+            <p>
+                Our support resources are designed to help you get the most
+                out of GuardOps.
+            </p>
+        </div>
+        <a class="primary-button" href="/support/contact">Contact Support</a>
+    </section>
+</div>

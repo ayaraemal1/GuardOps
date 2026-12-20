@@ -1,0 +1,180 @@
+@attribute [Microsoft.AspNetCore.Authorization.Authorize]
+
+@page "/support/knowledge-base"
+
+<PageTitle>Knowledge Base | GuardOps</PageTitle>
+
+<div class="knowledge-page">
+    <header class="page-header">
+        <div>
+            <div class="breadcrumb">
+                <span>Support</span>
+                <span>/</span>
+                <span>Knowledge Base</span>
+            </div>
+            <h1>Knowledge Base</h1>
+            <p>Find information, instructions, and guidance for using GuardOps.</p>
+        </div>
+        <button class="outline-button" disabled>Contact Support</button>
+    </header>
+
+    <section class="knowledge-hero">
+        <div class="hero-content">
+            <span class="eyebrow">GUARDOPS HELP CENTER</span>
+            <h2>How can we help you?</h2>
+            <p>Explore guides and answers to help you manage your security operations.</p>
+
+            <div class="search-container">
+                <span>⌕</span>
+                <input type="search" placeholder="Search articles and guides..." disabled />
+                <button disabled>Search</button>
+            </div>
+        </div>
+        <div class="hero-illustration">?</div>
+    </section>
+
+    <section class="section-block">
+        <div class="section-heading">
+            <div>
+                <h2>Browse by Category</h2>
+                <p>Find help organized by application module.</p>
+            </div>
+        </div>
+
+        <div class="category-grid">
+            <article class="category-card">
+                <div class="category-icon blue">▦</div>
+                <h3>Getting Started</h3>
+                <p>Account setup, company configuration, and application basics.</p>
+                <span>Articles: —</span>
+                <button disabled>Browse Articles →</button>
+            </article>
+
+            <article class="category-card">
+                <div class="category-icon purple">♙</div>
+                <h3>Employees & HR</h3>
+                <p>Employee records, onboarding, leave, and HR management.</p>
+                <span>Articles: —</span>
+                <button disabled>Browse Articles →</button>
+            </article>
+
+            <article class="category-card">
+                <div class="category-icon green">⌖</div>
+                <h3>Clients & Sites</h3>
+                <p>Client accounts, security locations, posts, and contracts.</p>
+                <span>Articles: —</span>
+                <button disabled>Browse Articles →</button>
+            </article>
+
+            <article class="category-card">
+                <div class="category-icon orange">▣</div>
+                <h3>Scheduling & Attendance</h3>
+                <p>Shift planning, assignments, time tracking, and attendance.</p>
+                <span>Articles: —</span>
+                <button disabled>Browse Articles →</button>
+            </article>
+
+            <article class="category-card">
+                <div class="category-icon red">⚑</div>
+                <h3>Incidents & Patrols</h3>
+                <p>Incident reporting, investigations, patrols, and daily reports.</p>
+                <span>Articles: —</span>
+                <button disabled>Browse Articles →</button>
+            </article>
+
+            <article class="category-card">
+                <div class="category-icon teal">＄</div>
+                <h3>Payroll & Finance</h3>
+                <p>Payroll preparation, invoices, payments, and expenses.</p>
+                <span>Articles: —</span>
+                <button disabled>Browse Articles →</button>
+            </article>
+
+            <article class="category-card">
+                <div class="category-icon indigo">⚙</div>
+                <h3>Settings & Administration</h3>
+                <p>User access, roles, security, and application preferences.</p>
+                <span>Articles: —</span>
+                <button disabled>Browse Articles →</button>
+            </article>
+
+            <article class="category-card">
+                <div class="category-icon gray">▤</div>
+                <h3>Reports & Analytics</h3>
+                <p>Operational reports, exports, and business insights.</p>
+                <span>Articles: —</span>
+                <button disabled>Browse Articles →</button>
+            </article>
+        </div>
+    </section>
+
+    <section class="section-block">
+        <div class="section-heading">
+            <div>
+                <h2>Popular Articles</h2>
+                <p>Frequently accessed help resources.</p>
+            </div>
+            <button class="text-link" disabled>View All Articles →</button>
+        </div>
+
+        <div class="article-list">
+            <div class="article-row">
+                <div class="article-icon">▤</div>
+                <div class="article-details">
+                    <strong>Getting Started with GuardOps</strong>
+                    <p>Learn about the application and its main modules.</p>
+                    <span>Getting Started · Reading time: —</span>
+                </div>
+                <button disabled>Read Article →</button>
+            </div>
+
+            <div class="article-row">
+                <div class="article-icon">♙</div>
+                <div class="article-details">
+                    <strong>Managing Employee Records</strong>
+                    <p>Understand employee profiles and workforce information.</p>
+                    <span>Employees & HR · Reading time: —</span>
+                </div>
+                <button disabled>Read Article →</button>
+            </div>
+
+            <div class="article-row">
+                <div class="article-icon">▦</div>
+                <div class="article-details">
+                    <strong>Creating and Managing Shift Schedules</strong>
+                    <p>Learn how to organize and manage guard assignments.</p>
+                    <span>Scheduling · Reading time: —</span>
+                </div>
+                <button disabled>Read Article →</button>
+            </div>
+
+            <div class="article-row">
+                <div class="article-icon">⚑</div>
+                <div class="article-details">
+                    <strong>Reporting and Managing Security Incidents</strong>
+                    <p>Understand incident records and investigation workflows.</p>
+                    <span>Incidents · Reading time: —</span>
+                </div>
+                <button disabled>Read Article →</button>
+            </div>
+
+            <div class="article-row">
+                <div class="article-icon">⚙</div>
+                <div class="article-details">
+                    <strong>Managing Users and Permissions</strong>
+                    <p>Learn about application users, roles, and access controls.</p>
+                    <span>Administration · Reading time: —</span>
+                </div>
+                <button disabled>Read Article →</button>
+            </div>
+        </div>
+    </section>
+
+    <section class="support-banner">
+        <div>
+            <h2>Still need help?</h2>
+            <p>Our support team will be available to help with questions and technical issues.</p>
+        </div>
+        <button disabled>Submit a Support Request →</button>
+    </section>
+</div>

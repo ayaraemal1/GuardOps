@@ -1,0 +1,56 @@
+@attribute [Microsoft.AspNetCore.Authorization.Authorize]
+
+@page "/"
+
+<PageTitle>Dashboard | GuardOps</PageTitle>
+
+<div class="dashboard-page">
+
+    <header class="dashboard-header">
+        <div class="brand">
+            <div class="brand-logo">G</div>
+            <span>GuardOps</span>
+        </div>
+
+        <div class="header-right">
+            <span class="portal-label">Management Portal</span>
+        </div>
+    </header>
+
+    <main class="dashboard-content">
+
+        <div class="page-heading">
+            <div>
+                <h1>Dashboard</h1>
+                <p>Security Workforce &amp; Operations Management</p>
+            </div>
+        </div>
+
+        <section class="welcome-panel">
+            <div class="welcome-content">
+                <span class="welcome-label">GUARDOPS WORKSPACE</span>
+                <h2>Welcome to GuardOps</h2>
+                <p>
+                    Your central workspace for managing security personnel
+                    and daily operations.
+                </p>
+            </div>
+
+            <div class="welcome-decoration">G</div>
+        </section>
+
+        <section class="getting-started">
+            <h3>Getting Started</h3>
+            <p>
+                Your dashboard is ready. As we build the application,
+                your company's operational information will appear here.
+            </p>
+        </section>
+
+    </main>
+
+    <footer class="dashboard-footer">
+        GuardOps &copy; @DateTime.Now.Year
+    </footer>
+
+</div>

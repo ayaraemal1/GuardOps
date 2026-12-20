@@ -1,0 +1,211 @@
+@attribute [Microsoft.AspNetCore.Authorization.Authorize]
+
+@page "/settings"
+
+<PageTitle>System Administration & Settings | GuardOps</PageTitle>
+
+<div class="settings-page">
+    <header class="page-header">
+        <div>
+            <span class="page-eyebrow">SYSTEM CONFIGURATION</span>
+            <h1>System Administration & Settings</h1>
+            <p>Configure company settings, manage access, and monitor system security.</p>
+        </div>
+
+        <div class="header-actions">
+            <button class="btn btn-secondary" disabled>System Status</button>
+            <button class="btn btn-primary" disabled>Save Changes</button>
+        </div>
+    </header>
+
+    <section class="overview-panel">
+        <div class="overview-icon">⚙</div>
+        <div class="overview-content">
+            <h2>Administration Overview</h2>
+            <p>
+                Manage the configuration and security of your GuardOps company account.
+                Administrative access should be limited to authorized users.
+            </p>
+        </div>
+        <span class="account-label">Company Administration</span>
+    </section>
+
+    <section class="summary-grid">
+        <article class="summary-card">
+            <div class="summary-icon blue">♙</div>
+            <div>
+                <span class="summary-label">System Users</span>
+                <strong>—</strong>
+                <small>Registered user accounts</small>
+            </div>
+        </article>
+
+        <article class="summary-card">
+            <div class="summary-icon purple">▣</div>
+            <div>
+                <span class="summary-label">Roles & Permissions</span>
+                <strong>—</strong>
+                <small>Configured access roles</small>
+            </div>
+        </article>
+
+        <article class="summary-card">
+            <div class="summary-icon amber">◷</div>
+            <div>
+                <span class="summary-label">Recent Audit Events</span>
+                <strong>—</strong>
+                <small>Recorded system activities</small>
+            </div>
+        </article>
+
+        <article class="summary-card">
+            <div class="summary-icon green">✓</div>
+            <div>
+                <span class="summary-label">Security Status</span>
+                <strong>—</strong>
+                <small>Security configuration</small>
+            </div>
+        </article>
+    </section>
+
+    <section class="content-section">
+        <div class="section-heading">
+            <div>
+                <h2>Administration & Configuration</h2>
+                <p>Access the main system administration areas.</p>
+            </div>
+        </div>
+
+        <div class="settings-grid">
+            <article class="settings-card">
+                <div class="settings-icon blue">▣</div>
+                <div class="settings-content">
+                    <h3>Company Profile</h3>
+                    <p>Manage company identity, contact details, business information, and company preferences.</p>
+                    <span class="settings-tag">Company configuration</span>
+                </div>
+                <button disabled aria-label="Open company profile">→</button>
+            </article>
+
+            <article class="settings-card">
+                <div class="settings-icon purple">♙</div>
+                <div class="settings-content">
+                    <h3>User Management</h3>
+                    <p>Create and manage user accounts, account status, invitations, and access assignments.</p>
+                    <span class="settings-tag">Account administration</span>
+                </div>
+                <button disabled aria-label="Open user management">→</button>
+            </article>
+
+            <article class="settings-card">
+                <div class="settings-icon indigo">▤</div>
+                <div class="settings-content">
+                    <h3>Roles & Permissions</h3>
+                    <p>Configure role-based access and control which features and records users can access.</p>
+                    <span class="settings-tag">Access control</span>
+                </div>
+                <button disabled aria-label="Open roles and permissions">→</button>
+            </article>
+
+            <article class="settings-card">
+                <div class="settings-icon green">✓</div>
+                <div class="settings-content">
+                    <h3>Security Settings</h3>
+                    <p>Manage password policies, authentication requirements, sessions, and account security.</p>
+                    <span class="settings-tag">Account security</span>
+                </div>
+                <button disabled aria-label="Open security settings">→</button>
+            </article>
+
+            <article class="settings-card">
+                <div class="settings-icon amber">◷</div>
+                <div class="settings-content">
+                    <h3>Audit Logs</h3>
+                    <p>Review user activity, administrative changes, access events, and important system actions.</p>
+                    <span class="settings-tag">Activity monitoring</span>
+                </div>
+                <button disabled aria-label="Open audit logs">→</button>
+            </article>
+
+            <article class="settings-card">
+                <div class="settings-icon teal">⚙</div>
+                <div class="settings-content">
+                    <h3>Application Preferences</h3>
+                    <p>Configure company-wide preferences, date formats, time zones, and default application behavior.</p>
+                    <span class="settings-tag">Application configuration</span>
+                </div>
+                <button disabled aria-label="Open application preferences">→</button>
+            </article>
+
+            <article class="settings-card">
+                <div class="settings-icon red">▧</div>
+                <div class="settings-content">
+                    <h3>Data & Backup Management</h3>
+                    <p>Review data management options, backup policies, retention settings, and recovery procedures.</p>
+                    <span class="settings-tag">Data administration</span>
+                </div>
+                <button disabled aria-label="Open data and backup management">→</button>
+            </article>
+
+            <article class="settings-card">
+                <div class="settings-icon slate">ⓘ</div>
+                <div class="settings-content">
+                    <h3>System Information</h3>
+                    <p>Review application version, system configuration, environment information, and service status.</p>
+                    <span class="settings-tag">System information</span>
+                </div>
+                <button disabled aria-label="Open system information">→</button>
+            </article>
+        </div>
+    </section>
+
+    <section class="content-section">
+        <div class="section-heading">
+            <div>
+                <h2>Recent Administrative Activity</h2>
+                <p>Review important account and configuration changes.</p>
+            </div>
+
+            <button class="btn btn-secondary" disabled>View All Audit Logs</button>
+        </div>
+
+        <div class="table-container">
+            <table>
+                <thead>
+                    <tr>
+                        <th>Date & Time</th>
+                        <th>User</th>
+                        <th>Activity</th>
+                        <th>Module</th>
+                        <th>IP Address</th>
+                        <th>Result</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    <tr>
+                        <td colspan="6" class="empty-cell">
+                            <div class="empty-state">
+                                <div class="empty-icon">▤</div>
+                                <strong>No administrative activity available</strong>
+                                <p>Recorded administrative events will appear here.</p>
+                            </div>
+                        </td>
+                    </tr>
+                </tbody>
+            </table>
+        </div>
+    </section>
+
+    <section class="info-panel">
+        <div class="info-icon">i</div>
+        <div>
+            <h3>Security & Company Data Isolation</h3>
+            <p>
+                Administrative features must enforce role-based permissions and strict
+                company-level data isolation. Sensitive actions should be recorded in
+                audit logs, and users should only access the company information they
+                are authorized to manage.
+            </p>
+        </div>
+    </section>
+</div>

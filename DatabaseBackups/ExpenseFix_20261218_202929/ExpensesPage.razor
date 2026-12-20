@@ -1,0 +1,456 @@
+@using GuardOps.Web.Security.Permissions
+@page "/expenses"
+@attribute [Microsoft.AspNetCore.Authorization.Authorize]
+@using System.Security.Claims
+@using Microsoft.EntityFrameworkCore
+@using Microsoft.AspNetCore.Components.Authorization
+@using Microsoft.AspNetCore.Components.Forms
+@using GuardOps.Web.Data
+@using GuardOps.Web.Models
+@using GuardOps.Web.Models.Expenses
+@using GuardOps.Web.Security.Authorization
+@inject ApplicationDbContext Db
+@inject AuthenticationStateProvider AuthenticationStateProvider
+@inject ICompanyPermissionService Permissions
+@inject IWebHostEnvironment Environment
+
+<PageTitle>Expense Management</PageTitle>
+
+<div class="container-fluid py-3">
+    <div class="d-flex justify-content-between align-items-center mb-4">
+        <div>
+            <h2>Expense Management</h2>
+            <p class="text-muted mb-0">Record, review and track company expenses.</p>
+        </div>
+        <button class="btn btn-primary" @onclick="ShowCreate" disabled="@(!CanCreate)">
+            New Expense
+        </button>
+    </div>
+
+    @if (!string.IsNullOrWhiteSpace(Message))
+    {
+        <div class="alert alert-info">@Message</div>
+    }
+
+    @if (!Initialized)
+    {
+        <p>Loading expenses...</p>
+    }
+    else if (!CanView)
+    {
+        <div class="alert alert-warning">You do not have permission to view expenses.</div>
+    }
+    else
+    {
+        <div class="row g-3 mb-4">
+            <div class="col-md-3"><div class="card card-body"><small>Total expenses</small><h3>@Expenses.Count</h3></div></div>
+            <div class="col-md-3"><div class="card card-body"><small>Pending approval</small><h3>@Expenses.Count(x => x.Status == "Submitted")</h3></div></div>
+            <div class="col-md-3"><div class="card card-body"><small>Approved</small><h3>@Expenses.Count(x => x.Status == "Approved")</h3></div></div>
+            <div class="col-md-3"><div class="card card-body"><small>Paid</small><h3>@Expenses.Where(x => x.Status == "Paid").Sum(x => x.Amount).ToString("C")</h3></div></div>
+        </div>
+
+        <div class="card card-body mb-3">
+            <div class="row g-2">
+                <div class="col-md-5">
+                    <input class="form-control" placeholder="Search number, vendor or description..." @bind="Search" @bind:event="oninput" />
+                </div>
+                <div class="col-md-3">
+                    <select class="form-select" @bind="StatusFilter">
+                        <option value="">All statuses</option>
+                        <option>Draft</option>
+                        <option>Submitted</option>
+                        <option>Approved</option>
+                        <option>Rejected</option>
+                        <option>Paid</option>
+                    </select>
+                </div>
+                <div class="col-md-4">
+                    <select class="form-select" @bind="CategoryFilter">
+                        <option value="">All categories</option>
+                        @foreach (var category in Categories)
+                        {
+                            <option value="@category">@category</option>
+                        }
+                    </select>
+                </div>
+            </div>
+        </div>
+
+        @if (ShowForm)
+        {
+            <div class="card card-body mb-4">
+                <h4>@(EditingId.HasValue ? "Edit Expense" : "New Expense")</h4>
+                <EditForm Model="Form" OnValidSubmit="SaveExpense">
+                    <DataAnnotationsValidator />
+                    <ValidationSummary />
+                    <div class="row g-3">
+                        <div class="col-md-6">
+                            <label class="form-label">Description</label>
+                            <InputText class="form-control" @bind-Value="Form.Description" />
+                        </div>
+                        <div class="col-md-3">
+                            <label class="form-label">Category</label>
+                            <InputSelect class="form-select" @bind-Value="Form.Category">
+                                @foreach (var category in Categories)
+                                {
+                                    <option value="@category">@category</option>
+                                }
+                            </InputSelect>
+                        </div>
+                        <div class="col-md-3">
+                            <label class="form-label">Amount</label>
+                            <InputNumber class="form-control" @bind-Value="Form.Amount" />
+                        </div>
+                        <div class="col-md-4">
+                            <label class="form-label">Expense date</label>
+                            <InputDate class="form-control" @bind-Value="Form.ExpenseDate" />
+                        </div>
+                        <div class="col-md-4">
+                            <label class="form-label">Vendor</label>
+                            <InputText class="form-control" @bind-Value="Form.Vendor" />
+                        </div>
+                        <div class="col-md-4">
+                            <label class="form-label">Payment method</label>
+                            <InputSelect class="form-select" @bind-Value="Form.PaymentMethod">
+                                <option>Unpaid</option>
+                                <option>Cash</option>
+                                <option>Credit Card</option>
+                                <option>Debit Card</option>
+                                <option>Bank Transfer</option>
+                                <option>Company Card</option>
+                                <option>Other</option>
+                            </InputSelect>
+                        </div>
+                        <div class="col-md-6">
+                            <label class="form-label">Employee (optional)</label>
+                            <InputSelect class="form-select" @bind-Value="Form.EmployeeId">
+                                <option value="">No employee selected</option>
+                                @foreach (var employee in Employees)
+                                {
+                                    <option value="@employee.Id">@employee.EmployeeNumber - @employee.FirstName @employee.LastName</option>
+                                }
+                            </InputSelect>
+                        </div>
+                        <div class="col-md-6">
+                            <label class="form-label">Receipt (PDF, JPG, PNG, WEBP; max 10 MB)</label>
+                            <InputFile OnChange="UploadReceipt" accept=".pdf,.jpg,.jpeg,.png,.webp" />
+                            @if (!string.IsNullOrWhiteSpace(Form.ReceiptOriginalFileName))
+                            {
+                                <small class="text-muted d-block">Receipt: @Form.ReceiptOriginalFileName</small>
+                            }
+                        </div>
+                        <div class="col-12">
+                            <label class="form-label">Notes</label>
+                            <InputTextArea class="form-control" @bind-Value="Form.Notes" />
+                        </div>
+                    </div>
+                    <div class="mt-3 d-flex gap-2">
+                        <button class="btn btn-primary" type="submit" disabled="@Saving">Save Draft</button>
+                        <button class="btn btn-secondary" type="button" @onclick="CancelForm">Cancel</button>
+                    </div>
+                </EditForm>
+            </div>
+        }
+
+        <div class="card">
+            <div class="table-responsive">
+                <table class="table table-hover align-middle mb-0">
+                    <thead><tr><th>Expense #</th><th>Date</th><th>Description</th><th>Category</th><th>Vendor</th><th>Amount</th><th>Status</th><th>Actions</th></tr></thead>
+                    <tbody>
+                    @foreach (var expense in FilteredExpenses)
+                    {
+                        <tr>
+                            <td>@expense.ExpenseNumber</td>
+                            <td>@expense.ExpenseDate.ToString("d")</td>
+                            <td>@expense.Description</td>
+                            <td>@expense.Category</td>
+                            <td>@expense.Vendor</td>
+                            <td>@expense.Amount.ToString("C")</td>
+                            <td><span class="badge bg-secondary">@expense.Status</span></td>
+                            <td>
+                                <div class="d-flex flex-wrap gap-1">
+                                    @if (expense.Status == "Draft" && CanEdit)
+                                    {
+                                        <button class="btn btn-sm btn-outline-primary" @onclick="() => EditExpense(expense)">Edit</button>
+                                    }
+                                    @if (expense.Status == "Draft" && CanSubmit)
+                                    {
+                                        <button class="btn btn-sm btn-outline-primary" @onclick="() => SubmitExpense(expense.Id)">Submit</button>
+                                    }
+                                    @if (expense.Status == "Submitted" && CanApprove)
+                                    {
+                                        <button class="btn btn-sm btn-success" @onclick="() => ReviewExpense(expense.Id, true)">Approve</button>
+                                        <button class="btn btn-sm btn-outline-danger" @onclick="() => ReviewExpense(expense.Id, false)">Reject</button>
+                                    }
+                                    @if (expense.Status == "Approved" && CanPay)
+                                    {
+                                        <button class="btn btn-sm btn-success" @onclick="() => RecordPayment(expense.Id)">Mark Paid</button>
+                                    }
+                                    @if (!string.IsNullOrWhiteSpace(expense.ReceiptStoredFileName))
+                                    {
+                                        <a class="btn btn-sm btn-outline-secondary" href="@($"/expenses/receipt/{expense.Id}")" target="_blank">Receipt</a>
+                                    }
+                                    @if (expense.Status == "Draft" && CanDelete)
+                                    {
+                                        <button class="btn btn-sm btn-outline-danger" @onclick="() => DeleteExpense(expense.Id)">Delete</button>
+                                    }
+                                </div>
+                            </td>
+                        </tr>
+                    }
+                    @if (!FilteredExpenses.Any())
+                    {
+                        <tr><td colspan="8" class="text-center text-muted py-4">No expenses found.</td></tr>
+                    }
+                    </tbody>
+                </table>
+            </div>
+        </div>
+    }
+</div>
+
+@code {
+    private Guid CompanyId;
+    private Guid UserId;
+    private bool Initialized;
+    private bool ShowForm;
+    private bool Saving;
+    private Guid? EditingId;
+    private bool CanView, CanCreate, CanEdit, CanSubmit, CanApprove, CanPay, CanDelete;
+    private string? Message;
+    private string Search = "";
+    private string StatusFilter = "";
+    private string CategoryFilter = "";
+    private List<Expense> Expenses = [];
+    private List<Employee> Employees = [];
+    private Expense Form = new();
+
+    private readonly string[] Categories =
+    [
+        "Fuel", "Uniforms", "Equipment", "Vehicles", "Office",
+        "Travel", "Training", "Meals", "Maintenance", "Other"
+    ];
+
+    private IEnumerable<Expense> FilteredExpenses => Expenses.Where(x =>
+        (string.IsNullOrWhiteSpace(Search) ||
+         x.ExpenseNumber.Contains(Search, StringComparison.OrdinalIgnoreCase) ||
+         x.Description.Contains(Search, StringComparison.OrdinalIgnoreCase) ||
+         (x.Vendor ?? "").Contains(Search, StringComparison.OrdinalIgnoreCase)) &&
+        (string.IsNullOrWhiteSpace(StatusFilter) || x.Status == StatusFilter) &&
+        (string.IsNullOrWhiteSpace(CategoryFilter) || x.Category == CategoryFilter));
+
+    protected override async Task OnInitializedAsync()
+    {
+        var state = await AuthenticationStateProvider.GetAuthenticationStateAsync();
+        var user = state.User;
+        if (!Guid.TryParse(user.FindFirstValue(ClaimTypes.NameIdentifier), out UserId))
+        {
+            Initialized = true;
+            return;
+        }
+
+        if (user.IsInRole("PlatformAdministrator"))
+        {
+            CompanyId = await Db.Companies.Where(x => x.IsActive)
+                .Select(x => x.Id).FirstOrDefaultAsync();
+        }
+        else
+        {
+            CompanyId = await Db.CompanyMemberships
+                .Where(x => x.UserId == UserId && x.IsActive)
+                .OrderBy(x => x.CreatedAtUtc)
+                .Select(x => x.CompanyId).FirstOrDefaultAsync();
+        }
+
+        if (CompanyId == Guid.Empty)
+        {
+            Message = "No active company membership was found.";
+            Initialized = true;
+            return;
+        }
+
+        CanView = await Permissions.HasPermissionAsync(user, CompanyId, CompanyPermissions.ExpensesView);
+        CanCreate = await Permissions.HasPermissionAsync(user, CompanyId, CompanyPermissions.ExpensesCreate);
+        CanEdit = await Permissions.HasPermissionAsync(user, CompanyId, CompanyPermissions.ExpensesEdit);
+        CanSubmit = await Permissions.HasPermissionAsync(user, CompanyId, CompanyPermissions.ExpensesSubmit);
+        CanApprove = await Permissions.HasPermissionAsync(user, CompanyId, CompanyPermissions.ExpensesApprove);
+        CanPay = await Permissions.HasPermissionAsync(user, CompanyId, CompanyPermissions.ExpensesRecordPayment);
+        CanDelete = await Permissions.HasPermissionAsync(user, CompanyId, CompanyPermissions.ExpensesDelete);
+
+        if (CanView)
+        {
+            Employees = await Db.Employees.Where(x => x.CompanyId == CompanyId && x.Status == "Active")
+                .OrderBy(x => x.LastName).ThenBy(x => x.FirstName).ToListAsync();
+            await LoadExpenses();
+        }
+
+        Initialized = true;
+    }
+
+    private async Task LoadExpenses()
+    {
+        Expenses = await Db.Expenses.Where(x => x.CompanyId == CompanyId)
+            .OrderByDescending(x => x.ExpenseDate).Take(500).ToListAsync();
+    }
+
+    private void ShowCreate()
+    {
+        Form = new Expense { ExpenseDate = DateTime.Today, Category = "Other", PaymentMethod = "Unpaid" };
+        EditingId = null;
+        ShowForm = true;
+    }
+
+    private void EditExpense(Expense expense)
+    {
+        Form = new Expense
+        {
+            Description = expense.Description,
+            Category = expense.Category,
+            Amount = expense.Amount,
+            ExpenseDate = expense.ExpenseDate,
+            Vendor = expense.Vendor,
+            PaymentMethod = expense.PaymentMethod,
+            EmployeeId = expense.EmployeeId,
+            Notes = expense.Notes,
+            ReceiptOriginalFileName = expense.ReceiptOriginalFileName,
+            ReceiptContentType = expense.ReceiptContentType,
+            ReceiptStoredFileName = expense.ReceiptStoredFileName
+        };
+        EditingId = expense.Id;
+        ShowForm = true;
+    }
+
+    private async Task SaveExpense()
+    {
+        if (!CanCreate && !EditingId.HasValue) return;
+        if (EditingId.HasValue && !CanEdit) return;
+        if (Form.Amount <= 0) { Message = "Expense amount must be greater than zero."; return; }
+
+        Saving = true;
+        try
+        {
+            Expense expense;
+            if (EditingId.HasValue)
+            {
+                expense = await Db.Expenses.FirstOrDefaultAsync(x =>
+                    x.Id == EditingId.Value && x.CompanyId == CompanyId && x.Status == "Draft")
+                    ?? throw new InvalidOperationException("Draft expense not found.");
+            }
+            else
+            {
+                expense = new Expense
+                {
+                    CompanyId = CompanyId,
+                    ExpenseNumber = $"EXP-{DateTime.UtcNow:yyyyMMddHHmmss}-{Guid.NewGuid().ToString("N")[..6]}",
+                    CreatedByUserId = UserId
+                };
+                Db.Expenses.Add(expense);
+            }
+
+            expense.Description = Form.Description.Trim();
+            expense.Category = Form.Category;
+            expense.Amount = Form.Amount;
+            expense.ExpenseDate = Form.ExpenseDate;
+            expense.Vendor = Form.Vendor?.Trim();
+            expense.PaymentMethod = Form.PaymentMethod;
+            expense.EmployeeId = Form.EmployeeId;
+            expense.Notes = Form.Notes;
+            expense.ReceiptOriginalFileName = Form.ReceiptOriginalFileName;
+            expense.ReceiptContentType = Form.ReceiptContentType;
+            expense.ReceiptStoredFileName = Form.ReceiptStoredFileName;
+            expense.UpdatedAtUtc = DateTime.UtcNow;
+
+            if (expense.EmployeeId.HasValue &&
+                !await Db.Employees.AnyAsync(x => x.Id == expense.EmployeeId && x.CompanyId == CompanyId))
+                throw new InvalidOperationException("Selected employee does not belong to this company.");
+
+            await Db.SaveChangesAsync();
+            ShowForm = false;
+            Message = "Expense draft saved.";
+            await LoadExpenses();
+        }
+        catch (Exception ex) { Message = ex.Message; }
+        finally { Saving = false; }
+    }
+
+    private async Task UploadReceipt(InputFileChangeEventArgs e)
+    {
+        var file = e.File;
+        var extension = Path.GetExtension(file.Name).ToLowerInvariant();
+        var allowed = new[] { ".pdf", ".jpg", ".jpeg", ".png", ".webp" };
+        if (!allowed.Contains(extension)) { Message = "Unsupported receipt file type."; return; }
+        if (file.Size > 10 * 1024 * 1024) { Message = "Receipt must not exceed 10 MB."; return; }
+
+        var folder = Path.Combine(Environment.ContentRootPath, "App_Data", "expense-receipts");
+        Directory.CreateDirectory(folder);
+        var stored = $"{Guid.NewGuid():N}{extension}";
+        var path = Path.Combine(folder, stored);
+
+        await using (var output = File.Create(path))
+        await using (var input = file.OpenReadStream(10 * 1024 * 1024))
+            await input.CopyToAsync(output);
+
+        Form.ReceiptOriginalFileName = Path.GetFileName(file.Name);
+        Form.ReceiptContentType = file.ContentType;
+        Form.ReceiptStoredFileName = stored;
+        Message = "Receipt uploaded. Save the expense draft to keep its attachment reference.";
+    }
+
+    private async Task SubmitExpense(Guid id)
+    {
+        if (!CanSubmit) return;
+        var item = await Db.Expenses.FirstOrDefaultAsync(x => x.Id == id && x.CompanyId == CompanyId && x.Status == "Draft");
+        if (item == null) return;
+        item.Status = "Submitted";
+        item.SubmittedByUserId = UserId;
+        item.SubmittedAtUtc = DateTime.UtcNow;
+        await Db.SaveChangesAsync();
+        await LoadExpenses();
+        Message = "Expense submitted for approval.";
+    }
+
+    private async Task ReviewExpense(Guid id, bool approve)
+    {
+        if (!CanApprove) return;
+        var item = await Db.Expenses.FirstOrDefaultAsync(x => x.Id == id && x.CompanyId == CompanyId && x.Status == "Submitted");
+        if (item == null) return;
+        item.Status = approve ? "Approved" : "Rejected";
+        item.ReviewedByUserId = UserId;
+        item.ReviewedAtUtc = DateTime.UtcNow;
+        item.ReviewComments = approve ? "Approved." : "Rejected. Please review and resubmit if appropriate.";
+        await Db.SaveChangesAsync();
+        await LoadExpenses();
+        Message = approve ? "Expense approved." : "Expense rejected.";
+    }
+
+    private async Task RecordPayment(Guid id)
+    {
+        if (!CanPay) return;
+        var item = await Db.Expenses.FirstOrDefaultAsync(x => x.Id == id && x.CompanyId == CompanyId && x.Status == "Approved");
+        if (item == null) return;
+        item.Status = "Paid";
+        item.PaidByUserId = UserId;
+        item.PaidAtUtc = DateTime.UtcNow;
+        await Db.SaveChangesAsync();
+        await LoadExpenses();
+        Message = "Expense marked as paid.";
+    }
+
+    private async Task DeleteExpense(Guid id)
+    {
+        if (!CanDelete) return;
+        var item = await Db.Expenses.FirstOrDefaultAsync(x => x.Id == id && x.CompanyId == CompanyId && x.Status == "Draft");
+        if (item == null) return;
+        Db.Expenses.Remove(item);
+        await Db.SaveChangesAsync();
+        await LoadExpenses();
+        Message = "Draft expense deleted.";
+    }
+
+    private void CancelForm()
+    {
+        ShowForm = false;
+        EditingId = null;
+    }
+}
+

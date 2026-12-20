@@ -1,0 +1,429 @@
+@page "/settings/audit-logs"
+@using Microsoft.AspNetCore.Components.Authorization
+@attribute [Microsoft.AspNetCore.Authorization.Authorize]
+
+@using System.Security.Claims
+@using System.Text
+@using GuardOps.Web.Data
+@using GuardOps.Web.Models.Audit
+@using GuardOps.Web.Security.Authorization
+@using GuardOps.Web.Security.Permissions
+@using Microsoft.EntityFrameworkCore
+
+@inject ApplicationDbContext Db
+@inject AuthenticationStateProvider AuthenticationStateProvider
+@inject ICompanyPermissionService Permissions
+@inject ICompanyRoleSeeder RoleSeeder
+
+<PageTitle>Audit Logs | GuardOps</PageTitle>
+
+<div class="container-fluid py-3">
+    <div class="d-flex flex-wrap justify-content-between align-items-center gap-3 mb-4">
+        <div>
+            <h3 class="mb-1">Audit Logs</h3>
+            <p class="text-muted mb-0">Review and trace activity within your company.</p>
+        </div>
+
+        @if (CanExport && Logs.Count > 0)
+        {
+            <a class="btn btn-outline-primary"
+               href="@CsvDownloadUrl"
+               download="guardops-audit-logs.csv">
+                <i class="bi bi-download me-1"></i> Export CSV
+            </a>
+        }
+    </div>
+
+    @if (!Initialized)
+    {
+        <div class="text-muted py-4">Loading audit records...</div>
+    }
+    else if (!string.IsNullOrWhiteSpace(Message))
+    {
+        <div class="alert alert-info">@Message</div>
+    }
+    else if (!CanView)
+    {
+        <div class="alert alert-danger">
+            You do not have permission to view company audit logs.
+        </div>
+    }
+    else
+    {
+        <div class="row g-3 mb-4">
+            <div class="col-12 col-sm-6 col-xl-3">
+                <div class="card border-0 shadow-sm h-100">
+                    <div class="card-body">
+                        <div class="text-muted small">Total Activities</div>
+                        <div class="fs-3 fw-bold">@FilteredLogs.Count</div>
+                    </div>
+                </div>
+            </div>
+            <div class="col-12 col-sm-6 col-xl-3">
+                <div class="card border-0 shadow-sm h-100">
+                    <div class="card-body">
+                        <div class="text-muted small">Created</div>
+                        <div class="fs-3 fw-bold text-success">@FilteredLogs.Count(x => x.Action == "Create")</div>
+                    </div>
+                </div>
+            </div>
+            <div class="col-12 col-sm-6 col-xl-3">
+                <div class="card border-0 shadow-sm h-100">
+                    <div class="card-body">
+                        <div class="text-muted small">Updated</div>
+                        <div class="fs-3 fw-bold text-primary">@FilteredLogs.Count(x => x.Action == "Update")</div>
+                    </div>
+                </div>
+            </div>
+            <div class="col-12 col-sm-6 col-xl-3">
+                <div class="card border-0 shadow-sm h-100">
+                    <div class="card-body">
+                        <div class="text-muted small">Today's Activities</div>
+                        <div class="fs-3 fw-bold">@FilteredLogs.Count(x => x.OccurredAtUtc.Date == DateTime.UtcNow.Date)</div>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <div class="card border-0 shadow-sm mb-4">
+            <div class="card-body">
+                <div class="row g-3 align-items-end">
+                    <div class="col-12 col-md-4">
+                        <label class="form-label">Search</label>
+                        <input class="form-control"
+                               placeholder="Actor, action, record, description..."
+                               @bind="SearchText"
+                               @bind:event="oninput" />
+                    </div>
+
+                    <div class="col-12 col-md-2">
+                        <label class="form-label">Activity Type</label>
+                        <select class="form-select" @bind="ActionFilter">
+                            <option value="">All activities</option>
+                            <option value="Create">Create</option>
+                            <option value="Update">Update</option>
+                            <option value="Delete">Delete</option>
+                        </select>
+                    </div>
+
+                    <div class="col-12 col-md-3">
+                        <label class="form-label">User</label>
+                        <select class="form-select" @bind="UserFilter">
+                            <option value="">All users</option>
+                            @foreach (var actor in Actors)
+                            {
+                                <option value="@actor">@actor</option>
+                            }
+                        </select>
+                    </div>
+
+                    <div class="col-6 col-md-1">
+                        <label class="form-label">From</label>
+                        <input type="date" class="form-control" @bind="DateFrom" />
+                    </div>
+
+                    <div class="col-6 col-md-1">
+                        <label class="form-label">To</label>
+                        <input type="date" class="form-control" @bind="DateTo" />
+                    </div>
+
+                    <div class="col-12 col-md-1">
+                        <button class="btn btn-outline-secondary w-100" @onclick="ClearFilters">
+                            Clear
+                        </button>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <div class="card border-0 shadow-sm">
+            <div class="card-header bg-white d-flex justify-content-between align-items-center">
+                <strong>Activity History</strong>
+                <span class="text-muted small">@FilteredLogs.Count record(s)</span>
+            </div>
+
+            <div class="table-responsive">
+                <table class="table table-hover align-middle mb-0">
+                    <thead class="table-light">
+                        <tr>
+                            <th>Date / Time (UTC)</th>
+                            <th>User</th>
+                            <th>Action</th>
+                            <th>Entity</th>
+                            <th>Record ID</th>
+                            <th>Description</th>
+                            <th>IP Address</th>
+                            <th></th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        @if (FilteredLogs.Count == 0)
+                        {
+                            <tr>
+                                <td colspan="8" class="text-center text-muted py-5">
+                                    No audit records match your filters.
+                                </td>
+                            </tr>
+                        }
+                        else
+                        {
+                            @foreach (var log in FilteredLogs)
+                            {
+                                <tr>
+                                    <td class="text-nowrap">@log.OccurredAtUtc.ToString("yyyy-MM-dd HH:mm:ss")</td>
+                                    <td>@log.ActorName</td>
+                                    <td>
+                                        @if (log.Action == "Create")
+                                        {
+                                            <span class="badge bg-success">Create</span>
+                                        }
+                                        else if (log.Action == "Update")
+                                        {
+                                            <span class="badge bg-primary">Update</span>
+                                        }
+                                        else if (log.Action == "Delete")
+                                        {
+                                            <span class="badge bg-danger">Delete</span>
+                                        }
+                                        else
+                                        {
+                                            <span class="badge bg-secondary">@log.Action</span>
+                                        }
+                                    </td>
+                                    <td>@log.EntityType</td>
+                                    <td class="small text-muted">@log.EntityId</td>
+                                    <td>@log.Description</td>
+                                    <td>@(string.IsNullOrWhiteSpace(log.IpAddress) ? "—" : log.IpAddress)</td>
+                                    <td>
+                                        @if (!string.IsNullOrWhiteSpace(log.OldValues) ||
+                                             !string.IsNullOrWhiteSpace(log.NewValues))
+                                        {
+                                            <button class="btn btn-sm btn-outline-secondary"
+                                                    @onclick="() => ToggleDetails(log.Id)">
+                                                @(ExpandedLogIds.Contains(log.Id) ? "Hide" : "Details")
+                                            </button>
+                                        }
+                                    </td>
+                                </tr>
+
+                                @if (ExpandedLogIds.Contains(log.Id))
+                                {
+                                    <tr class="table-light">
+                                        <td colspan="8">
+                                            <div class="row g-3">
+                                                @if (!string.IsNullOrWhiteSpace(log.OldValues))
+                                                {
+                                                    <div class="col-12 col-lg-6">
+                                                        <strong>Previous Values</strong>
+                                                        <pre class="bg-white border rounded p-3 mt-2 small text-wrap">@FormatJson(log.OldValues)</pre>
+                                                    </div>
+                                                }
+                                                @if (!string.IsNullOrWhiteSpace(log.NewValues))
+                                                {
+                                                    <div class="col-12 col-lg-6">
+                                                        <strong>New Values</strong>
+                                                        <pre class="bg-white border rounded p-3 mt-2 small text-wrap">@FormatJson(log.NewValues)</pre>
+                                                    </div>
+                                                }
+                                            </div>
+                                        </td>
+                                    </tr>
+                                }
+                            }
+                        }
+                    </tbody>
+                </table>
+            </div>
+
+            <div class="card-footer bg-white text-muted small">
+                Showing up to 5,000 most recent audit records for this company.
+            </div>
+        </div>
+    }
+</div>
+
+@code {
+    private Guid CompanyId;
+    private Guid UserId;
+    private bool Initialized;
+    private bool CanView;
+    private bool CanExport;
+    private string? Message;
+    private string SearchText = "";
+    private string ActionFilter = "";
+    private string UserFilter = "";
+    private DateTime? DateFrom;
+    private DateTime? DateTo;
+    private string CsvDownloadUrl = "";
+    private List<AuditLog> Logs = new();
+    private List<string> Actors = new();
+    private HashSet<Guid> ExpandedLogIds = new();
+
+    private List<AuditLog> FilteredLogs =>
+        Logs.Where(x =>
+            (string.IsNullOrWhiteSpace(SearchText) ||
+             Contains(x.ActorName, SearchText) ||
+             Contains(x.Action, SearchText) ||
+             Contains(x.EntityType, SearchText) ||
+             Contains(x.EntityId, SearchText) ||
+             Contains(x.Description, SearchText) ||
+             Contains(x.IpAddress, SearchText)) &&
+            (string.IsNullOrWhiteSpace(ActionFilter) || x.Action == ActionFilter) &&
+            (string.IsNullOrWhiteSpace(UserFilter) || x.ActorName == UserFilter) &&
+            (!DateFrom.HasValue || x.OccurredAtUtc.Date >= DateFrom.Value.Date) &&
+            (!DateTo.HasValue || x.OccurredAtUtc.Date <= DateTo.Value.Date))
+        .ToList();
+
+    protected override async Task OnInitializedAsync()
+    {
+        try
+        {
+            var state = await AuthenticationStateProvider.GetAuthenticationStateAsync();
+            var user = state.User;
+
+            if (!Guid.TryParse(user.FindFirstValue(ClaimTypes.NameIdentifier), out UserId))
+            {
+                Message = "Your authenticated user account could not be identified.";
+                return;
+            }
+
+            if (user.IsInRole("PlatformAdministrator"))
+            {
+                CompanyId = await Db.Companies
+                    .Where(x => x.IsActive)
+                    .OrderBy(x => x.Name)
+                    .Select(x => x.Id)
+                    .FirstOrDefaultAsync();
+            }
+            else
+            {
+                CompanyId = await Db.CompanyMemberships
+                    .Where(x => x.UserId == UserId && x.IsActive)
+                    .OrderBy(x => x.CreatedAtUtc)
+                    .Select(x => x.CompanyId)
+                    .FirstOrDefaultAsync();
+            }
+
+            if (CompanyId == Guid.Empty)
+            {
+                Message = "No active company membership was found.";
+                return;
+            }
+
+            // Backfill newly added default-role permissions for existing companies.
+            await RoleSeeder.SeedAsync(CompanyId);
+
+            CanView = await Permissions.HasPermissionAsync(
+                user, CompanyId, CompanyPermissions.AuditLogsView);
+
+            CanExport = await Permissions.HasPermissionAsync(
+                user, CompanyId, CompanyPermissions.AuditLogsExport);
+
+            if (CanView)
+                await LoadLogs();
+        }
+        catch (Exception ex)
+        {
+            Message = $"Unable to load audit logs: {ex.Message}";
+        }
+        finally
+        {
+            Initialized = true;
+        }
+    }
+
+    private async Task LoadLogs()
+    {
+        Logs = await Db.AuditLogs
+            .AsNoTracking()
+            .Where(x => x.CompanyId == CompanyId)
+            .OrderByDescending(x => x.OccurredAtUtc)
+            .Take(5000)
+            .ToListAsync();
+
+        Actors = Logs
+            .Select(x => x.ActorName)
+            .Where(x => !string.IsNullOrWhiteSpace(x))
+            .Distinct()
+            .OrderBy(x => x)
+            .ToList()!;
+
+        BuildCsvDownload();
+    }
+
+    private void BuildCsvDownload()
+    {
+        if (!CanExport || Logs.Count == 0)
+        {
+            CsvDownloadUrl = "";
+            return;
+        }
+
+        var csv = new StringBuilder();
+        csv.AppendLine("DateTimeUtc,User,Action,EntityType,EntityId,Description,IpAddress,OldValues,NewValues");
+
+        foreach (var x in FilteredLogs)
+        {
+            csv.AppendLine(string.Join(",", new[]
+            {
+                Csv(x.OccurredAtUtc.ToString("O")),
+                Csv(x.ActorName),
+                Csv(x.Action),
+                Csv(x.EntityType),
+                Csv(x.EntityId),
+                Csv(x.Description),
+                Csv(x.IpAddress),
+                Csv(x.OldValues),
+                Csv(x.NewValues)
+            }));
+        }
+
+        CsvDownloadUrl = "data:text/csv;charset=utf-8," +
+                         Uri.EscapeDataString(csv.ToString());
+    }
+
+    private static string Csv(string? value)
+    {
+        value ??= "";
+        return "\"" + value.Replace("\"", "\"\"") + "\"";
+    }
+
+    private static bool Contains(string? source, string search) =>
+        !string.IsNullOrEmpty(source) &&
+        source.Contains(search, StringComparison.OrdinalIgnoreCase);
+
+    private static string FormatJson(string? value)
+    {
+        if (string.IsNullOrWhiteSpace(value))
+            return "";
+
+        try
+        {
+            using var document = System.Text.Json.JsonDocument.Parse(value);
+            return System.Text.Json.JsonSerializer.Serialize(
+                document.RootElement,
+                new System.Text.Json.JsonSerializerOptions { WriteIndented = true });
+        }
+        catch
+        {
+            return value;
+        }
+    }
+
+    private void ToggleDetails(Guid id)
+    {
+        if (!ExpandedLogIds.Add(id))
+            ExpandedLogIds.Remove(id);
+    }
+
+    private void ClearFilters()
+    {
+        SearchText = "";
+        ActionFilter = "";
+        UserFilter = "";
+        DateFrom = null;
+        DateTo = null;
+    }
+}
+
+

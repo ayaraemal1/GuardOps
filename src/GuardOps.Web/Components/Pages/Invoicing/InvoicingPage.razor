@@ -1,0 +1,211 @@
+@attribute [Microsoft.AspNetCore.Authorization.Authorize]
+@page "/invoicing"
+
+<PageTitle>Invoicing Management | GuardOps</PageTitle>
+
+<div class="invoicing-page">
+    <header class="page-header">
+        <a class="brand" href="/">
+            <span class="brand-mark">G</span>
+            <span class="brand-name">GuardOps</span>
+        </a>
+
+        <div class="header-right">
+            <span class="portal-label">Management Portal</span>
+        </div>
+    </header>
+
+    <main class="page-content">
+        <section class="page-heading">
+            <div>
+                <div class="breadcrumb">Finance <span>/</span> Invoicing</div>
+                <h1>Invoicing Management</h1>
+                <p class="page-description">
+                    Create and manage client invoices, monitor outstanding balances, and track payments.
+                </p>
+            </div>
+
+            <button class="primary-button" disabled>
+                <span class="button-icon">+</span>
+                Create Invoice
+            </button>
+        </section>
+
+        <section class="summary-grid" aria-label="Invoice summary">
+            <article class="summary-card">
+                <div class="summary-top">
+                    <span class="summary-label">Total Invoiced</span>
+                    <span class="summary-icon blue">$</span>
+                </div>
+                <div class="summary-value">—</div>
+                <div class="summary-note">Total invoice value</div>
+            </article>
+
+            <article class="summary-card">
+                <div class="summary-top">
+                    <span class="summary-label">Paid Invoices</span>
+                    <span class="summary-icon green">✓</span>
+                </div>
+                <div class="summary-value">—</div>
+                <div class="summary-note">Successfully paid</div>
+            </article>
+
+            <article class="summary-card">
+                <div class="summary-top">
+                    <span class="summary-label">Outstanding</span>
+                    <span class="summary-icon amber">◷</span>
+                </div>
+                <div class="summary-value">—</div>
+                <div class="summary-note">Awaiting payment</div>
+            </article>
+
+            <article class="summary-card">
+                <div class="summary-top">
+                    <span class="summary-label">Overdue</span>
+                    <span class="summary-icon red">!</span>
+                </div>
+                <div class="summary-value">—</div>
+                <div class="summary-note">Past due date</div>
+            </article>
+        </section>
+
+        <section class="content-card">
+            <div class="section-heading">
+                <div>
+                    <h2>Invoice Records</h2>
+                    <p>Review invoices issued to your clients.</p>
+                </div>
+
+                <button class="secondary-button" disabled>
+                    Export Invoices
+                </button>
+            </div>
+
+            <div class="filter-bar">
+                <div class="search-field">
+                    <span class="search-icon">⌕</span>
+                    <input type="search"
+                           placeholder="Search by invoice number or client..."
+                           disabled />
+                </div>
+
+                <select aria-label="Filter by invoice status" disabled>
+                    <option>All Statuses</option>
+                </select>
+
+                <select aria-label="Filter by client" disabled>
+                    <option>All Clients</option>
+                </select>
+
+                <button class="date-filter" disabled>
+                    <span>▦</span>
+                    Date Range
+                </button>
+            </div>
+
+            <div class="table-container">
+                <table class="invoice-table">
+                    <thead>
+                        <tr>
+                            <th>Invoice Number</th>
+                            <th>Client</th>
+                            <th>Invoice Date</th>
+                            <th>Due Date</th>
+                            <th>Subtotal</th>
+                            <th>Tax</th>
+                            <th>Total Amount</th>
+                            <th>Amount Paid</th>
+                            <th>Balance Due</th>
+                            <th>Status</th>
+                            <th class="actions-heading">Actions</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        <tr>
+                            <td colspan="11">
+                                <div class="empty-state">
+                                    <div class="empty-icon">$</div>
+                                    <h3>No invoices yet</h3>
+                                    <p>
+                                        Your client invoices will appear here once invoices have
+                                        been created.
+                                    </p>
+                                    <button class="primary-button empty-button" disabled>
+                                        <span class="button-icon">+</span>
+                                        Create First Invoice
+                                    </button>
+                                </div>
+                            </td>
+                        </tr>
+                    </tbody>
+                </table>
+            </div>
+
+            <div class="table-footer">
+                <span>Showing 0 of 0 invoices</span>
+                <div class="pagination">
+                    <button disabled>Previous</button>
+                    <span class="current-page">1</span>
+                    <button disabled>Next</button>
+                </div>
+            </div>
+        </section>
+
+        <section class="content-card payment-card">
+            <div class="section-heading">
+                <div>
+                    <h2>Recent Payments</h2>
+                    <p>Track payments received against client invoices.</p>
+                </div>
+
+                <button class="secondary-button" disabled>
+                    Record Payment
+                </button>
+            </div>
+
+            <div class="table-container">
+                <table class="payment-table">
+                    <thead>
+                        <tr>
+                            <th>Payment Reference</th>
+                            <th>Invoice Number</th>
+                            <th>Client</th>
+                            <th>Payment Date</th>
+                            <th>Payment Method</th>
+                            <th>Amount Received</th>
+                            <th>Recorded By</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        <tr>
+                            <td colspan="7">
+                                <div class="payment-empty">
+                                    <div class="empty-icon small-icon">✓</div>
+                                    <h3>No payments recorded</h3>
+                                    <p>Received invoice payments will appear here.</p>
+                                </div>
+                            </td>
+                        </tr>
+                    </tbody>
+                </table>
+            </div>
+        </section>
+
+        <section class="information-panel">
+            <div class="information-icon">i</div>
+            <div>
+                <h3>Invoice and payment tracking</h3>
+                <p>
+                    Invoices will be associated with clients and their service agreements.
+                    Payment records will support partial payments, outstanding balances,
+                    and overdue invoice tracking.
+                </p>
+            </div>
+        </section>
+    </main>
+
+    <footer class="page-footer">
+        <span>© @DateTime.Now.Year GuardOps. All rights reserved.</span>
+        <span>Security Workforce &amp; Operations Management</span>
+    </footer>
+</div>

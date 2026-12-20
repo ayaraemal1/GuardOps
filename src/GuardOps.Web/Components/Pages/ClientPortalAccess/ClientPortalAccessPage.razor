@@ -1,0 +1,319 @@
+@page "/client-portal/access"
+@attribute [Microsoft.AspNetCore.Authorization.Authorize]
+@using System.Security.Claims
+@using Microsoft.AspNetCore.Components.Authorization
+@using Microsoft.EntityFrameworkCore
+@using GuardOps.Web.Data
+@using GuardOps.Web.Models
+@using GuardOps.Web.Security.Authorization
+@using GuardOps.Web.Security.Permissions
+@inject ApplicationDbContext Db
+@inject AuthenticationStateProvider AuthenticationStateProvider
+@inject ICompanyPermissionService PermissionService
+
+<PageTitle>Client Portal Access</PageTitle>
+
+<div class="container-fluid py-3">
+    <div class="mb-4">
+        <h3>Client Portal Access</h3>
+        <p class="text-muted">Grant and manage secure portal access for your clients.</p>
+    </div>
+
+    @if (!string.IsNullOrWhiteSpace(_message))
+    {
+        <div class="alert @(_error ? "alert-danger" : "alert-success")">@_message</div>
+    }
+
+    @if (_loading)
+    {
+        <p class="text-muted">Loading...</p>
+    }
+    else if (!_authorized)
+    {
+        <div class="alert alert-warning">You do not have permission to manage client portal access.</div>
+    }
+    else
+    {
+        <div class="card shadow-sm mb-4">
+            <div class="card-header fw-semibold">Grant Client Portal Access</div>
+            <div class="card-body">
+                <div class="row g-3">
+                    <div class="col-md-5">
+                        <label class="form-label">Registered User Email</label>
+                        <InputText class="form-control" @bind-Value="_email"
+                                   placeholder="client@example.com" />
+                    </div>
+                    <div class="col-md-5">
+                        <label class="form-label">Client ID</label>
+                        <InputText class="form-control" @bind-Value="_clientIdText"
+                                   placeholder="Enter the client record GUID" />
+                    </div>
+                    <div class="col-md-2 d-flex align-items-end">
+                        <button class="btn btn-primary w-100" @onclick="GrantAccessAsync"
+                                disabled="@_saving">
+                            Grant Access
+                        </button>
+                    </div>
+                </div>
+                <small class="text-muted d-block mt-2">
+                    The user must already have a registered GuardOps account.
+                    Client ID is available from the client details page.
+                </small>
+            </div>
+        </div>
+
+        <div class="card shadow-sm">
+            <div class="card-header fw-semibold">Client Portal Users</div>
+            <div class="card-body">
+                @if (_entries.Count == 0)
+                {
+                    <p class="text-muted mb-0">No client portal access has been granted yet.</p>
+                }
+                else
+                {
+                    <div class="table-responsive">
+                        <table class="table table-hover align-middle">
+                            <thead>
+                                <tr>
+                                    <th>User</th>
+                                    <th>Client ID</th>
+                                    <th>Granted</th>
+                                    <th>Status</th>
+                                    <th class="text-end">Action</th>
+                                </tr>
+                            </thead>
+                            <tbody>
+                                @foreach (var entry in _entries)
+                                {
+                                    <tr>
+                                        <td>@entry.Email</td>
+                                        <td><small>@entry.Access.ClientId</small></td>
+                                        <td>@entry.Access.GrantedAtUtc.ToLocalTime().ToString("g")</td>
+                                        <td>
+                                            @if (entry.Access.IsActive)
+                                            {
+                                                <span class="badge bg-success">Active</span>
+                                            }
+                                            else
+                                            {
+                                                <span class="badge bg-secondary">Revoked</span>
+                                            }
+                                        </td>
+                                        <td class="text-end">
+                                            @if (entry.Access.IsActive)
+                                            {
+                                                <button class="btn btn-sm btn-outline-danger"
+                                                        @onclick="() => RevokeAsync(entry.Access)">
+                                                    Revoke
+                                                </button>
+                                            }
+                                            else
+                                            {
+                                                <button class="btn btn-sm btn-outline-success"
+                                                        @onclick="() => ReactivateAsync(entry.Access)">
+                                                    Reactivate
+                                                </button>
+                                            }
+                                        </td>
+                                    </tr>
+                                }
+                            </tbody>
+                        </table>
+                    </div>
+                }
+            </div>
+        </div>
+    }
+</div>
+
+@code {
+    private Guid _companyId;
+    private Guid _userId;
+    private bool _loading = true;
+    private bool _authorized;
+    private bool _saving;
+    private bool _error;
+    private string? _message;
+    private string _email = "";
+    private string _clientIdText = "";
+    private List<AccessEntry> _entries = new();
+
+    private sealed class AccessEntry
+    {
+        public ClientPortalAccess Access { get; set; } = new();
+        public string Email { get; set; } = "";
+    }
+
+    protected override async Task OnInitializedAsync()
+    {
+        try
+        {
+            var state = await AuthenticationStateProvider.GetAuthenticationStateAsync();
+            var user = state.User;
+
+            if (!Guid.TryParse(user.FindFirstValue(ClaimTypes.NameIdentifier), out _userId))
+                return;
+
+            if (user.IsInRole("PlatformAdministrator"))
+            {
+                _companyId = await Db.Companies.AsNoTracking()
+                    .Select(x => x.Id).FirstOrDefaultAsync();
+            }
+            else
+            {
+                _companyId = await Db.CompanyMemberships.AsNoTracking()
+                    .Where(x => x.UserId == _userId && x.IsActive)
+                    .Select(x => x.CompanyId).FirstOrDefaultAsync();
+            }
+
+            if (_companyId == Guid.Empty)
+                return;
+
+            _authorized = await PermissionService.HasPermissionAsync(
+                user, _companyId, CompanyPermissions.ClientPortalManage);
+
+            if (_authorized)
+                await LoadAsync();
+        }
+        catch (Exception ex)
+        {
+            _error = true;
+            _message = ex.Message;
+        }
+        finally
+        {
+            _loading = false;
+        }
+    }
+
+    private async Task LoadAsync()
+    {
+        var accesses = await Db.ClientPortalAccesses.AsNoTracking()
+            .Where(x => x.CompanyId == _companyId)
+            .OrderByDescending(x => x.GrantedAtUtc)
+            .Take(500)
+            .ToListAsync();
+
+        var userIds = accesses.Select(x => x.UserId).Distinct().ToList();
+
+        var users = await Db.Users.AsNoTracking()
+            .Where(x => userIds.Contains(x.Id))
+            .Select(x => new { x.Id, x.Email })
+            .ToDictionaryAsync(x => x.Id, x => x.Email ?? "(email unavailable)");
+
+        _entries = accesses.Select(x => new AccessEntry
+        {
+            Access = x,
+            Email = users.TryGetValue(x.UserId, out var email) ? email : "(user unavailable)"
+        }).ToList();
+    }
+
+    private async Task GrantAccessAsync()
+    {
+        if (_saving || !_authorized)
+            return;
+
+        _saving = true;
+        _message = null;
+
+        try
+        {
+            var email = _email.Trim();
+
+            if (string.IsNullOrWhiteSpace(email) ||
+                !Guid.TryParse(_clientIdText, out var clientId))
+                throw new InvalidOperationException("Enter a valid registered email and client ID.");
+
+            var clientExists = await Db.Clients.AnyAsync(
+                x => x.Id == clientId && x.CompanyId == _companyId);
+
+            if (!clientExists)
+                throw new InvalidOperationException("The client does not exist in this company.");
+
+            var targetUser = await Db.Users.FirstOrDefaultAsync(
+                x => x.Email != null && x.Email.ToLower() == email.ToLower());
+
+            if (targetUser is null)
+                throw new InvalidOperationException("No registered GuardOps account was found for this email.");
+
+            var existing = await Db.ClientPortalAccesses.FirstOrDefaultAsync(
+                x => x.CompanyId == _companyId &&
+                     x.ClientId == clientId &&
+                     x.UserId == targetUser.Id);
+
+            if (existing is not null)
+            {
+                if (existing.IsActive)
+                    throw new InvalidOperationException("This user already has active access to this client.");
+
+                existing.IsActive = true;
+                existing.RevokedAtUtc = null;
+                existing.RevokedByUserId = null;
+                existing.GrantedAtUtc = DateTime.UtcNow;
+                existing.GrantedByUserId = _userId;
+            }
+            else
+            {
+                Db.ClientPortalAccesses.Add(new ClientPortalAccess
+                {
+                    CompanyId = _companyId,
+                    ClientId = clientId,
+                    UserId = targetUser.Id,
+                    GrantedByUserId = _userId
+                });
+            }
+
+            await Db.SaveChangesAsync();
+
+            _email = "";
+            _clientIdText = "";
+            await LoadAsync();
+
+            _message = "Client portal access granted successfully.";
+            _error = false;
+        }
+        catch (Exception ex)
+        {
+            _message = ex.Message;
+            _error = true;
+        }
+        finally
+        {
+            _saving = false;
+        }
+    }
+
+    private async Task RevokeAsync(ClientPortalAccess access)
+    {
+        if (!_authorized || access.CompanyId != _companyId)
+            return;
+
+        access.IsActive = false;
+        access.RevokedAtUtc = DateTime.UtcNow;
+        access.RevokedByUserId = _userId;
+
+        await Db.SaveChangesAsync();
+        await LoadAsync();
+
+        _message = "Client portal access revoked.";
+        _error = false;
+    }
+
+    private async Task ReactivateAsync(ClientPortalAccess access)
+    {
+        if (!_authorized || access.CompanyId != _companyId)
+            return;
+
+        access.IsActive = true;
+        access.RevokedAtUtc = null;
+        access.RevokedByUserId = null;
+        access.GrantedAtUtc = DateTime.UtcNow;
+        access.GrantedByUserId = _userId;
+
+        await Db.SaveChangesAsync();
+        await LoadAsync();
+
+        _message = "Client portal access reactivated.";
+        _error = false;
+    }
+}

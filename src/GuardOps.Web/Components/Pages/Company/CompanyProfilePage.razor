@@ -1,0 +1,389 @@
+
+@page "/company-setup/profile"
+@attribute [Microsoft.AspNetCore.Authorization.Authorize]
+
+@using System.ComponentModel.DataAnnotations
+@using Microsoft.AspNetCore.Components.Authorization
+@using Microsoft.AspNetCore.Identity
+@using Microsoft.EntityFrameworkCore
+@using GuardOps.Web.Data
+@using GuardOps.Web.Models
+@using GuardOps.Web.Security.Authorization
+
+@inject ApplicationDbContext DbContext
+@inject UserManager<ApplicationUser> UserManager
+@inject AuthenticationStateProvider AuthenticationStateProvider
+
+<PageTitle>Company Profile | GuardOps</PageTitle>
+
+<div class="company-profile-page">
+    <div class="page-header">
+        <h1>Company Profile</h1>
+        <p>Manage your company's identity and general profile.</p>
+    </div>
+
+    @if (isLoading)
+    {
+        <p>Loading company profile...</p>
+    }
+    else if (!string.IsNullOrWhiteSpace(errorMessage))
+    {
+        <div class="alert alert-danger">@errorMessage</div>
+    }
+    else if (company is null)
+    {
+        <div class="alert alert-warning">
+            No company profile is available for your account.
+        </div>
+    }
+    else
+    {
+        @if (isPlatformAdministrator)
+        {
+            <div class="profile-card mb-4">
+                <label for="companySelector">Select Company</label>
+                <select id="companySelector"
+                        class="form-select"
+                        value="@company.Id"
+                        @onchange="OnCompanySelected">
+                    @foreach (var item in availableCompanies)
+                    {
+                        <option value="@item.Id">@item.Name</option>
+                    }
+                </select>
+            </div>
+        }
+
+        @if (!canView)
+        {
+            <div class="alert alert-warning">
+                You do not have permission to view this company's profile.
+            </div>
+        }
+        else
+        {
+            <EditForm Model="profile" OnValidSubmit="SaveProfile">
+                <DataAnnotationsValidator />
+                <ValidationSummary />
+
+                <section class="profile-card">
+                    <h3>General Information</h3>
+                    <p>Basic company identity and profile information.</p>
+
+                    <div class="profile-grid">
+                        <div>
+                            <label>Company Name</label>
+                            <InputText class="form-control"
+                                       @bind-Value="profile.Name"
+                                       disabled="@(!canEdit)" />
+                            <ValidationMessage For="@(() => profile.Name)" />
+                        </div>
+
+                        <div>
+                            <label>Legal Name</label>
+                            <InputText class="form-control"
+                                       @bind-Value="profile.LegalName"
+                                       disabled="@(!canEdit)" />
+                        </div>
+
+                        <div>
+                            <label>DBA / Trade Name</label>
+                            <InputText class="form-control"
+                                       @bind-Value="profile.TradeName"
+                                       disabled="@(!canEdit)" />
+                        </div>
+
+                        <div>
+                            <label>Company Type</label>
+                            <InputSelect class="form-select"
+                                         @bind-Value="profile.CompanyType"
+                                         disabled="@(!canEdit)">
+                                <option value="">Select company type</option>
+                                <option value="Corporation">Corporation</option>
+                                <option value="LLC">LLC</option>
+                                <option value="Partnership">Partnership</option>
+                                <option value="Sole Proprietorship">Sole Proprietorship</option>
+                                <option value="Other">Other</option>
+                            </InputSelect>
+                        </div>
+
+                        <div>
+                            <label>Year Established</label>
+                            <InputNumber class="form-control"
+                                         @bind-Value="profile.EstablishedYear"
+                                         disabled="@(!canEdit)" />
+                            <ValidationMessage For="@(() => profile.EstablishedYear)" />
+                        </div>
+
+                        <div class="description-field">
+                            <label>Company Description</label>
+                            <InputTextArea class="form-control"
+                                           rows="4"
+                                           @bind-Value="profile.Description"
+                                           disabled="@(!canEdit)" />
+                        </div>
+                    </div>
+
+                    @if (canEdit)
+                    {
+                        <div class="profile-actions">
+                            <button type="submit"
+                                    class="btn btn-primary"
+                                    disabled="@isSaving">
+                                @(isSaving ? "Saving..." : "Save Profile")
+                            </button>
+                        </div>
+                    }
+                    else
+                    {
+                        <p class="text-muted mt-3">
+                            You have view-only access to this profile.
+                        </p>
+                    }
+
+                    @if (!string.IsNullOrWhiteSpace(successMessage))
+                    {
+                        <div class="alert alert-success mt-3">
+                            @successMessage
+                        </div>
+                    }
+
+                    @if (!string.IsNullOrWhiteSpace(saveError))
+                    {
+                        <div class="alert alert-danger mt-3">
+                            @saveError
+                        </div>
+                    }
+                </section>
+            </EditForm>
+        }
+    }
+</div>
+
+@code {
+    private bool isLoading = true;
+    private bool isSaving;
+    private bool isPlatformAdministrator;
+    private bool canView;
+    private bool canEdit;
+
+    private string? errorMessage;
+    private string? successMessage;
+    private string? saveError;
+
+    private ApplicationUser? currentUser;
+    private Company? company;
+
+    private List<Company> availableCompanies = new();
+
+    private ProfileModel profile = new();
+
+    protected override async Task OnInitializedAsync()
+    {
+        try
+        {
+            var authenticationState =
+                await AuthenticationStateProvider.GetAuthenticationStateAsync();
+
+            currentUser = await UserManager.GetUserAsync(
+                authenticationState.User);
+
+            if (currentUser is null)
+            {
+                errorMessage = "Unable to identify the signed-in user.";
+                return;
+            }
+
+            isPlatformAdministrator =
+                await UserManager.IsInRoleAsync(
+                    currentUser,
+                    GuardOpsRoles.PlatformAdministrator);
+
+            if (isPlatformAdministrator)
+            {
+                availableCompanies = await DbContext.Companies
+                    .AsNoTracking()
+                    .OrderBy(c => c.Name)
+                    .ToListAsync();
+
+                var firstCompany = availableCompanies.FirstOrDefault();
+
+                if (firstCompany is not null)
+                {
+                    await LoadCompany(firstCompany.Id);
+                }
+            }
+            else
+            {
+                var membership = await DbContext.CompanyMemberships
+                    .AsNoTracking()
+                    .Include(m => m.Company)
+                    .FirstOrDefaultAsync(m =>
+                        m.UserId == currentUser.Id &&
+                        m.IsActive &&
+                        m.Company.IsActive);
+
+                if (membership is null)
+                {
+                    errorMessage =
+                        "Your account does not have an active company membership.";
+                    return;
+                }
+
+                await LoadCompany(membership.CompanyId);
+            }
+        }
+        catch (Exception ex)
+        {
+            errorMessage = $"Unable to load the company profile: {ex.Message}";
+        }
+        finally
+        {
+            isLoading = false;
+        }
+    }
+
+    private async Task OnCompanySelected(ChangeEventArgs args)
+    {
+        if (!isPlatformAdministrator ||
+            !Guid.TryParse(args.Value?.ToString(), out var companyId))
+        {
+            return;
+        }
+
+        isLoading = true;
+        successMessage = null;
+        saveError = null;
+
+        try
+        {
+            await LoadCompany(companyId);
+        }
+        finally
+        {
+            isLoading = false;
+        }
+    }
+
+    private async Task LoadCompany(Guid companyId)
+    {
+        company = await DbContext.Companies
+            .AsNoTracking()
+            .FirstOrDefaultAsync(c => c.Id == companyId);
+
+        if (company is null)
+        {
+            errorMessage = "The selected company could not be found.";
+            canView = false;
+            canEdit = false;
+            return;
+        }
+
+        errorMessage = null;
+
+        if (isPlatformAdministrator)
+        {
+            canView = true;
+            canEdit = true;
+        }
+        else if (currentUser is not null)
+        {
+            var permissions = await DbContext.CompanyUserPermissions
+                .AsNoTracking()
+                .Where(p =>
+                    p.CompanyId == companyId &&
+                    p.UserId == currentUser.Id &&
+                    p.IsGranted)
+                .Select(p => p.PermissionKey)
+                .ToListAsync();
+
+            canView = permissions.Contains(CompanyPermissions.ProfileView);
+            canEdit = canView &&
+                      permissions.Contains(CompanyPermissions.ProfileEdit);
+        }
+
+        profile = new ProfileModel
+        {
+            Name = company.Name,
+            LegalName = company.LegalName,
+            TradeName = company.TradeName,
+            CompanyType = company.CompanyType,
+            EstablishedYear = company.EstablishedYear,
+            Description = company.Description
+        };
+    }
+
+    private async Task SaveProfile()
+    {
+        if (company is null || currentUser is null || !canEdit)
+        {
+            saveError = "You are not authorized to edit this company profile.";
+            return;
+        }
+
+        isSaving = true;
+        successMessage = null;
+        saveError = null;
+
+        try
+        {
+            var companyToUpdate = await DbContext.Companies
+                .FirstOrDefaultAsync(c => c.Id == company.Id);
+
+            if (companyToUpdate is null)
+            {
+                saveError = "The company could not be found.";
+                return;
+            }
+
+            companyToUpdate.Name = profile.Name.Trim();
+            companyToUpdate.LegalName = Clean(profile.LegalName);
+            companyToUpdate.TradeName = Clean(profile.TradeName);
+            companyToUpdate.CompanyType = Clean(profile.CompanyType);
+            companyToUpdate.EstablishedYear = profile.EstablishedYear;
+            companyToUpdate.Description = Clean(profile.Description);
+            companyToUpdate.UpdatedAtUtc = DateTime.UtcNow;
+
+            await DbContext.SaveChangesAsync();
+
+            company = companyToUpdate;
+            successMessage = "Company profile saved successfully.";
+        }
+        catch (Exception ex)
+        {
+            saveError = $"Unable to save the company profile: {ex.Message}";
+        }
+        finally
+        {
+            isSaving = false;
+        }
+    }
+
+    private static string? Clean(string? value)
+    {
+        return string.IsNullOrWhiteSpace(value) ? null : value.Trim();
+    }
+
+    private sealed class ProfileModel
+    {
+        [Required(ErrorMessage = "Company name is required.")]
+        [MaxLength(200)]
+        public string Name { get; set; } = string.Empty;
+
+        [MaxLength(200)]
+        public string? LegalName { get; set; }
+
+        [MaxLength(200)]
+        public string? TradeName { get; set; }
+
+        [MaxLength(100)]
+        public string? CompanyType { get; set; }
+
+        [Range(1800, 2100,
+            ErrorMessage = "Enter a year between 1800 and 2100.")]
+        public int? EstablishedYear { get; set; }
+
+        [MaxLength(1000)]
+        public string? Description { get; set; }
+    }
+}

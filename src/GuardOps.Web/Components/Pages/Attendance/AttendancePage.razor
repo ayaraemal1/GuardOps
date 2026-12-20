@@ -1,0 +1,296 @@
+@using Microsoft.AspNetCore.Components.Authorization
+@page "/attendance"
+@attribute [Microsoft.AspNetCore.Authorization.Authorize]
+@using System.Security.Claims
+@using Microsoft.EntityFrameworkCore
+@using GuardOps.Web.Models
+@using GuardOps.Web.Data
+@using GuardOps.Web.Data.Identity
+@using GuardOps.Web.Security.Authorization
+@using GuardOps.Web.Security.Permissions
+@inject ApplicationDbContext Db
+@inject AuthenticationStateProvider AuthenticationStateProvider
+@inject ICompanyPermissionService Permissions
+
+<PageTitle>Attendance | GuardOps</PageTitle>
+
+<div class="container-fluid py-4">
+    <div class="d-flex justify-content-between align-items-center mb-4">
+        <div>
+            <h1>Attendance</h1>
+            <p class="text-muted">Employee check-in, check-out and attendance history.</p>
+        </div>
+        <input type="date" class="form-control" style="max-width:190px"
+               @bind="SelectedDate" @bind:after="LoadAsync" />
+    </div>
+
+    @if (!string.IsNullOrWhiteSpace(Message))
+    {
+        <div class="alert alert-info">@Message</div>
+    }
+
+    @if (!CanView)
+    {
+        <div class="alert alert-danger">You do not have permission to view attendance.</div>
+    }
+    else
+    {
+        <div class="row g-3 mb-4">
+            <div class="col-md-3"><div class="card p-3"><span>Present</span><h2>@PresentCount</h2></div></div>
+            <div class="col-md-3"><div class="card p-3"><span>Late</span><h2>@LateCount</h2></div></div>
+            <div class="col-md-3"><div class="card p-3"><span>Absent</span><h2>@AbsentCount</h2></div></div>
+            <div class="col-md-3"><div class="card p-3"><span>Completed</span><h2>@CompletedCount</h2></div></div>
+        </div>
+
+        <div class="card">
+            <div class="card-header d-flex justify-content-between align-items-center">
+                <strong>Scheduled shifts and attendance</strong>
+                <input class="form-control" style="max-width:260px"
+                       placeholder="Search employee, site or post..."
+                       @bind="Search" @bind:event="oninput" />
+            </div>
+            <div class="table-responsive">
+                <table class="table table-hover align-middle mb-0">
+                    <thead>
+                        <tr>
+                            <th>Employee</th>
+                            <th>Site / Post</th>
+                            <th>Scheduled</th>
+                            <th>Check-in</th>
+                            <th>Check-out</th>
+                            <th>Hours</th>
+                            <th>Status</th>
+                            <th>Actions</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        @foreach (var shift in FilteredShifts)
+                        {
+                            var record = Records.GetValueOrDefault(shift.Id);
+                            <tr>
+                                <td>
+                                    <strong>@shift.Employee?.FirstName @shift.Employee?.LastName</strong>
+                                    <div class="small text-muted">@shift.Employee?.EmployeeNumber</div>
+                                </td>
+                                <td>
+                                    @shift.Site?.Name
+                                    <div class="small text-muted">@shift.SecurityPost?.Name</div>
+                                </td>
+                                <td>
+                                    @shift.StartAt.ToString("g")
+                                    <div class="small text-muted">to @shift.EndAt.ToString("t")</div>
+                                </td>
+                                <td>@(record?.CheckInAt?.ToString("g") ?? "—")</td>
+                                <td>@(record?.CheckOutAt?.ToString("g") ?? "—")</td>
+                                <td>@WorkedHours(record)</td>
+                                <td>
+                                    <span class="badge bg-secondary">
+                                        @(record?.Status ?? "Not recorded")
+                                    </span>
+                                </td>
+                                <td>
+                                    @if (record is null && CanCreate)
+                                    {
+                                        <button class="btn btn-sm btn-primary me-1"
+                                                @onclick="() => CheckInAsync(shift)">
+                                            Check in
+                                        </button>
+                                        <button class="btn btn-sm btn-outline-danger"
+                                                @onclick="() => MarkAbsentAsync(shift)">
+                                            Absent
+                                        </button>
+                                    }
+                                    else if (record is not null && record.CheckInAt.HasValue &&
+                                             !record.CheckOutAt.HasValue && CanEdit)
+                                    {
+                                        <button class="btn btn-sm btn-success"
+                                                @onclick="() => CheckOutAsync(record)">
+                                            Check out
+                                        </button>
+                                    }
+                                    else
+                                    {
+                                        <span class="text-muted small">—</span>
+                                    }
+                                </td>
+                            </tr>
+                        }
+                        @if (!FilteredShifts.Any())
+                        {
+                            <tr><td colspan="8" class="text-center py-5 text-muted">
+                                No scheduled shifts found for this date.
+                            </td></tr>
+                        }
+                    </tbody>
+                </table>
+            </div>
+        </div>
+    }
+</div>
+
+@code {
+    private Guid CompanyId;
+    private bool CanView, CanCreate, CanEdit;
+    private DateTime SelectedDate = DateTime.Today;
+    private string Search = "";
+    private string? Message;
+    private List<ShiftAssignment> Shifts = new();
+    private Dictionary<Guid, AttendanceRecord> Records = new();
+
+    private IEnumerable<ShiftAssignment> FilteredShifts =>
+        Shifts.Where(s =>
+            string.IsNullOrWhiteSpace(Search) ||
+            (s.Employee?.FirstName + " " + s.Employee?.LastName)
+                .Contains(Search, StringComparison.OrdinalIgnoreCase) ||
+            (s.Site?.Name ?? "").Contains(Search, StringComparison.OrdinalIgnoreCase) ||
+            (s.SecurityPost?.Name ?? "").Contains(Search, StringComparison.OrdinalIgnoreCase));
+
+    private int PresentCount => Records.Values.Count(x => x.Status == "Present");
+    private int LateCount => Records.Values.Count(x => x.Status == "Late");
+    private int AbsentCount => Records.Values.Count(x => x.Status == "Absent");
+    private int CompletedCount => Records.Values.Count(x => x.Status == "Completed");
+
+    protected override async Task OnInitializedAsync()
+    {
+        var state = await AuthenticationStateProvider.GetAuthenticationStateAsync();
+        var user = state.User;
+
+        if (Guid.TryParse(user.FindFirstValue(ClaimTypes.NameIdentifier), out var userId))
+        {
+            if (user.IsInRole(GuardOpsRoles.PlatformAdministrator))
+            {
+                CompanyId = await Db.Companies
+                    .Where(x => x.IsActive)
+                    .OrderBy(x => x.Name)
+                    .Select(x => x.Id)
+                    .FirstOrDefaultAsync();
+            }
+            else
+            {
+                CompanyId = await Db.CompanyMemberships
+                    .Where(x => x.UserId == userId && x.IsActive)
+                    .OrderBy(x => x.CreatedAtUtc)
+                    .Select(x => x.CompanyId)
+                    .FirstOrDefaultAsync();
+            }
+        }
+
+        if (CompanyId == Guid.Empty)
+        {
+            Message = "No active company is available for this account.";
+            return;
+        }
+
+        CanView = await Permissions.HasPermissionAsync(user, CompanyId, CompanyPermissions.AttendanceView);
+        CanCreate = await Permissions.HasPermissionAsync(user, CompanyId, CompanyPermissions.AttendanceCreate);
+        CanEdit = await Permissions.HasPermissionAsync(user, CompanyId, CompanyPermissions.AttendanceEdit);
+
+        if (CanView)
+            await LoadAsync();
+    }
+
+    private async Task LoadAsync()
+    {
+        if (CompanyId == Guid.Empty || !CanView)
+            return;
+
+        var dayStart = SelectedDate.Date;
+        var dayEnd = dayStart.AddDays(1);
+
+        Shifts = await Db.ShiftAssignments
+            .AsNoTracking()
+            .Include(x => x.Employee)
+            .Include(x => x.Site)
+            .Include(x => x.SecurityPost)
+            .Where(x => x.CompanyId == CompanyId &&
+                        x.StartAt < dayEnd && x.EndAt >= dayStart &&
+                        x.Status != "Cancelled")
+            .OrderBy(x => x.StartAt)
+            .ToListAsync();
+
+        var shiftIds = Shifts.Select(x => x.Id).ToList();
+        Records = await Db.AttendanceRecords
+            .AsNoTracking()
+            .Where(x => x.CompanyId == CompanyId && shiftIds.Contains(x.ShiftAssignmentId))
+            .ToDictionaryAsync(x => x.ShiftAssignmentId);
+    }
+
+    private async Task CheckInAsync(ShiftAssignment shift)
+    {
+        if (!CanCreate || Records.ContainsKey(shift.Id))
+            return;
+
+        var now = DateTime.Now;
+        var status = now > shift.StartAt ? "Late" : "Present";
+
+        var record = new AttendanceRecord
+        {
+            CompanyId = CompanyId,
+            ShiftAssignmentId = shift.Id,
+            EmployeeId = shift.EmployeeId ?? Guid.Empty,
+            CheckInAt = now,
+            Status = status,
+            CreatedAtUtc = DateTime.UtcNow
+        };
+
+        if (record.EmployeeId == Guid.Empty)
+        {
+            Message = "This shift has no assigned employee.";
+            return;
+        }
+
+        Db.AttendanceRecords.Add(record);
+        await Db.SaveChangesAsync();
+        Message = "Employee checked in successfully.";
+        await LoadAsync();
+    }
+
+    private async Task CheckOutAsync(AttendanceRecord record)
+    {
+        if (!CanEdit || !record.CheckInAt.HasValue || record.CheckOutAt.HasValue)
+            return;
+
+        record.CheckOutAt = DateTime.Now;
+        record.Status = "Completed";
+        record.UpdatedAtUtc = DateTime.UtcNow;
+        await Db.SaveChangesAsync();
+        Message = "Employee checked out successfully.";
+        await LoadAsync();
+    }
+
+    private async Task MarkAbsentAsync(ShiftAssignment shift)
+    {
+        if (!CanCreate || Records.ContainsKey(shift.Id))
+            return;
+
+        if (!shift.EmployeeId.HasValue)
+        {
+            Message = "Assign an employee to this shift before recording attendance.";
+            return;
+        }
+
+        Db.AttendanceRecords.Add(new AttendanceRecord
+        {
+            CompanyId = CompanyId,
+            ShiftAssignmentId = shift.Id,
+            EmployeeId = shift.EmployeeId.Value,
+            Status = "Absent",
+            CreatedAtUtc = DateTime.UtcNow
+        });
+
+        await Db.SaveChangesAsync();
+        Message = "Absence recorded.";
+        await LoadAsync();
+    }
+
+    private static string WorkedHours(AttendanceRecord? record)
+    {
+        if (record?.CheckInAt is null)
+            return "—";
+
+        var end = record.CheckOutAt ?? DateTime.Now;
+        var hours = Math.Max(0, (end - record.CheckInAt.Value).TotalHours);
+        return $"{hours:F2} hrs";
+    }
+}
+

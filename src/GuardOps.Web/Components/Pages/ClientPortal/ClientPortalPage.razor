@@ -1,0 +1,119 @@
+@page "/client-portal"
+@attribute [Microsoft.AspNetCore.Authorization.Authorize]
+@using System.Security.Claims
+@using Microsoft.AspNetCore.Components.Authorization
+@using Microsoft.EntityFrameworkCore
+@using GuardOps.Web.Data
+@using GuardOps.Web.Models
+@inject ApplicationDbContext Db
+@inject AuthenticationStateProvider AuthenticationStateProvider
+
+<PageTitle>Client Portal</PageTitle>
+
+<div class="container py-4">
+    <div class="mb-4">
+        <h2>Client Portal</h2>
+        <p class="text-muted">Your secure GuardOps client workspace.</p>
+    </div>
+
+    @if (_loading)
+    {
+        <p class="text-muted">Loading your portal...</p>
+    }
+    else if (_access is null)
+    {
+        <div class="alert alert-warning">
+            Your account does not currently have active client portal access.
+            Please contact your security company.
+        </div>
+    }
+    else
+    {
+        <div class="card shadow-sm mb-4">
+            <div class="card-body">
+                <h4>Welcome</h4>
+                <p class="text-muted mb-1">Your authorized client account</p>
+                <div class="fw-semibold">@_clientName</div>
+                <small class="text-muted">Client reference: @_access.ClientId</small>
+            </div>
+        </div>
+
+        <div class="row g-3">
+            <div class="col-md-6">
+                <div class="card h-100 shadow-sm">
+                    <div class="card-body">
+                        <h5>Account Access</h5>
+                        <p class="text-muted mb-0">
+                            Your portal access is active. Your account is restricted to this client record.
+                        </p>
+                    </div>
+                </div>
+            </div>
+            <div class="col-md-6">
+                <div class="card h-100 shadow-sm">
+                    <div class="card-body">
+                        <h5>Company Reference</h5>
+                        <p class="text-muted mb-0">@_companyName</p>
+                    </div>
+                </div>
+            </div>
+        </div>
+    }
+</div>
+
+@code {
+    private bool _loading = true;
+    private ClientPortalAccess? _access;
+    private string _clientName = "Authorized client account";
+    private string _companyName = "GuardOps company";
+
+    protected override async Task OnInitializedAsync()
+    {
+        try
+        {
+            var state = await AuthenticationStateProvider.GetAuthenticationStateAsync();
+
+            if (!Guid.TryParse(state.User.FindFirstValue(ClaimTypes.NameIdentifier), out var userId))
+                return;
+
+            _access = await Db.ClientPortalAccesses.AsNoTracking()
+                .Where(x => x.UserId == userId && x.IsActive)
+                .OrderByDescending(x => x.GrantedAtUtc)
+                .FirstOrDefaultAsync();
+
+            if (_access is null)
+                return;
+
+            var client = await Db.Clients.AsNoTracking()
+                .FirstOrDefaultAsync(x =>
+                    x.Id == _access.ClientId && x.CompanyId == _access.CompanyId);
+
+            var company = await Db.Companies.AsNoTracking()
+                .FirstOrDefaultAsync(x => x.Id == _access.CompanyId);
+
+            if (client is not null)
+                _clientName = FindDisplayName(client) ?? _clientName;
+
+            if (company is not null)
+                _companyName = FindDisplayName(company) ?? _companyName;
+        }
+        finally
+        {
+            _loading = false;
+        }
+    }
+
+    private static string? FindDisplayName(object item)
+    {
+        foreach (var propertyName in new[] { "Name", "ClientName", "CompanyName", "DisplayName", "LegalName" })
+        {
+            var property = item.GetType().GetProperty(propertyName);
+            var value = property?.GetValue(item)?.ToString();
+
+            if (!string.IsNullOrWhiteSpace(value))
+                return value;
+        }
+
+        return null;
+    }
+}

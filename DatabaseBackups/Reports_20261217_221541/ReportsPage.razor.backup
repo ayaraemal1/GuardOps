@@ -1,0 +1,234 @@
+@attribute [Microsoft.AspNetCore.Authorization.Authorize]
+
+@page "/reports"
+
+<PageTitle>Reports & Analytics | GuardOps</PageTitle>
+
+<div class="reports-page">
+    <header class="page-header">
+        <div>
+            <span class="page-eyebrow">BUSINESS INTELLIGENCE</span>
+            <h1>Reports & Analytics</h1>
+            <p>Review operational performance, workforce activity, financial results, and compliance.</p>
+        </div>
+
+        <div class="header-actions">
+            <button class="btn btn-secondary" disabled>Report History</button>
+            <button class="btn btn-primary" disabled>+ Generate Report</button>
+        </div>
+    </header>
+
+    <section class="summary-grid">
+        <article class="summary-card">
+            <div class="summary-icon blue">▤</div>
+            <div>
+                <span class="summary-label">Available Reports</span>
+                <strong>—</strong>
+                <small>Report templates</small>
+            </div>
+        </article>
+
+        <article class="summary-card">
+            <div class="summary-icon green">✓</div>
+            <div>
+                <span class="summary-label">Generated Reports</span>
+                <strong>—</strong>
+                <small>Reports created</small>
+            </div>
+        </article>
+
+        <article class="summary-card">
+            <div class="summary-icon purple">◷</div>
+            <div>
+                <span class="summary-label">Scheduled Reports</span>
+                <strong>—</strong>
+                <small>Recurring report jobs</small>
+            </div>
+        </article>
+
+        <article class="summary-card">
+            <div class="summary-icon amber">↓</div>
+            <div>
+                <span class="summary-label">Exported Reports</span>
+                <strong>—</strong>
+                <small>Previously exported</small>
+            </div>
+        </article>
+    </section>
+
+    <section class="content-section">
+        <div class="section-heading">
+            <div>
+                <h2>Report Categories</h2>
+                <p>Select a reporting area to explore available report types.</p>
+            </div>
+        </div>
+
+        <div class="category-grid">
+            <article class="category-card">
+                <div class="category-icon blue">▦</div>
+                <div class="category-content">
+                    <h3>Operational Reports</h3>
+                    <p>Review company operations, site activity, service delivery, and overall operational performance.</p>
+                    <span>Operations & performance</span>
+                </div>
+                <button disabled aria-label="Open operational reports">→</button>
+            </article>
+
+            <article class="category-card">
+                <div class="category-icon green">♙</div>
+                <div class="category-content">
+                    <h3>Workforce Reports</h3>
+                    <p>Analyze employee information, staffing levels, assignments, and workforce utilization.</p>
+                    <span>Employees & staffing</span>
+                </div>
+                <button disabled aria-label="Open workforce reports">→</button>
+            </article>
+
+            <article class="category-card">
+                <div class="category-icon amber">◷</div>
+                <div class="category-content">
+                    <h3>Attendance & Scheduling</h3>
+                    <p>Review attendance, punctuality, scheduled hours, overtime, and shift coverage.</p>
+                    <span>Time & scheduling</span>
+                </div>
+                <button disabled aria-label="Open attendance reports">→</button>
+            </article>
+
+            <article class="category-card">
+                <div class="category-icon red">!</div>
+                <div class="category-content">
+                    <h3>Incident & Patrol Reports</h3>
+                    <p>Analyze reported incidents, patrol activity, missed checkpoints, and operational trends.</p>
+                    <span>Security operations</span>
+                </div>
+                <button disabled aria-label="Open incident and patrol reports">→</button>
+            </article>
+
+            <article class="category-card">
+                <div class="category-icon purple">$</div>
+                <div class="category-content">
+                    <h3>Financial Reports</h3>
+                    <p>Review payroll, expenses, invoices, payments, revenue, and outstanding balances.</p>
+                    <span>Financial performance</span>
+                </div>
+                <button disabled aria-label="Open financial reports">→</button>
+            </article>
+
+            <article class="category-card">
+                <div class="category-icon teal">✓</div>
+                <div class="category-content">
+                    <h3>HR & Compliance Reports</h3>
+                    <p>Track certifications, licenses, training completion, leave, and compliance requirements.</p>
+                    <span>HR & qualifications</span>
+                </div>
+                <button disabled aria-label="Open HR and compliance reports">→</button>
+            </article>
+
+            <article class="category-card">
+                <div class="category-icon slate">▣</div>
+                <div class="category-content">
+                    <h3>Client & Contract Reports</h3>
+                    <p>Review client accounts, contract status, site coverage, and contract performance.</p>
+                    <span>Clients & contracts</span>
+                </div>
+                <button disabled aria-label="Open client and contract reports">→</button>
+            </article>
+
+            <article class="category-card">
+                <div class="category-icon indigo">▥</div>
+                <div class="category-content">
+                    <h3>Custom Reports</h3>
+                    <p>Build reports using selected data, filters, date ranges, and reporting columns.</p>
+                    <span>Flexible reporting</span>
+                </div>
+                <button disabled aria-label="Open custom reports">→</button>
+            </article>
+        </div>
+    </section>
+
+    <section class="content-section">
+        <div class="section-heading">
+            <div>
+                <h2>Recent Reports</h2>
+                <p>Access previously generated reports and their export status.</p>
+            </div>
+
+            <button class="btn btn-secondary" disabled>View All Reports</button>
+        </div>
+
+        <div class="table-container">
+            <table>
+                <thead>
+                    <tr>
+                        <th>Report Name</th>
+                        <th>Category</th>
+                        <th>Generated By</th>
+                        <th>Generated Date</th>
+                        <th>Format</th>
+                        <th>Status</th>
+                        <th>Actions</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    <tr>
+                        <td colspan="7" class="empty-cell">
+                            <div class="empty-state">
+                                <div class="empty-icon">▤</div>
+                                <strong>No reports generated yet</strong>
+                                <p>Generated reports will appear here for future access and review.</p>
+                            </div>
+                        </td>
+                    </tr>
+                </tbody>
+            </table>
+        </div>
+    </section>
+
+    <section class="content-section">
+        <div class="section-heading">
+            <div>
+                <h2>Reporting & Export Options</h2>
+                <p>Planned options for generating and distributing reports.</p>
+            </div>
+        </div>
+
+        <div class="options-grid">
+            <article class="option-card">
+                <div class="option-icon">PDF</div>
+                <div>
+                    <h3>PDF Reports</h3>
+                    <p>Formatted reports suitable for printing, sharing, and record keeping.</p>
+                </div>
+            </article>
+
+            <article class="option-card">
+                <div class="option-icon">XLS</div>
+                <div>
+                    <h3>Excel Reports</h3>
+                    <p>Spreadsheet exports for analysis, calculations, and further processing.</p>
+                </div>
+            </article>
+
+            <article class="option-card">
+                <div class="option-icon">CSV</div>
+                <div>
+                    <h3>CSV Exports</h3>
+                    <p>Structured data exports for external reporting and integration.</p>
+                </div>
+            </article>
+        </div>
+    </section>
+
+    <section class="info-panel">
+        <div class="info-icon">i</div>
+        <div>
+            <h3>Centralized Reporting</h3>
+            <p>
+                GuardOps reporting will bring together information from operational,
+                workforce, HR, and financial modules. Report access and exported data
+                should follow company permissions and tenant-level data isolation.
+            </p>
+        </div>
+    </section>
+</div>

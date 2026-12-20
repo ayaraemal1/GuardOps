@@ -1,0 +1,471 @@
+@page "/sites"
+@attribute [Microsoft.AspNetCore.Authorization.Authorize]
+
+@using Microsoft.AspNetCore.Components.Authorization
+@using Microsoft.AspNetCore.Identity
+@using Microsoft.EntityFrameworkCore
+@using GuardOps.Web.Data
+@using GuardOps.Web.Models
+@using GuardOps.Web.Security.Authorization
+@using GuardOps.Web.Security.Permissions
+
+@inject ApplicationDbContext Db
+@inject UserManager<ApplicationUser> UserManager
+@inject AuthenticationStateProvider Auth
+@inject ICompanyPermissionService Permissions
+
+<PageTitle>Sites & Posts | GuardOps</PageTitle>
+
+<div class="sites-page">
+    <header class="sites-header">
+        <div class="brand"><div class="brand-logo">G</div><span>GuardOps</span></div>
+        <span class="portal-label">Management Portal</span>
+    </header>
+
+    <main class="sites-content">
+        <div class="page-heading">
+            <div>
+                <h1>Sites & Posts</h1>
+                <p>Manage client locations and security posts.</p>
+            </div>
+        </div>
+
+        @if (loading)
+        {
+            <p>Loading sites...</p>
+        }
+        else if (!string.IsNullOrWhiteSpace(error))
+        {
+            <p class="error-message">@error</p>
+        }
+        else if (!canView)
+        {
+            <p>You do not have permission to view sites for this company.</p>
+        }
+        else
+        {
+            @if (platformAdmin)
+            {
+                <div class="company-selector">
+                    <label>Manage Company</label>
+                    <select value="@companyId" @onchange="ChangeCompany">
+                        @foreach (var company in companies)
+                        {
+                            <option value="@company.Id">@company.Name</option>
+                        }
+                    </select>
+                </div>
+            }
+
+            <section class="site-summary">
+                <div class="summary-card">
+                    <span class="summary-label">Total Sites</span>
+                    <strong>@sites.Count</strong>
+                    <span class="summary-description">All registered locations</span>
+                </div>
+                <div class="summary-card">
+                    <span class="summary-label">Active Sites</span>
+                    <strong>@sites.Count(x => x.Status == "Active")</strong>
+                    <span class="summary-description">Currently operational</span>
+                </div>
+                <div class="summary-card">
+                    <span class="summary-label">Security Posts</span>
+                    <strong>@sites.Sum(x => x.SecurityPosts.Count)</strong>
+                    <span class="summary-description">Across all locations</span>
+                </div>
+            </section>
+
+            @if (canCreate || editingSite)
+            {
+                <section class="site-list-card">
+                    <div class="list-heading">
+                        <div>
+                            <h2>@(editingSite ? "Edit Site" : "Add Site")</h2>
+                            <p>Register a client location.</p>
+                        </div>
+                    </div>
+
+                    <div class="site-form">
+                        <label>Client</label>
+                        <select @bind="clientId">
+                            <option value="">Select client</option>
+                            @foreach (var client in clients)
+                            {
+                                <option value="@client.Id">@client.Name</option>
+                            }
+                        </select>
+
+                        <label>Site Code</label>
+                        <input @bind="siteCode" maxlength="30" />
+
+                        <label>Site Name</label>
+                        <input @bind="siteName" maxlength="200" />
+
+                        <label>Site Type</label>
+                        <input @bind="siteType" maxlength="100" />
+
+                        <label>Address</label>
+                        <input @bind="address" maxlength="300" />
+
+                        <label>City</label>
+                        <input @bind="city" maxlength="100" />
+
+                        <label>State</label>
+                        <input @bind="state" maxlength="100" />
+
+                        <label>Postal Code</label>
+                        <input @bind="postalCode" maxlength="20" />
+
+                        <label>Status</label>
+                        <select @bind="siteStatus">
+                            <option>Active</option>
+                            <option>Inactive</option>
+                        </select>
+
+                        <button type="button" @onclick="SaveSite" disabled="@saving">
+                            @(saving ? "Saving..." : editingSite ? "Save Changes" : "Create Site")
+                        </button>
+                        @if (editingSite)
+                        {
+                            <button type="button" @onclick="ClearSiteForm">Cancel</button>
+                        }
+                    </div>
+                </section>
+            }
+
+            <section class="site-list-card">
+                <div class="list-heading">
+                    <div>
+                        <h2>Site Directory</h2>
+                        <p>View and manage your security service locations.</p>
+                    </div>
+                </div>
+
+                <div class="site-table-wrapper">
+                    <table class="site-table">
+                        <thead>
+                            <tr>
+                                <th>Site</th>
+                                <th>Client</th>
+                                <th>Address</th>
+                                <th>City</th>
+                                <th>Posts</th>
+                                <th>Status</th>
+                                <th>Actions</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            @foreach (var site in sites)
+                            {
+                                <tr>
+                                    <td><strong>@site.Name</strong><br />@site.SiteCode</td>
+                                    <td>@site.Client.Name</td>
+                                    <td>@site.Address</td>
+                                    <td>@site.City</td>
+                                    <td>@site.SecurityPosts.Count</td>
+                                    <td>@site.Status</td>
+                                    <td>
+                                        @if (canEdit)
+                                        {
+                                            <button type="button" @onclick="() => EditSite(site)">Edit</button>
+                                            <button type="button" @onclick="() => SelectSite(site)">Manage Posts</button>
+                                        }
+                                        else
+                                        {
+                                            <button type="button" @onclick="() => SelectSite(site)">View Posts</button>
+                                        }
+                                    </td>
+                                </tr>
+                            }
+                            @if (sites.Count == 0)
+                            {
+                                <tr><td colspan="7" class="empty-state">No sites have been registered.</td></tr>
+                            }
+                        </tbody>
+                    </table>
+                </div>
+            </section>
+
+            @if (selectedSite is not null)
+            {
+                <section class="site-list-card">
+                    <div class="list-heading">
+                        <div>
+                            <h2>Security Posts — @selectedSite.Name</h2>
+                            <p>Manage security posts assigned to this site.</p>
+                        </div>
+                    </div>
+
+                    @if (canCreate || editingPost)
+                    {
+                        <div class="site-form">
+                            <label>Post Name</label>
+                            <input @bind="postName" maxlength="150" />
+                            <label>Post Type</label>
+                            <input @bind="postType" maxlength="100" placeholder="Reception, Patrol, Gate..." />
+                            <label>Required Guards</label>
+                            <input type="number" min="0" max="1000" @bind="requiredGuards" />
+                            <label>Shift Description</label>
+                            <input @bind="shiftDescription" maxlength="500" />
+                            <label>Status</label>
+                            <select @bind="postStatus">
+                                <option>Active</option>
+                                <option>Inactive</option>
+                            </select>
+                            <button type="button" @onclick="SavePost" disabled="@saving">
+                                @(editingPost ? "Save Post" : "Add Post")
+                            </button>
+                            @if (editingPost)
+                            {
+                                <button type="button" @onclick="ClearPostForm">Cancel</button>
+                            }
+                        </div>
+                    }
+
+                    <div class="site-table-wrapper">
+                        <table class="site-table">
+                            <thead>
+                                <tr><th>Post</th><th>Type</th><th>Required Guards</th><th>Shift</th><th>Status</th><th>Actions</th></tr>
+                            </thead>
+                            <tbody>
+                                @foreach (var post in selectedSite.SecurityPosts.OrderBy(x => x.Name))
+                                {
+                                    <tr>
+                                        <td>@post.Name</td>
+                                        <td>@post.PostType</td>
+                                        <td>@post.RequiredGuards</td>
+                                        <td>@post.ShiftDescription</td>
+                                        <td>@post.Status</td>
+                                        <td>
+                                            @if (canEdit)
+                                            {
+                                                <button type="button" @onclick="() => EditPost(post)">Edit</button>
+                                            }
+                                        </td>
+                                    </tr>
+                                }
+                                @if (selectedSite.SecurityPosts.Count == 0)
+                                {
+                                    <tr><td colspan="6">No security posts registered for this site.</td></tr>
+                                }
+                            </tbody>
+                        </table>
+                    </div>
+                </section>
+            }
+        }
+    </main>
+
+    <footer class="sites-footer">GuardOps &copy; @DateTime.Now.Year</footer>
+</div>
+
+@code {
+    private bool loading = true, saving, platformAdmin, canView, canCreate, canEdit;
+    private string? error;
+    private Guid companyId;
+    private Guid? clientId;
+    private Guid? editingSiteId;
+    private Guid? editingPostId;
+    private List<Company> companies = new();
+    private List<Client> clients = new();
+    private List<Site> sites = new();
+    private Site? selectedSite;
+    private string siteCode = "", siteName = "", siteType = "", address = "", city = "", state = "", postalCode = "", siteStatus = "Active";
+    private string postName = "", postType = "", shiftDescription = "", postStatus = "Active";
+    private int requiredGuards = 1;
+
+    private bool editingSite => editingSiteId.HasValue;
+    private bool editingPost => editingPostId.HasValue;
+
+    protected override async Task OnInitializedAsync()
+    {
+        try
+        {
+            var user = (await Auth.GetAuthenticationStateAsync()).User;
+            var appUser = await UserManager.GetUserAsync(user);
+            if (appUser is null || !appUser.IsActive)
+                throw new UnauthorizedAccessException("Your account is not active.");
+
+            platformAdmin = await UserManager.IsInRoleAsync(appUser, GuardOpsRoles.PlatformAdministrator);
+
+            if (platformAdmin)
+            {
+                companies = await Db.Companies.AsNoTracking()
+                    .Where(x => x.IsActive).OrderBy(x => x.Name).ToListAsync();
+                if (companies.Count > 0) companyId = companies[0].Id;
+            }
+            else
+            {
+                var membership = await Db.CompanyMemberships.AsNoTracking()
+                    .Include(x => x.Company)
+                    .FirstOrDefaultAsync(x => x.UserId == appUser.Id && x.IsActive && x.Company.IsActive);
+                if (membership is null) throw new UnauthorizedAccessException("No active company membership was found.");
+                companyId = membership.CompanyId;
+            }
+
+            await LoadData();
+        }
+        catch (Exception ex) { error = ex.Message; }
+        finally { loading = false; }
+    }
+
+    private async Task<bool> Allowed(string key)
+    {
+        var user = (await Auth.GetAuthenticationStateAsync()).User;
+        return await Permissions.HasPermissionAsync(user, companyId, key);
+    }
+
+    private async Task LoadData()
+    {
+        canView = await Allowed(CompanyPermissions.SitesView);
+        canCreate = await Allowed(CompanyPermissions.SitesCreate);
+        canEdit = await Allowed(CompanyPermissions.SitesEdit);
+        if (!canView) return;
+
+        clients = await Db.Clients.AsNoTracking()
+            .Where(x => x.CompanyId == companyId && x.Status == "Active")
+            .OrderBy(x => x.Name).ToListAsync();
+
+        sites = await Db.Sites.AsNoTracking()
+            .Where(x => x.CompanyId == companyId)
+            .Include(x => x.Client)
+            .Include(x => x.SecurityPosts)
+            .OrderBy(x => x.Name).ToListAsync();
+
+        if (selectedSite is not null)
+            selectedSite = sites.FirstOrDefault(x => x.Id == selectedSite.Id);
+    }
+
+    private async Task ChangeCompany(ChangeEventArgs e)
+    {
+        if (!Guid.TryParse(e.Value?.ToString(), out var id) || !companies.Any(x => x.Id == id)) return;
+        companyId = id;
+        selectedSite = null;
+        ClearSiteForm();
+        await LoadData();
+    }
+
+    private async Task SaveSite()
+    {
+        if (!canCreate && !editingSite) return;
+        if (editingSite && !canEdit) return;
+        if (!clientId.HasValue || string.IsNullOrWhiteSpace(siteCode) || string.IsNullOrWhiteSpace(siteName))
+        {
+            error = "Select a client and enter a site code and name.";
+            return;
+        }
+
+        if (!await Db.Clients.AnyAsync(x => x.Id == clientId && x.CompanyId == companyId))
+        {
+            error = "The selected client does not belong to this company.";
+            return;
+        }
+
+        saving = true;
+        try
+        {
+            Site entity;
+            if (editingSite)
+            {
+                entity = await Db.Sites.FirstAsync(x => x.Id == editingSiteId && x.CompanyId == companyId);
+            }
+            else
+            {
+                entity = new Site { CompanyId = companyId };
+                Db.Sites.Add(entity);
+            }
+
+            entity.ClientId = clientId.Value;
+            entity.SiteCode = siteCode.Trim();
+            entity.Name = siteName.Trim();
+            entity.SiteType = siteType.Trim();
+            entity.Address = address.Trim();
+            entity.City = city.Trim();
+            entity.State = state.Trim();
+            entity.PostalCode = postalCode.Trim();
+            entity.Status = siteStatus;
+            entity.UpdatedAtUtc = DateTime.UtcNow;
+
+            await Db.SaveChangesAsync();
+            ClearSiteForm();
+            await LoadData();
+            error = null;
+        }
+        catch (DbUpdateException) { error = "The site could not be saved. Check that the site code is unique within this company."; }
+        finally { saving = false; }
+    }
+
+    private void EditSite(Site site)
+    {
+        editingSiteId = site.Id;
+        clientId = site.ClientId;
+        siteCode = site.SiteCode;
+        siteName = site.Name;
+        siteType = site.SiteType ?? "";
+        address = site.Address ?? "";
+        city = site.City ?? "";
+        state = site.State ?? "";
+        postalCode = site.PostalCode ?? "";
+        siteStatus = site.Status;
+    }
+
+    private void ClearSiteForm()
+    {
+        editingSiteId = null; clientId = null;
+        siteCode = siteName = siteType = address = city = state = postalCode = "";
+        siteStatus = "Active";
+    }
+
+    private void SelectSite(Site site)
+    {
+        selectedSite = site;
+        ClearPostForm();
+    }
+
+    private async Task SavePost()
+    {
+        if (selectedSite is null || (!canCreate && !editingPost) || (editingPost && !canEdit)) return;
+        if (string.IsNullOrWhiteSpace(postName)) { error = "Enter a post name."; return; }
+
+        SecurityPost entity;
+        if (editingPost)
+        {
+            entity = await Db.SecurityPosts.FirstAsync(x =>
+                x.Id == editingPostId && x.CompanyId == companyId && x.SiteId == selectedSite.Id);
+        }
+        else
+        {
+            entity = new SecurityPost { CompanyId = companyId, SiteId = selectedSite.Id };
+            Db.SecurityPosts.Add(entity);
+        }
+
+        entity.Name = postName.Trim();
+        entity.PostType = postType.Trim();
+        entity.RequiredGuards = requiredGuards;
+        entity.ShiftDescription = shiftDescription.Trim();
+        entity.Status = postStatus;
+        entity.UpdatedAtUtc = DateTime.UtcNow;
+        await Db.SaveChangesAsync();
+        await LoadData();
+        ClearPostForm();
+        error = null;
+    }
+
+    private void EditPost(SecurityPost post)
+    {
+        editingPostId = post.Id;
+        postName = post.Name;
+        postType = post.PostType ?? "";
+        requiredGuards = post.RequiredGuards;
+        shiftDescription = post.ShiftDescription ?? "";
+        postStatus = post.Status;
+    }
+
+    private void ClearPostForm()
+    {
+        editingPostId = null;
+        postName = postType = shiftDescription = "";
+        requiredGuards = 1;
+        postStatus = "Active";
+    }
+}

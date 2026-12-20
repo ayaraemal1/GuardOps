@@ -1,0 +1,202 @@
+@attribute [Microsoft.AspNetCore.Authorization.Authorize]
+
+@page "/support/tickets"
+
+<PageTitle>Support Tickets | GuardOps</PageTitle>
+
+<div class="tickets-page">
+    <header class="page-header">
+        <div>
+            <div class="breadcrumb">Support <span>/</span> Support Tickets</div>
+            <h1>Support Tickets</h1>
+            <p class="page-subtitle">View and track support requests submitted by your company.</p>
+        </div>
+        <a class="back-link" href="/support">← Back to Support</a>
+    </header>
+
+    <section class="notice-panel">
+        <div class="notice-icon">i</div>
+        <div>
+            <strong>Support ticket management is planned</strong>
+            <p>
+                This page previews the intended ticket management interface.
+                Ticket submission, responses, and status updates are not yet connected.
+            </p>
+        </div>
+    </section>
+
+    <section class="summary-grid">
+        <article class="summary-card">
+            <div class="summary-icon blue">▤</div>
+            <div>
+                <span>Total Tickets</span>
+                <strong>—</strong>
+                <small>All submitted requests</small>
+            </div>
+        </article>
+
+        <article class="summary-card">
+            <div class="summary-icon orange">◷</div>
+            <div>
+                <span>Open Tickets</span>
+                <strong>—</strong>
+                <small>Awaiting resolution</small>
+            </div>
+        </article>
+
+        <article class="summary-card">
+            <div class="summary-icon purple">◉</div>
+            <div>
+                <span>In Progress</span>
+                <strong>—</strong>
+                <small>Being reviewed</small>
+            </div>
+        </article>
+
+        <article class="summary-card">
+            <div class="summary-icon green">✓</div>
+            <div>
+                <span>Resolved Tickets</span>
+                <strong>—</strong>
+                <small>Completed requests</small>
+            </div>
+        </article>
+    </section>
+
+    <section class="tickets-card">
+        <div class="section-heading">
+            <div>
+                <h2>Support Request History</h2>
+                <p>Review support requests and their latest status.</p>
+            </div>
+            <button class="new-ticket-button" disabled>＋ New Support Ticket</button>
+        </div>
+
+        <div class="ticket-toolbar">
+            <div class="search-box">
+                <span>⌕</span>
+                <input type="search" placeholder="Search by ticket number or subject..." disabled />
+            </div>
+
+            <select disabled>
+                <option selected>All Statuses</option>
+                <option>Open</option>
+                <option>In Progress</option>
+                <option>Waiting for Response</option>
+                <option>Resolved</option>
+                <option>Closed</option>
+            </select>
+
+            <select disabled>
+                <option selected>All Priorities</option>
+                <option>Low</option>
+                <option>Normal</option>
+                <option>High</option>
+                <option>Urgent</option>
+            </select>
+        </div>
+
+        <div class="table-wrapper">
+            <table>
+                <thead>
+                    <tr>
+                        <th>Ticket Number</th>
+                        <th>Subject</th>
+                        <th>Category</th>
+                        <th>Priority</th>
+                        <th>Date Submitted</th>
+                        <th>Last Updated</th>
+                        <th>Status</th>
+                        <th>Action</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    <tr>
+                        <td colspan="8">
+                            <div class="empty-state">
+                                <div class="empty-icon">▤</div>
+                                <h3>No Support Tickets</h3>
+                                <p>Your company's support requests will appear here when ticket management is available.</p>
+                                <button disabled>＋ Create Support Ticket</button>
+                            </div>
+                        </td>
+                    </tr>
+                </tbody>
+            </table>
+        </div>
+
+        <div class="table-footer">
+            <span>Showing 0 of 0 tickets</span>
+            <div class="pagination">
+                <button disabled>Previous</button>
+                <span>Page —</span>
+                <button disabled>Next</button>
+            </div>
+        </div>
+    </section>
+
+    <section class="ticket-information">
+        <div class="information-heading">
+            <div class="information-icon">i</div>
+            <div>
+                <h3>Understanding Ticket Statuses</h3>
+                <p>These are the proposed statuses for the support ticket workflow.</p>
+            </div>
+        </div>
+
+        <div class="status-list">
+            <div class="status-item">
+                <span class="status-dot open"></span>
+                <div>
+                    <strong>Open</strong>
+                    <p>A newly submitted request awaiting review.</p>
+                </div>
+            </div>
+
+            <div class="status-item">
+                <span class="status-dot progress"></span>
+                <div>
+                    <strong>In Progress</strong>
+                    <p>A support request currently being handled.</p>
+                </div>
+            </div>
+
+            <div class="status-item">
+                <span class="status-dot waiting"></span>
+                <div>
+                    <strong>Waiting for Response</strong>
+                    <p>Additional information is needed from the requester.</p>
+                </div>
+            </div>
+
+            <div class="status-item">
+                <span class="status-dot resolved"></span>
+                <div>
+                    <strong>Resolved</strong>
+                    <p>The reported issue has been addressed.</p>
+                </div>
+            </div>
+
+            <div class="status-item">
+                <span class="status-dot closed"></span>
+                <div>
+                    <strong>Closed</strong>
+                    <p>The support request has been formally closed.</p>
+                </div>
+            </div>
+        </div>
+    </section>
+
+    <section class="help-panel">
+        <div>
+            <h3>Need to submit a support request?</h3>
+            <p>Visit the Contact Support page to learn about available support channels.</p>
+        </div>
+        <a href="/support/contact">Contact Support →</a>
+    </section>
+
+    <footer class="page-footer">
+        <span>GuardOps Support Tickets</span>
+        <span>Help & Support</span>
+    </footer>
+</div>

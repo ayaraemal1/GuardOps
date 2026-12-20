@@ -1,0 +1,290 @@
+@attribute [Microsoft.AspNetCore.Authorization.Authorize]
+
+@page "/settings/security"
+
+<PageTitle>Security Settings | GuardOps</PageTitle>
+
+<div class="security-page">
+    <div class="page-header">
+        <div>
+            <h1>Security Settings</h1>
+            <p>Configure security policies and protect your company's GuardOps account.</p>
+        </div>
+
+        <button class="primary-button" disabled>Save Changes</button>
+    </div>
+
+    <section class="security-overview">
+        <div class="overview-icon">✓</div>
+        <div>
+            <h2>Account Security Configuration</h2>
+            <p>
+                Manage security policies for your company account. Security
+                settings should be enforced centrally and consistently across
+                web and mobile access.
+            </p>
+        </div>
+        <span class="configuration-status">Configuration Only</span>
+    </section>
+
+    <section class="settings-section">
+        <div class="section-heading">
+            <div>
+                <h2>Password Policy</h2>
+                <p>Define password requirements for company users.</p>
+            </div>
+            <span class="section-icon blue">♙</span>
+        </div>
+
+        <div class="settings-grid">
+            <div class="setting-item">
+                <div>
+                    <h3>Minimum Password Length</h3>
+                    <p>Minimum number of characters required for passwords.</p>
+                </div>
+                <select disabled>
+                    <option>12 characters</option>
+                </select>
+            </div>
+
+            <div class="setting-item">
+                <div>
+                    <h3>Require Uppercase Letters</h3>
+                    <p>Require at least one uppercase letter.</p>
+                </div>
+                <input type="checkbox" checked disabled />
+            </div>
+
+            <div class="setting-item">
+                <div>
+                    <h3>Require Numbers</h3>
+                    <p>Require at least one numeric character.</p>
+                </div>
+                <input type="checkbox" checked disabled />
+            </div>
+
+            <div class="setting-item">
+                <div>
+                    <h3>Require Special Characters</h3>
+                    <p>Require at least one special character.</p>
+                </div>
+                <input type="checkbox" checked disabled />
+            </div>
+
+            <div class="setting-item">
+                <div>
+                    <h3>Password Expiration</h3>
+                    <p>Set an optional password expiration period.</p>
+                </div>
+                <select disabled>
+                    <option>No scheduled expiration</option>
+                </select>
+            </div>
+
+            <div class="setting-item">
+                <div>
+                    <h3>Password History</h3>
+                    <p>Prevent reuse of recently used passwords.</p>
+                </div>
+                <select disabled>
+                    <option>Last 5 passwords</option>
+                </select>
+            </div>
+        </div>
+    </section>
+
+    <section class="settings-section">
+        <div class="section-heading">
+            <div>
+                <h2>Multi-Factor Authentication</h2>
+                <p>Configure additional verification for account access.</p>
+            </div>
+            <span class="section-icon purple">⌑</span>
+        </div>
+
+        <div class="settings-grid">
+            <div class="setting-item">
+                <div>
+                    <h3>Require MFA for Administrators</h3>
+                    <p>Require additional verification for administrator accounts.</p>
+                </div>
+                <input type="checkbox" checked disabled />
+            </div>
+
+            <div class="setting-item">
+                <div>
+                    <h3>Require MFA for All Users</h3>
+                    <p>Require additional verification for every company user.</p>
+                </div>
+                <input type="checkbox" disabled />
+            </div>
+
+            <div class="setting-item">
+                <div>
+                    <h3>Authenticator Application</h3>
+                    <p>Support time-based verification codes.</p>
+                </div>
+                <span class="feature-status">Planned</span>
+            </div>
+
+            <div class="setting-item">
+                <div>
+                    <h3>Email Verification</h3>
+                    <p>Use email-based verification where supported.</p>
+                </div>
+                <span class="feature-status">Planned</span>
+            </div>
+        </div>
+    </section>
+
+    <section class="settings-section">
+        <div class="section-heading">
+            <div>
+                <h2>Login Protection</h2>
+                <p>Configure controls that help protect user accounts.</p>
+            </div>
+            <span class="section-icon orange">⌑</span>
+        </div>
+
+        <div class="settings-grid">
+            <div class="setting-item">
+                <div>
+                    <h3>Failed Login Attempt Limit</h3>
+                    <p>Maximum unsuccessful login attempts before temporary lockout.</p>
+                </div>
+                <select disabled>
+                    <option>5 attempts</option>
+                </select>
+            </div>
+
+            <div class="setting-item">
+                <div>
+                    <h3>Account Lockout Duration</h3>
+                    <p>Temporary lockout period following repeated failed attempts.</p>
+                </div>
+                <select disabled>
+                    <option>15 minutes</option>
+                </select>
+            </div>
+
+            <div class="setting-item">
+                <div>
+                    <h3>Notify Administrators of Suspicious Login Activity</h3>
+                    <p>Provide notifications about potentially suspicious access.</p>
+                </div>
+                <input type="checkbox" checked disabled />
+            </div>
+
+            <div class="setting-item">
+                <div>
+                    <h3>Login Activity Monitoring</h3>
+                    <p>Record login attempts and authentication events.</p>
+                </div>
+                <span class="feature-status">Planned</span>
+            </div>
+        </div>
+    </section>
+
+    <section class="settings-section">
+        <div class="section-heading">
+            <div>
+                <h2>Session Management</h2>
+                <p>Control how long users can remain signed in.</p>
+            </div>
+            <span class="section-icon green">◷</span>
+        </div>
+
+        <div class="settings-grid">
+            <div class="setting-item">
+                <div>
+                    <h3>Session Timeout</h3>
+                    <p>Automatically end inactive user sessions.</p>
+                </div>
+                <select disabled>
+                    <option>30 minutes</option>
+                </select>
+            </div>
+
+            <div class="setting-item">
+                <div>
+                    <h3>Remember Me</h3>
+                    <p>Allow users to maintain a longer sign-in session.</p>
+                </div>
+                <input type="checkbox" disabled />
+            </div>
+
+            <div class="setting-item">
+                <div>
+                    <h3>Concurrent Sessions</h3>
+                    <p>Control simultaneous sessions for individual accounts.</p>
+                </div>
+                <select disabled>
+                    <option>Allow multiple sessions</option>
+                </select>
+            </div>
+
+            <div class="setting-item">
+                <div>
+                    <h3>Force Sign-Out on Password Change</h3>
+                    <p>Require other active sessions to authenticate again.</p>
+                </div>
+                <input type="checkbox" checked disabled />
+            </div>
+        </div>
+    </section>
+
+    <section class="settings-section">
+        <div class="section-heading">
+            <div>
+                <h2>Security Monitoring</h2>
+                <p>Review security-related events and account protection.</p>
+            </div>
+            <span class="section-icon red">!</span>
+        </div>
+
+        <div class="monitoring-grid">
+            <div class="monitoring-card">
+                <span>Failed Login Attempts</span>
+                <strong>—</strong>
+                <small>Recorded authentication failures</small>
+            </div>
+
+            <div class="monitoring-card">
+                <span>Active Sessions</span>
+                <strong>—</strong>
+                <small>Currently authenticated sessions</small>
+            </div>
+
+            <div class="monitoring-card">
+                <span>Security Events</span>
+                <strong>—</strong>
+                <small>Recorded security-related events</small>
+            </div>
+        </div>
+
+        <div class="monitoring-actions">
+            <button class="secondary-button" disabled>View Audit Logs</button>
+            <button class="secondary-button" disabled>Review Active Sessions</button>
+        </div>
+    </section>
+
+    <section class="information-panel">
+        <div class="information-icon">i</div>
+        <div>
+            <h3>Security Implementation Notes</h3>
+            <p>
+                These controls are design placeholders and do not currently
+                enforce security policies. Actual implementation must use
+                secure authentication, server-side authorization, protected
+                session management, appropriate password hashing, and
+                tenant-aware security enforcement. Passwords must never be
+                stored or logged in plain text.
+            </p>
+        </div>
+    </section>
+
+    <div class="bottom-actions">
+        <button class="secondary-button" disabled>Cancel</button>
+        <button class="primary-button" disabled>Save Security Settings</button>
+    </div>
+</div>

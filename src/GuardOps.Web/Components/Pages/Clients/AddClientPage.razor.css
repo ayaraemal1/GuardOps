@@ -1,0 +1,242 @@
+
+.add-client-page {
+    min-height: 100vh;
+    display: flex;
+    flex-direction: column;
+    background: #f5f7fa;
+    color: #172033;
+    font-family: Arial, Helvetica, sans-serif;
+}
+
+.add-client-header {
+    height: 72px;
+    padding: 0 40px;
+    background: #fff;
+    border-bottom: 1px solid #e6eaf0;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+}
+
+.brand {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    color: #172b4d;
+    font-size: 21px;
+    font-weight: 700;
+}
+
+.brand-logo {
+    width: 38px;
+    height: 38px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    background: #173b68;
+    color: #fff;
+    border-radius: 9px;
+    font-size: 23px;
+}
+
+.portal-label {
+    color: #68758a;
+    font-size: 13px;
+    font-weight: 600;
+}
+
+.add-client-content {
+    width: 100%;
+    max-width: 1100px;
+    margin: 0 auto;
+    padding: 36px 40px;
+    flex: 1;
+}
+
+.page-heading {
+    margin-bottom: 25px;
+}
+
+.back-link {
+    display: inline-block;
+    margin-bottom: 15px;
+    color: #315b89;
+    font-size: 13px;
+    font-weight: 600;
+    text-decoration: none;
+}
+
+.page-heading h1 {
+    margin: 0 0 8px;
+    color: #172b4d;
+    font-size: 28px;
+}
+
+.page-heading p,
+.section-description {
+    margin: 0;
+    color: #758197;
+    font-size: 14px;
+}
+
+.form-card {
+    margin-bottom: 20px;
+    padding: 26px;
+    background: #fff;
+    border: 1px solid #e6eaf0;
+    border-radius: 11px;
+}
+
+.form-card h2 {
+    margin: 0 0 8px;
+    color: #243750;
+    font-size: 18px;
+}
+
+.section-description {
+    margin-bottom: 23px;
+}
+
+.form-grid {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 20px;
+}
+
+.form-field {
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+}
+
+.form-field label,
+.form-card > label {
+    color: #34445b;
+    font-size: 13px;
+    font-weight: 600;
+}
+
+.form-field label span,
+.form-card label span {
+    color: #c0392b;
+}
+
+.form-field input,
+.form-field select,
+.form-field textarea,
+.form-card select {
+    width: 100%;
+    min-height: 42px;
+    padding: 10px 12px;
+    border: 1px solid #dce2eb;
+    border-radius: 6px;
+    background: #fff;
+    color: #243750;
+    font: inherit;
+    font-size: 14px;
+    box-sizing: border-box;
+}
+
+.form-field textarea {
+    resize: vertical;
+}
+
+.form-field input:focus,
+.form-field select:focus,
+.form-field textarea:focus,
+.form-card select:focus {
+    outline: none;
+    border-color: #315b89;
+    box-shadow: 0 0 0 3px rgba(49, 91, 137, 0.1);
+}
+
+.full-width {
+    grid-column: 1 / -1;
+}
+
+.validation-summary,
+.form-field ::deep .validation-message {
+    color: #b42318;
+    font-size: 12px;
+}
+
+.message {
+    margin-bottom: 20px;
+    padding: 14px 16px;
+    border-radius: 7px;
+    font-size: 14px;
+}
+
+.error-message {
+    background: #fff1f0;
+    border: 1px solid #f3c5c1;
+    color: #a52a22;
+}
+
+.form-actions {
+    display: flex;
+    justify-content: flex-end;
+    gap: 12px;
+    margin-top: 25px;
+}
+
+.form-actions button {
+    min-height: 42px;
+    padding: 0 20px;
+    border-radius: 7px;
+    font-size: 14px;
+    font-weight: 600;
+    cursor: pointer;
+}
+
+.cancel-button {
+    border: 1px solid #dce2eb;
+    background: #fff;
+    color: #42526a;
+}
+
+.save-button {
+    border: 1px solid #173b68;
+    background: #173b68;
+    color: #fff;
+}
+
+.form-actions button:disabled {
+    opacity: 0.6;
+    cursor: not-allowed;
+}
+
+.add-client-footer {
+    padding: 20px 40px;
+    border-top: 1px solid #e6eaf0;
+    background: #fff;
+    color: #8792a4;
+    font-size: 12px;
+    text-align: center;
+}
+
+@media (max-width: 750px) {
+    .add-client-header {
+        padding: 0 18px;
+    }
+
+    .add-client-content {
+        padding: 25px 18px;
+    }
+
+    .form-grid {
+        grid-template-columns: 1fr;
+    }
+
+    .full-width {
+        grid-column: auto;
+    }
+
+    .form-card {
+        padding: 20px;
+    }
+
+    .add-client-footer {
+        padding: 18px;
+    }
+}

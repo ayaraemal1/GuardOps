@@ -1,0 +1,368 @@
+@page "/scheduling"
+@attribute [Microsoft.AspNetCore.Authorization.Authorize]
+@using GuardOps.Web.Models
+@using GuardOps.Web.Data
+@using GuardOps.Web.Data.Identity
+@using GuardOps.Web.Security.Authorization
+@using GuardOps.Web.Security.Permissions
+@using Microsoft.AspNetCore.Identity
+@using Microsoft.AspNetCore.Components.Authorization
+@using Microsoft.EntityFrameworkCore
+@inject ApplicationDbContext Db
+@inject UserManager<ApplicationUser> UserManager
+@inject AuthenticationStateProvider AuthStateProvider
+@inject ICompanyPermissionService Permissions
+
+<PageTitle>Scheduling | GuardOps</PageTitle>
+
+<div class="container-fluid py-4">
+    <div class="d-flex justify-content-between align-items-center mb-4">
+        <div>
+            <h1>Scheduling</h1>
+            <p class="text-muted mb-0">Assign employees to sites and security posts.</p>
+        </div>
+        @if (_canCreate)
+        {
+            <button class="btn btn-primary" @onclick="NewShift">+ Create Shift</button>
+        }
+    </div>
+
+    @if (!string.IsNullOrWhiteSpace(_message))
+    {
+        <div class="alert @(_isError ? "alert-danger" : "alert-success")">@_message</div>
+    }
+
+    @if (_loading)
+    {
+        <p>Loading schedule...</p>
+    }
+    else if (!_canView)
+    {
+        <div class="alert alert-warning">You do not have permission to view schedules.</div>
+    }
+    else
+    {
+        <div class="row g-3 mb-4">
+            <div class="col-md-3"><div class="card card-body"><span class="text-muted">Total Shifts</span><h3>@_shifts.Count</h3></div></div>
+            <div class="col-md-3"><div class="card card-body"><span class="text-muted">Assigned</span><h3>@_shifts.Count(x => x.EmployeeId.HasValue && x.Status == "Scheduled")</h3></div></div>
+            <div class="col-md-3"><div class="card card-body"><span class="text-muted">Open Shifts</span><h3>@_shifts.Count(x => !x.EmployeeId.HasValue && x.Status == "Scheduled")</h3></div></div>
+            <div class="col-md-3"><div class="card card-body"><span class="text-muted">Upcoming</span><h3>@_shifts.Count(x => x.StartAt >= DateTime.Now && x.Status == "Scheduled")</h3></div></div>
+        </div>
+
+        @if (_showForm && _canCreateOrEdit)
+        {
+            <div class="card mb-4">
+                <div class="card-header fw-semibold">@(_editing ? "Edit Shift" : "Create Shift")</div>
+                <div class="card-body">
+                    <EditForm Model="_form" OnValidSubmit="SaveShiftAsync">
+                        <DataAnnotationsValidator />
+                        <ValidationSummary />
+                        <div class="row g-3">
+                            <div class="col-md-4">
+                                <label class="form-label">Site *</label>
+                                <InputSelect class="form-select" @bind-Value="_form.SiteId">
+                                    <option value="">Select site</option>
+                                    @foreach (var site in _sites)
+                                    {
+                                        <option value="@site.Id">@site.Name</option>
+                                    }
+                                </InputSelect>
+                            </div>
+                            <div class="col-md-4">
+                                <label class="form-label">Security Post *</label>
+                                <InputSelect class="form-select" @bind-Value="_form.SecurityPostId">
+                                    <option value="">Select post</option>
+                                    @foreach (var post in _posts)
+                                    {
+                                        <option value="@post.Id">@post.Site.Name — @post.Name</option>
+                                    }
+                                </InputSelect>
+                            </div>
+                            <div class="col-md-4">
+                                <label class="form-label">Employee (leave blank for open shift)</label>
+                                <InputSelect class="form-select" @bind-Value="_form.EmployeeId">
+                                    <option value="">Open / Unassigned</option>
+                                    @foreach (var employee in _employees)
+                                    {
+                                        <option value="@employee.Id">@employee.EmployeeNumber — @employee.FirstName @employee.LastName</option>
+                                    }
+                                </InputSelect>
+                            </div>
+                            <div class="col-md-3">
+                                <label class="form-label">Start *</label>
+                                <input class="form-control" type="datetime-local"
+                                       @bind-value="_form.StartAt" @bind-value:format="yyyy-MM-ddTHH:mm" />
+                            </div>
+                            <div class="col-md-3">
+                                <label class="form-label">End *</label>
+                                <input class="form-control" type="datetime-local"
+                                       @bind-value="_form.EndAt" @bind-value:format="yyyy-MM-ddTHH:mm" />
+                            </div>
+                            <div class="col-md-3">
+                                <label class="form-label">Status</label>
+                                <InputSelect class="form-select" @bind-Value="_form.Status">
+                                    <option>Scheduled</option>
+                                    <option>Completed</option>
+                                    <option>Cancelled</option>
+                                </InputSelect>
+                            </div>
+                            <div class="col-md-12">
+                                <label class="form-label">Notes</label>
+                                <InputTextArea class="form-control" @bind-Value="_form.Notes" />
+                            </div>
+                        </div>
+                        <div class="mt-3 d-flex gap-2">
+                            <button class="btn btn-primary" type="submit" disabled="@_saving">Save Shift</button>
+                            <button class="btn btn-outline-secondary" type="button" @onclick="CancelForm">Cancel</button>
+                        </div>
+                    </EditForm>
+                </div>
+            </div>
+        }
+
+        <div class="card">
+            <div class="card-header fw-semibold">Shift Schedule</div>
+            <div class="card-body">
+                <div class="row g-2 mb-3">
+                    <div class="col-md-4">
+                        <input class="form-control" placeholder="Search employee, site or post..."
+                               @bind="_search" @bind:event="oninput" />
+                    </div>
+                    <div class="col-md-3">
+                        <InputSelect class="form-select" @bind-Value="_statusFilter">
+                            <option value="">All statuses</option>
+                            <option>Scheduled</option>
+                            <option>Completed</option>
+                            <option>Cancelled</option>
+                        </InputSelect>
+                    </div>
+                </div>
+                <div class="table-responsive">
+                    <table class="table table-hover align-middle">
+                        <thead><tr><th>Date</th><th>Time</th><th>Employee</th><th>Site</th><th>Post</th><th>Status</th><th></th></tr></thead>
+                        <tbody>
+                            @foreach (var shift in FilteredShifts)
+                            {
+                                <tr>
+                                    <td>@shift.StartAt.ToString("ddd, MMM d, yyyy")</td>
+                                    <td>@shift.StartAt.ToString("t") – @shift.EndAt.ToString("t")</td>
+                                    <td>@(shift.Employee == null ? "OPEN SHIFT" : $"{shift.Employee.FirstName} {shift.Employee.LastName}")</td>
+                                    <td>@shift.Site.Name</td>
+                                    <td>@shift.SecurityPost.Name</td>
+                                    <td><span class="badge @(shift.Status == "Scheduled" ? "bg-primary" : shift.Status == "Completed" ? "bg-success" : "bg-secondary")">@shift.Status</span></td>
+                                    <td>
+                                        @if (_canEdit && shift.Status != "Cancelled")
+                                        {
+                                            <button class="btn btn-sm btn-outline-primary" @onclick="() => EditShift(shift)">Edit</button>
+                                        }
+                                    </td>
+                                </tr>
+                            }
+                            @if (!FilteredShifts.Any())
+                            {
+                                <tr><td colspan="7" class="text-center text-muted py-4">No shifts match your filters.</td></tr>
+                            }
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+        </div>
+    }
+</div>
+
+@code {
+    private Guid _companyId;
+    private bool _loading = true;
+    private bool _saving;
+    private bool _canView;
+    private bool _canCreate;
+    private bool _canEdit;
+    private bool _showForm;
+    private bool _editing;
+    private bool _isError;
+    private string _message = "";
+    private string _search = "";
+    private string _statusFilter = "";
+    private List<Employee> _employees = [];
+    private List<Site> _sites = [];
+    private List<SecurityPost> _posts = [];
+    private List<ShiftAssignment> _shifts = [];
+    private ShiftAssignment _form = new();
+
+    private bool _canCreateOrEdit => _editing ? _canEdit : _canCreate;
+
+    private IEnumerable<ShiftAssignment> FilteredShifts =>
+        _shifts.Where(x =>
+            (string.IsNullOrWhiteSpace(_statusFilter) || x.Status == _statusFilter) &&
+            (string.IsNullOrWhiteSpace(_search) ||
+             $"{x.Employee?.FirstName} {x.Employee?.LastName} {x.Site.Name} {x.SecurityPost.Name}"
+                .Contains(_search, StringComparison.OrdinalIgnoreCase)));
+
+    protected override async Task OnInitializedAsync()
+    {
+        try
+        {
+            var state = await AuthStateProvider.GetAuthenticationStateAsync();
+            var user = await UserManager.GetUserAsync(state.User);
+            if (user == null) return;
+
+            if (state.User.IsInRole(GuardOpsRoles.PlatformAdministrator))
+                _companyId = await Db.Companies.Where(x => x.IsActive).Select(x => x.Id).FirstOrDefaultAsync();
+            else
+                _companyId = await Db.CompanyMemberships
+                    .Where(x => x.UserId == user.Id && x.IsActive && x.Company.IsActive)
+                    .Select(x => x.CompanyId).FirstOrDefaultAsync();
+
+            if (_companyId == Guid.Empty) return;
+
+            _canView = await Permissions.HasPermissionAsync(state.User, _companyId, CompanyPermissions.SchedulingView);
+            _canCreate = await Permissions.HasPermissionAsync(state.User, _companyId, CompanyPermissions.SchedulingCreate);
+            _canEdit = await Permissions.HasPermissionAsync(state.User, _companyId, CompanyPermissions.SchedulingEdit);
+
+            if (_canView) await LoadDataAsync();
+        }
+        catch (Exception ex) { SetError(ex.Message); }
+        finally { _loading = false; }
+    }
+
+    private async Task LoadDataAsync()
+    {
+        _employees = await Db.Employees.AsNoTracking()
+            .Where(x => x.CompanyId == _companyId && x.Status == "Active")
+            .OrderBy(x => x.LastName).ToListAsync();
+
+        _sites = await Db.Sites.AsNoTracking()
+            .Where(x => x.CompanyId == _companyId && x.Status == "Active")
+            .OrderBy(x => x.Name).ToListAsync();
+
+        _posts = await Db.SecurityPosts.AsNoTracking()
+            .Include(x => x.Site)
+            .Where(x => x.CompanyId == _companyId && x.Status == "Active" && x.Site.CompanyId == _companyId)
+            .OrderBy(x => x.Site.Name).ThenBy(x => x.Name).ToListAsync();
+
+        _shifts = await Db.ShiftAssignments.AsNoTracking()
+            .Include(x => x.Employee)
+            .Include(x => x.Site)
+            .Include(x => x.SecurityPost)
+            .Where(x => x.CompanyId == _companyId)
+            .OrderByDescending(x => x.StartAt).ToListAsync();
+    }
+
+    private void NewShift()
+    {
+        if (!_canCreate) return;
+        var start = DateTime.Now;
+        start = new DateTime(start.Year, start.Month, start.Day, start.Hour, 0, 0);
+        _form = new ShiftAssignment {
+            StartAt = start,
+            EndAt = start.AddHours(8),
+            Status = "Scheduled"
+        };
+        _editing = false;
+        _showForm = true;
+        _message = "";
+    }
+
+    private void EditShift(ShiftAssignment shift)
+    {
+        if (!_canEdit || shift.CompanyId != _companyId) return;
+        _form = new ShiftAssignment {
+            Id = shift.Id, CompanyId = shift.CompanyId,
+            SiteId = shift.SiteId, SecurityPostId = shift.SecurityPostId,
+            EmployeeId = shift.EmployeeId, StartAt = shift.StartAt,
+            EndAt = shift.EndAt, Status = shift.Status, Notes = shift.Notes,
+            CreatedAtUtc = shift.CreatedAtUtc
+        };
+        _editing = true;
+        _showForm = true;
+        _message = "";
+    }
+
+    private async Task SaveShiftAsync()
+    {
+        if (!_canCreateOrEdit || _saving) return;
+        _saving = true;
+        try
+        {
+            if (_form.EndAt <= _form.StartAt)
+            {
+                SetError("Shift end must be later than shift start.");
+                return;
+            }
+
+            var siteValid = await Db.Sites.AnyAsync(x =>
+                x.Id == _form.SiteId && x.CompanyId == _companyId && x.Status == "Active");
+            var postValid = await Db.SecurityPosts.AnyAsync(x =>
+                x.Id == _form.SecurityPostId && x.CompanyId == _companyId &&
+                x.SiteId == _form.SiteId && x.Status == "Active");
+
+            if (!siteValid || !postValid)
+            {
+                SetError("Select an active site and a security post belonging to that site.");
+                return;
+            }
+
+            if (_form.EmployeeId.HasValue)
+            {
+                var employeeValid = await Db.Employees.AnyAsync(x =>
+                    x.Id == _form.EmployeeId.Value && x.CompanyId == _companyId && x.Status == "Active");
+                if (!employeeValid)
+                {
+                    SetError("Select an active employee from this company.");
+                    return;
+                }
+
+                var conflict = await Db.ShiftAssignments.AnyAsync(x =>
+                    x.CompanyId == _companyId &&
+                    x.EmployeeId == _form.EmployeeId &&
+                    x.Id != _form.Id &&
+                    x.Status != "Cancelled" &&
+                    x.StartAt < _form.EndAt &&
+                    x.EndAt > _form.StartAt);
+
+                if (conflict)
+                {
+                    SetError("This employee already has an overlapping scheduled shift.");
+                    return;
+                }
+            }
+
+            if (_editing)
+            {
+                var existing = await Db.ShiftAssignments.FirstOrDefaultAsync(x =>
+                    x.Id == _form.Id && x.CompanyId == _companyId);
+                if (existing == null) { SetError("Shift was not found."); return; }
+
+                existing.SiteId = _form.SiteId;
+                existing.SecurityPostId = _form.SecurityPostId;
+                existing.EmployeeId = _form.EmployeeId;
+                existing.StartAt = _form.StartAt;
+                existing.EndAt = _form.EndAt;
+                existing.Status = _form.Status;
+                existing.Notes = _form.Notes?.Trim();
+                existing.UpdatedAtUtc = DateTime.UtcNow;
+            }
+            else
+            {
+                _form.Id = Guid.NewGuid();
+                _form.CompanyId = _companyId;
+                _form.Notes = _form.Notes?.Trim();
+                _form.CreatedAtUtc = DateTime.UtcNow;
+                Db.ShiftAssignments.Add(_form);
+            }
+
+            await Db.SaveChangesAsync();
+            _showForm = false;
+            _message = "Shift saved successfully.";
+            _isError = false;
+            await LoadDataAsync();
+        }
+        catch (DbUpdateException) { SetError("Could not save this shift. Verify the selected employee, site and post."); }
+        catch (Exception ex) { SetError(ex.Message); }
+        finally { _saving = false; }
+    }
+
+    private void CancelForm() => _showForm = false;
+
+    private void SetError(string message) { _message = message; _isError = true; }
+}
